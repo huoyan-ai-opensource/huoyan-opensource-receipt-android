@@ -29,7 +29,7 @@ public final class ReceiptText {
             if (original[i].equals(value)) return translated[i];
         // 只匹配约定的错误前缀，保留设备地址、错误码及下层未知信息。
         for (int i = 0; i < original.length; i++)
-            if ((original[i].endsWith("：") || original[i].endsWith("： ") || original[i].endsWith("（")) && value.startsWith(original[i])) {
+            if ((original[i].endsWith("：") || original[i].endsWith(" ") || original[i].endsWith("（")) && value.startsWith(original[i])) {
                 String prefix = translated[i];
                 String detail = value.substring(original[i].length());
                 if (prefix.endsWith(":")) prefix += " ";

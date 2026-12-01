@@ -240,6 +240,7 @@
         <item>当前 SDK 未提供识别服务所需能力：</item>
         <item>人脸服务：</item>
         <item>识别服务：</item>
+        <item>"SDK 回执缺少 "</item>
     </string-array>
     <item name="rd_error_translations" type="array">@array/rd_error_originals</item>
 </resources>

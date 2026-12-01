@@ -240,5 +240,6 @@
         <item>The SDK lacks this recognition-service capability: </item>
         <item>Face service: </item>
         <item>Recognition service: </item>
+        <item>"SDK response is missing "</item>
     </string-array>
 </resources>

@@ -12,6 +12,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 
+import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.common.ui.LoadingDialog;
 import cc.huoyan.receipt.common.ui.SelectOptionDialog;
 import cc.huoyan.receipt.common.ui.ToastEx;
@@ -90,7 +91,7 @@ public final class ActivationFlowFragment extends Fragment {
         if (loading) {
             if (getChildFragmentManager().findFragmentByTag("modelLoading") == null) {
                 LoadingDialog dialog = new LoadingDialog(stage == ReceiptActivationSession.Stage.QUERYING
-                        ? "正在读取模型列表…" : "正在激活…");
+                        ? getString(R.string.rd_loading_models) : getString(R.string.rd_activating));
                 dialog.setCancelable(false);
                 dialog.showNow(getChildFragmentManager(), "modelLoading");
             }
@@ -115,13 +116,14 @@ public final class ActivationFlowFragment extends Fragment {
                 labels.add(model.name);
                 codes.add(model.code);
             }
-            SelectOptionDialog.show(getChildFragmentManager(), CHOICE, "选择模型", "请选择本次使用的识别模型",
+            SelectOptionDialog.show(getChildFragmentManager(), CHOICE, getString(R.string.rd_choose_model), getString(R.string.rd_choose_model_hint),
                     labels, codes, null, true);
         } else if (stage == ReceiptActivationSession.Stage.FINISHED) {
             if (session.success) {
-                ToastEx.showSuccessToast(requireContext(), session.message);
+                ToastEx.showSuccessToast(requireContext(), ReceiptText.message(requireContext(), session.message));
                 getParentFragmentManager().setFragmentResult(ACTIVATED, new Bundle());
-            } else ToastEx.showFailureToast(requireContext(), session.message);
+            } else
+                ToastEx.showFailureToast(requireContext(), ReceiptText.message(requireContext(), session.message));
             session.consumed();
         }
         Fragment scanner = getChildFragmentManager().findFragmentByTag("scanWechatQRCode");
@@ -152,7 +154,7 @@ public final class ActivationFlowFragment extends Fragment {
             return;
         if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) openScanner();
         else {
-            ToastEx.showFailureToast(requireContext(), "请允许相机权限后扫码激活");
+            ToastEx.showFailureToast(requireContext(), getString(R.string.rd_activation_camera_permission));
             render();
         }
     }
@@ -175,7 +177,7 @@ public final class ActivationFlowFragment extends Fragment {
                     if (code == null || code.trim().isEmpty()) throw new IllegalArgumentException();
                     session.input(code);
                 } catch (RuntimeException error) {
-                    ToastEx.showFailureToast(requireContext(), "二维码缺少有效激活信息");
+                    ToastEx.showFailureToast(requireContext(), getString(R.string.rd_activation_qr_invalid));
                     render();
                 }
             }

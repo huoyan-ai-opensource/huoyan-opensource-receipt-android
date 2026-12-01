@@ -15,34 +15,34 @@
 
     <TextView
         style="@style/ReceiptLineDialogLabel"
-        android:text="实际单价（元）" />
+        android:text="@string/receipt_layout_actual_price" />
 
     <EditText
         android:id="@+id/dialogPrice"
         style="@style/ReceiptLineDialogField"
-        android:contentDescription="实际单价（元）"
+        android:contentDescription="@string/receipt_layout_actual_price"
         android:inputType="numberDecimal" />
 
     <TextView
         style="@style/ReceiptLineDialogLabel"
-        android:text="生产日期（选填）" />
+        android:text="@string/receipt_layout_production_date_optional" />
 
     <EditText
         android:id="@+id/dialogProduction"
         style="@style/ReceiptLineDialogField"
-        android:contentDescription="生产日期"
+        android:contentDescription="@string/receipt_layout_production_date_label"
         android:hint="yyyy-MM-dd"
         android:inputType="date" />
 
     <TextView
         style="@style/ReceiptLineDialogLabel"
-        android:text="保质期（天，选填）" />
+        android:text="@string/receipt_layout_shelf_life_optional" />
 
     <EditText
         android:id="@+id/dialogShelf"
         style="@style/ReceiptLineDialogField"
         android:layout_marginBottom="@dimen/dp_0"
-        android:contentDescription="保质期"
-        android:hint="选填"
+        android:contentDescription="@string/receipt_layout_shelf_life"
+        android:hint="@string/receipt_layout_optional"
         android:inputType="number" />
 </LinearLayout>

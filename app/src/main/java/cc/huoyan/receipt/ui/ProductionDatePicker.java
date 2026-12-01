@@ -17,10 +17,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.DayOfWeek;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
 import java.util.Locale;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.LocalePreference;
 import cc.huoyan.receipt.common.ui.BoundedDialogLayout;
 
 /**
@@ -29,7 +32,6 @@ import cc.huoyan.receipt.common.ui.BoundedDialogLayout;
 final class ProductionDatePicker {
     private static final int MIN_YEAR = 1900;
     private static final int MAX_YEAR = 2100;
-    private static final String[] WEEKDAYS = {"一", "二", "三", "四", "五", "六", "日"};
 
     private ProductionDatePicker() {
     }
@@ -38,7 +40,7 @@ final class ProductionDatePicker {
         field.setFocusable(false);
         field.setCursorVisible(false);
         field.setShowSoftInputOnFocus(false);
-        field.setHint("请选择生产日期（选填）");
+        field.setHint(R.string.rd_production_date_hint);
         field.setOnClickListener(view -> new CalendarDialog(field).show());
     }
 
@@ -140,10 +142,11 @@ final class ProductionDatePicker {
 
         private void render() {
             ((TextView) root.findViewById(R.id.dateSelected)).setText(selected.format(
-                    DateTimeFormatter.ofPattern("yyyy年M月d日  EEEE", Locale.CHINA)));
+                    DateTimeFormatter.ofPattern(field.getContext().getString(R.string.rd_date_pattern), locale())));
             ((TextView) root.findViewById(R.id.dateYear)).setText(mode == Mode.YEAR
-                    ? firstYear + "—" + (firstYear + 11) + "年" : month.getYear() + "年 ▾");
-            ((TextView) root.findViewById(R.id.dateMonth)).setText(month.getMonthValue() + "月 ▾");
+                    ? field.getContext().getString(R.string.rd_year_range, firstYear, firstYear + 11)
+                    : field.getContext().getString(R.string.rd_year, month.getYear()) + " ▾");
+            ((TextView) root.findViewById(R.id.dateMonth)).setText(monthLabel(month) + " ▾");
             root.findViewById(R.id.dateYear).setSelected(mode == Mode.YEAR);
             root.findViewById(R.id.dateMonth).setSelected(mode == Mode.MONTH);
             ((TextView) root.findViewById(R.id.dateYear)).setTextColor(mode == Mode.YEAR ? 0xFFFFFFFF : 0xFF293A51);
@@ -159,6 +162,14 @@ final class ProductionDatePicker {
             grid.setSpanCount(mode == Mode.DAY ? 7 : 3);
             adapter.notifyDataSetChanged();
             calendar.scrollToPosition(0);
+        }
+
+        private Locale locale() {
+            return LocalePreference.locale(field.getContext());
+        }
+
+        private String monthLabel(YearMonth value) {
+            return value.format(DateTimeFormatter.ofPattern(field.getContext().getString(R.string.rd_month_pattern), locale()));
         }
 
         private final class CalendarAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -179,20 +190,22 @@ final class ProductionDatePicker {
                 if (mode == Mode.YEAR) {
                     value = firstYear + position;
                     chosen = value == month.getYear();
-                    text = value + "年";
+                    text = field.getContext().getString(R.string.rd_year, value);
                     description = text;
                 } else if (mode == Mode.MONTH) {
                     value = position + 1;
                     chosen = value == month.getMonthValue();
-                    text = value + "月";
-                    description = month.getYear() + "年" + text;
+                    text = monthLabel(month.withMonth(value));
+                    description = month.withMonth(value).format(DateTimeFormatter.ofPattern(
+                            field.getContext().getString(R.string.rd_year_month_pattern), locale()));
                 } else {
                     int offset = month.atDay(1).getDayOfWeek().getValue() - 1;
                     value = position - 7 - offset + 1;
                     boolean day = position >= 7 && value >= 1 && value <= month.lengthOfMonth();
                     chosen = day && selected.equals(month.atDay(value));
-                    text = position < 7 ? WEEKDAYS[position] : day ? Integer.toString(value) : "";
-                    description = day ? month.atDay(value).toString() : position < 7 ? "星期" + text : null;
+                    text = position < 7 ? DayOfWeek.of(position + 1).getDisplayName(TextStyle.NARROW, locale()) : day ? Integer.toString(value) : "";
+                    description = day ? month.atDay(value).toString() : position < 7
+                            ? DayOfWeek.of(position + 1).getDisplayName(TextStyle.FULL, locale()) : null;
                 }
                 boolean actionable = mode != Mode.DAY || position >= 7 && value >= 1 && value <= month.lengthOfMonth();
                 cell.setText(text);

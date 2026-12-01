@@ -10,8 +10,9 @@
 | 代码结构和业务规则 | [架构](architecture.md) |
 | 测试记录及未验证项 | [测试](testing.md) |
 | App 和 JAR 版本配套 | [版本兼容](version-compatibility.md) |
+| 中英文实际界面 | [界面截图](images/README.md) |
 | 发布和附件校验 | [发布说明](releasing.md) · [更新记录](../CHANGELOG.md) |
 | 组件与字体许可 | [第三方声明](../THIRD_PARTY_NOTICES.md) · [许可证原文](licenses/THIRD_PARTY_LICENSES.txt) |
 | 贡献和私密问题 | [获取帮助](../SUPPORT.md) · [贡献指南](../CONTRIBUTING.md) · [安全说明](../SECURITY.md) |
 
-`docs/images/` 中保留早期界面验证截图，不作为 2.0.0 当前界面或真实模型验收结论。当前行为以源码、快速开始和各项测试记录为准。
+`docs/images/` 展示当前 App 的中英文实机界面，采集设备和脱敏范围见截图说明。

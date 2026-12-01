@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.data.SPManager;
 import cc.huoyan.receipt.device.camera.AutoFitTextureView;
@@ -124,7 +125,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
         if (device.isEmpty()) {
             List<CameraDeviceInfo> devices = camera.getDevices();
             if (devices.isEmpty()) {
-                listener.error("未找到物料相机，请检查相机设置");
+                listener.error(preview.getContext().getString(R.string.receipt_pages_camera_material_missing));
                 return;
             }
             device = devices.get(0).id;
@@ -184,11 +185,12 @@ final class ReceiptLiveCapture implements AutoCloseable {
         if (!fresh(frame, now)) {
             matches.reset();
             clearBoxes();
-            if (matches.hasFreshWeight(now)) updateStatus("等待物料相机画面", true);
+            if (matches.hasFreshWeight(now))
+                updateStatus(preview.getContext().getString(R.string.receipt_pages_waiting_material_camera), true);
             else showWeightStatus(now);
             return;
         }
-        if (matches.count() == 0 && (!"未识别到物料，请调整位置".equals(lastStatus) || !matches.settled(now)))
+        if (matches.count() == 0 && (!preview.getContext().getString(R.string.receipt_pages_material_not_detected).equals(lastStatus) || !matches.settled(now)))
             showWeightStatus(now);
         if (working) return;
         if (frame.getCapturedAt() <= lastDispatchedAt) return;
@@ -209,10 +211,14 @@ final class ReceiptLiveCapture implements AutoCloseable {
     }
 
     private void showWeightStatus(long now) {
-        if (!matches.hasFreshWeight(now)) updateStatus("等待电子秤连接", true);
-        else if (cycle.isLocked()) updateStatus("请重新放置物料", false);
-        else if (!cycle.ready(weight.kg)) updateStatus("请放置物料", false);
-        else updateStatus("请保持物料不动", false);
+        if (!matches.hasFreshWeight(now))
+            updateStatus(preview.getContext().getString(R.string.receipt_pages_waiting_scale), true);
+        else if (cycle.isLocked())
+            updateStatus(preview.getContext().getString(R.string.receipt_pages_material_replace), false);
+        else if (!cycle.ready(weight.kg))
+            updateStatus(preview.getContext().getString(R.string.receipt_pages_material_place), false);
+        else
+            updateStatus(preview.getContext().getString(R.string.receipt_pages_material_keep_still), false);
     }
 
     private void updateStatus(String text, boolean error) {
@@ -253,7 +259,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
         manualPending = false;
         CameraFrame frame = latest;
         if (!fresh(frame, SystemClock.elapsedRealtime())) {
-            listener.error("尚无有效相机画面，请检查相机连接");
+            listener.error(preview.getContext().getString(R.string.receipt_pages_camera_frame_check));
             return;
         }
         recognize(frame, Mode.MANUAL, false);
@@ -295,7 +301,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
                     }
                 }
             } catch (Exception e) {
-                failure = "识别失败，请检查 SDK 或点击手工录入";
+                failure = preview.getContext().getString(R.string.receipt_pages_recognition_manual_fallback);
             }
             byte[] fullImage = jpeg;
             String result = code;
@@ -333,11 +339,11 @@ final class ReceiptLiveCapture implements AutoCloseable {
         if (mode != Mode.AUTOMATIC) {
             if (weightAtRequest != null && matches.hasFreshWeight(now)
                     && WeighingCycle.weightChanged(weightAtRequest, weight.kg)) {
-                listener.error("物料重量已变化，请重新识别");
+                listener.error(preview.getContext().getString(R.string.receipt_pages_weight_changed));
                 return;
             }
             if (image == null) {
-                listener.error("物料照片编码失败，请检查相机");
+                listener.error(preview.getContext().getString(R.string.receipt_pages_material_photo_failed));
                 return;
             }
             cycle.lock();
@@ -352,14 +358,15 @@ final class ReceiptLiveCapture implements AutoCloseable {
         publishDetection(boxes, frame, now);
         if (!failure.isEmpty() || boxes.size() != 1) {
             matches.reset();
-            if (identifying) updateStatus("未识别到物料，请调整位置", true);
+            if (identifying)
+                updateStatus(preview.getContext().getString(R.string.receipt_pages_material_not_detected), true);
             return;
         }
         if (!identifying) return;
         boolean confirmed = matches.accept(code, frame.getCapturedAt(), token, placement, now);
         if (matches.count() == 0) return;
         listener.recognized(boxes, frame, code);
-        updateStatus("识别确认（" + matches.count() + "/" + matches.requiredMatches() + "）", false);
+        updateStatus(preview.getContext().getString(R.string.receipt_pages_recognition_confirmation, matches.count(), matches.requiredMatches()), false);
         if (confirmed) {
             cycle.lock();
             matches.reset();

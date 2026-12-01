@@ -1,34 +1,51 @@
-# Huoyan Receiving Client 2.0.0
+# HuoYan Receiving Android App
 
-An Android client for receiving goods against purchase orders or directly, with local material records, staff recognition, weighing, photo evidence and material learning. Business data stays in the device database and private evidence directory. The app package is `cc.huoyan.opensource.receipt`.
+An Android material recognition and receiving app for food procurement, weighing, acceptance and photo evidence.
 
-[中文](README.md) · [Download](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.0) · [Integration guide](huoyanReceiptClient/INTEGRATION_GUIDE.en.md) · [Website and activation](https://www.huoyan.cc)
+[中文](README.md) · [Website and activation](https://www.huoyan.cc) · [Downloads](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases)
 
-## Version and downloads
+The project's own App and client JAR source code is available under [Apache License 2.0](LICENSE). Recognition requires a separately installed HuoYan SDK and activation arranged with HuoYan. See the [usage and activation rules](USAGE.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for the scope of each component.
 
-App **2.0.0**, Android `versionCode=2`. Client JAR **2.1.0**. These versions are independent. The external SDK application, recognition engine, models and activation codes are not included in the client distribution.
+## Get started
 
-GitHub Releases provides the APK, standalone JAR, complete client ZIP, Chinese and English Word guides, and `SHA256SUMS`. The ZIP includes the JAR, runtime dependencies, Java example, ProGuard rules, licenses and both guides. Guide filenames and contents match the copies in `app/src/main/libs/` and the Release assets.
+| Goal | Documentation |
+| --- | --- |
+| Run the complete App | [Quick start](QUICKSTART.md) in Chinese: install the App and SDK, activate models, wait for readiness, configure materials and staff, learn materials, then receive goods |
+| Integrate the client JAR into your App | [English integration guide](huoyanReceiptClient/INTEGRATION_GUIDE.en.md), [SDK overview](huoyanReceiptClient/README.md), and [Java example](huoyanReceiptClient/samples/ReceiptClientExample.java) |
+| Read the Word integration guide offline | [English](app/src/main/libs/huoyan-receipt-client-2.1.0-integration-guide.en.docx) · [Chinese](app/src/main/libs/huoyan-receipt-client-2.1.0-integration-guide.zh-CN.docx) |
+| Build or contribute | [Build setup](docs/build.md), [testing](docs/testing.md), and [contributing](CONTRIBUTING.md) in Chinese |
 
-## Main features
+The App package is `cc.huoyan.opensource.receipt`; the client JAR package is `cc.huoyan.receipt.sdk.client`; the separately installed recognition SDK package is `cc.huoyan`. The JAR provides communication without the recognition engine or models.
 
-- Local materials, suppliers and warehouses; purchase orders with partial receiving and explicit over-receipt confirmation.
-- Each new receipt identifies its receiving staff once. Resuming or completing that receipt uses its saved staff identity.
-- Stable weighing and configurable recognition confirmation counts. A line is saved only after the operator confirms it.
-- Manual entry takes a fresh photo and includes a stable weight when available; otherwise the operator enters the quantity. The operator selects the material without SDK recognition.
-- An out-of-plan recognition explains the reason before showing only the purchase order materials. Correcting a recognition and confirming the line learns the cropped image as the selected material.
-- Independent material and face camera settings, USB UVC and Camera2 support, weighing configuration and SDK activation tools.
+## Interface
 
-No business cloud sync, login, backup, import/export, printing, inventory or accounting is provided. Clearing application data or uninstalling deletes local records and evidence.
+| Home | Receiving workspace |
+| --- | --- |
+| ![App home screen](docs/images/home-landscape-en.png) | ![Receiving workspace](docs/images/receiving-landscape-en.png) |
 
-## Build and run
+App 2.0.0 on a 3576_u device with English selected in the App. Device serial numbers, receipt numbers and staff names have been hidden. User-entered material names keep their original text.
 
-Use JDK 17, Gradle 7.5, Android SDK 33 and Build Tools 30.0.3 / 34.0.0. Copy `local.properties.example` to the untracked `local.properties` and set your Android SDK directory. Run `gradlew.bat :app:assembleDebug` on Windows or `bash gradlew :app:assembleDebug` on Linux/macOS. Release packaging and checks are documented in [releasing.md](docs/releasing.md).
+[Chinese and English screenshots](docs/images/README.md). Landscape and portrait layouts are maintained in Android XML resources; see the [code structure](docs/architecture.md) (Chinese).
 
-The app supports Android API 24+. Local AIDL communication requires API 27+; use WebSocket on API 24–26. The external SDK package is `cc.huoyan`, with its own hardware and activation requirements. SDK commands use the selected AIDL or WebSocket channel; the default WS endpoint is `ws://127.0.0.1:18086/ws`. A successful connection does not prove license validity or model readiness.
+## Build
 
-## License and signing
+Use JDK/JBR 17, Android SDK 33 and Build Tools 30.0.3 / 34.0.0 with AGP 7.4.2 / Gradle 7.5. Gradle 7.5 does not support Java 21.
 
-Project business code is licensed under [Apache 2.0](LICENSE). Third-party components and fonts keep their own terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The default Release uses the repository's public demonstration key for noncommercial experiments and testing. Production distribution requires your own signing configuration. No private device signing key is included.
+```bash
+bash gradlew :app:assembleDebug
+bash gradlew :app:testDebugUnitTest :huoyanReceiptClient:testDebugUnitTest
+```
 
-`main` contains published code; `develop` contains development and release preparation. Build and release workflows run only when manually dispatched. Pushing commits or tags does not automatically publish a Release.
+On Windows PowerShell use `.\gradlew.bat` instead of `bash gradlew`. The App uses a committed JAR; after changing client source, run `:huoyanReceiptClient:updateAppSdkJar` before rebuilding the App. Build a full client ZIP with `:huoyanReceiptClient:clientDistribution`.
+
+Debug and default Release APKs use a publicly shared experimental signing key, restricted to noncommercial experiments and testing. Use your own signing key for production distribution; see [signing instructions](signing/README.md).
+
+## Releases and support
+
+Download the App APK, standalone JAR, client JAR ZIP, Chinese and English Word integration guides, and SHA-256 checksums from [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases), or build from source. Both Word guides retain their project filenames inside the ZIP and as separate Release Assets; see the [release requirements](docs/releasing.md) (Chinese). App 2.0.0, client JAR 2.1.0 and SDK versions are independently managed; see the [compatibility notes](docs/version-compatibility.md) and [changelog](CHANGELOG.md).
+
+The App supports Android API 24+; local AIDL requires API 27+. The WebSocket address defaults to `ws://127.0.0.1:18086/ws`. Receiving requires both material and face capabilities, valid authorization and ready models. Connection, initialization or activation success alone does not prove readiness; see [SDK integration](docs/sdk-integration.md) (Chinese).
+
+GitHub build checks and releases are started manually by maintainers. Branch pushes, pull requests and version tags do not automatically start a build or publish a release. See the [release guide](docs/releasing.md).
+
+For activation, package registration or private support, contact HuoYan through the [official website](https://www.huoyan.cc). Report ordinary bugs through [GitHub Issues](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/issues). Do not post activation codes, face photos, business evidence or security vulnerabilities publicly; see [security reporting](SECURITY.md).

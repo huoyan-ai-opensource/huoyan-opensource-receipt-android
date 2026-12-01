@@ -9,7 +9,7 @@
     <TextView
         android:id="@+id/settingsTitle"
         style="@style/ReceiptText"
-        android:text="画面配置"
+        android:text="@string/receipt_layout_image_settings"
         android:textSize="@dimen/sp_12"
         android:textStyle="bold"
         android:layout_marginBottom="@dimen/dp_8" />
@@ -24,14 +24,14 @@
         <TextView
             android:id="@+id/settingsMaterialRole"
             style="@style/ReceiptAction.Primary"
-            android:text="物料相机"
+            android:text="@string/receipt_layout_material_camera"
             android:layout_width="@dimen/dp_0"
             android:layout_weight="1" />
 
         <TextView
             android:id="@+id/settingsFaceRole"
             style="@style/ReceiptAction.Secondary"
-            android:text="人脸相机"
+            android:text="@string/receipt_layout_face_camera"
             android:layout_width="@dimen/dp_0"
             android:layout_weight="1"
             android:layout_marginStart="@dimen/dp_4" />
@@ -71,7 +71,7 @@
         <TextView
             android:id="@+id/settingsMirrorLabel"
             style="@style/ReceiptText"
-            android:text="镜像反转"
+            android:text="@string/receipt_layout_mirror"
             android:layout_width="@dimen/dp_0"
             android:layout_weight="1"
             android:textSize="@dimen/sp_9" />
@@ -100,12 +100,12 @@
     <TextView
         android:id="@+id/settingsChooseSerial"
         style="@style/ReceiptAction.Secondary"
-        android:text="选择设备串口" />
+        android:text="@string/receipt_layout_select_serial" />
 
     <TextView
         android:id="@+id/settingsConfigHint"
         style="@style/ReceiptText"
-        android:text="选择设备后，检查连接和参数。"
+        android:text="@string/receipt_layout_check_device_settings"
         android:textSize="@dimen/sp_7"
         android:textColor="#637187"
         android:lineSpacingExtra="@dimen/dp_3"

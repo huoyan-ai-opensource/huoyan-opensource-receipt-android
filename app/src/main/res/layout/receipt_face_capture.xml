@@ -19,7 +19,7 @@
             style="@style/ReceiptText"
             android:layout_width="@dimen/dp_0"
             android:layout_weight="1"
-            android:text="拍摄收菜人员人脸"
+            android:text="@string/receipt_layout_capture_staff_face"
             android:textSize="@dimen/sp_10"
             android:textStyle="bold" />
 
@@ -29,7 +29,7 @@
             android:layout_width="wrap_content"
             android:layout_marginStart="@dimen/dp_6"
             android:layout_marginBottom="@dimen/dp_0"
-            android:text="切换相机" />
+            android:text="@string/receipt_layout_switch_camera" />
     </LinearLayout>
 
     <TextView
@@ -38,7 +38,7 @@
         android:layout_marginTop="@dimen/dp_4"
         android:ellipsize="end"
         android:singleLine="true"
-        android:text="当前相机：未连接"
+        android:text="@string/receipt_layout_camera_disconnected"
         android:textColor="#6E7C90"
         android:textSize="@dimen/sp_7" />
 
@@ -86,7 +86,7 @@
         android:layout_marginBottom="@dimen/dp_6"
         android:maxLines="2"
         android:ellipsize="end"
-        android:text="等待检测到一张清晰人脸"
+        android:text="@string/receipt_layout_wait_single_face"
         android:textSize="@dimen/sp_8"
         android:textColor="#6E7C90" />
 
@@ -99,7 +99,7 @@
         <TextView
             android:id="@+id/faceClose"
             style="@style/ReceiptLineDialogAction"
-            android:text="关闭" />
+            android:text="@string/receipt_layout_close" />
 
         <TextView
             android:id="@+id/faceShutter"
@@ -109,7 +109,7 @@
             android:background="@drawable/btn_main_bg"
             android:enabled="false"
             android:alpha="0.4"
-            android:text="拍照"
+            android:text="@string/receipt_layout_take_photo"
             android:textColor="@color/white" />
     </LinearLayout>
 </LinearLayout>

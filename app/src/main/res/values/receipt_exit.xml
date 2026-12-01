@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="receiving_exit_title">保存收菜草稿？</string>
-    <string name="receiving_exit_save">保存草稿</string>
-    <string name="receiving_exit_leave">直接返回</string>
-</resources>

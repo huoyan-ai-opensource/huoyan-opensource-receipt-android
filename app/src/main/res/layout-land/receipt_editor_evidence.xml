@@ -10,7 +10,7 @@
     <TextView
         android:id="@+id/editorEvidenceTitle"
         style="@style/ReceiptText"
-        android:text="物料凭证"
+        android:text="@string/receipt_layout_material_evidence"
         android:textSize="@dimen/sp_12"
         android:textStyle="bold"
         android:layout_marginBottom="@dimen/dp_8" />
@@ -21,19 +21,19 @@
         android:layout_height="@dimen/dp_112"
         android:scaleType="fitCenter"
         android:background="@drawable/land_preview"
-        android:contentDescription="现场拍摄的物料凭证"
+        android:contentDescription="@string/receipt_layout_material_photo_description"
         android:clipToOutline="true" />
 
     <TextView
         android:id="@+id/editorCapture"
         style="@style/ReceiptAction.Primary"
-        android:text="重新拍摄物料并识别"
+        android:text="@string/receipt_layout_retake_recognize"
         android:layout_marginTop="@dimen/dp_8" />
 
     <TextView
         android:id="@+id/editorConfirm"
         style="@style/ReceiptAction.Secondary"
-        android:text="人工确认当前物料" />
+        android:text="@string/receipt_layout_manual_confirm" />
 
     <TextView
         android:id="@+id/editorEvidenceHint"

@@ -102,7 +102,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
             if (!busy && "learning".equals(result.getString("purpose")))
                 select(result.getString("id"));
         });
-        task("读取物料资料", () -> requireMaterial(materialId), material -> {
+        task(getString(R.string.receipt_pages_material_read), () -> requireMaterial(materialId), material -> {
             applyMaterial(material);
             loadImages(true);
         });
@@ -122,7 +122,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
         // Intent 只用于回传入口兼容；实际学习始终使用重新读取的已保存资料。
         getIntent().putExtra("code", code).putExtra("materialName", materialName);
         ((TextView) findViewById(R.id.selectedGoodsName)).setText(getString(R.string.receipt_learning_selected, code, materialName));
-        ((TextView) findViewById(R.id.selectedGoodsName)).setContentDescription("当前物料：" + materialName + "，编码：" + code);
+        ((TextView) findViewById(R.id.selectedGoodsName)).setContentDescription(getString(R.string.receipt_pages_material_description, materialName, code));
         images.clear();
         page = 0;
         pages = 0;
@@ -135,7 +135,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
     }
 
     private void select(String id) {
-        task("切换物料", () -> requireMaterial(id), material -> {
+        task(getString(R.string.receipt_pages_material_switch), () -> requireMaterial(id), material -> {
             applyMaterial(material);
             loadImages(true);
         });
@@ -143,12 +143,12 @@ public final class MaterialLearningActivity extends ScreenActivity {
 
     private void switchMaterial() {
         if (busy) return;
-        task("读取物料清单", () -> {
+        task(getString(R.string.receipt_pages_materials_read), () -> {
             ArrayList<String> ids = new ArrayList<>();
             for (Master m : ReceiptApplication.getInstance().store.masters())
                 if ("material".equals(m.kind) && m.enabled) ids.add(m.id);
             return ids;
-        }, ids -> MaterialPickerDialog.create("切换物料", "learning", "", ids, materialId)
+        }, ids -> MaterialPickerDialog.create(getString(R.string.receipt_pages_material_switch), "learning", "", ids, materialId)
                 .show(getSupportFragmentManager(), "learningMaterial"));
     }
 
@@ -204,7 +204,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
         findViewById(R.id.learningEmptyRetry).setVisibility(failed && !loading ? View.VISIBLE : View.GONE);
         TextView more = findViewById(R.id.learningMoreImages);
         more.setVisibility(!images.isEmpty() && (page < pages || failed) ? View.VISIBLE : View.GONE);
-        more.setText(loading ? "正在加载更多图片…" : failed ? "图片加载失败，点击重试" : "上拉加载更多图片");
+        more.setText(loading ? getString(R.string.receipt_pages_images_loading_more) : failed ? getString(R.string.receipt_pages_images_load_failed) : getString(R.string.receipt_pages_images_load_more));
         more.setEnabled(!loading && !busy);
     }
 
@@ -218,13 +218,13 @@ public final class MaterialLearningActivity extends ScreenActivity {
         if (busy || code == null) return;
         CameraFrame frame = latest;
         if (frame == null || !camera.isCurrent(frame) || SystemClock.elapsedRealtime() - frame.getCapturedAt() > 1000) {
-            error("尚无有效相机画面，请检查设备和权限");
+            error(getString(R.string.receipt_pages_camera_frame_missing));
             return;
         }
         invalidateQuery();
         String id = materialId, selectedCode = code;
         // CameraFrame 独占点击时的像素；提交固定帧即可，相机继续预览，避免 USB 重开黑屏。
-        task("正在拍照学习", () -> {
+        task(getString(R.string.receipt_pages_learning_capture), () -> {
             Master material = requireMaterial(id);
             if (!selectedCode.equals(material.code))
                 throw new IllegalStateException("物料编码已变化，请重新进入学习管理");
@@ -240,7 +240,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
                 error(getString(R.string.receipt_learning_crop_unknown, result.uids.size(), result.total, result.uids.size() + 1));
             else
                 error(getString(R.string.receipt_learning_crop_failed, result.uids.size(), result.total,
-                        result.uids.size() + 1, result.failure.getMessage() == null ? "学习失败" : result.failure.getMessage()));
+                        result.uids.size() + 1, result.failure.getMessage() == null ? getString(R.string.receipt_pages_learning_failed) : ReceiptText.message(this, result.failure.getMessage())));
             resumeCamera();
             loadImages(true);
         });
@@ -283,9 +283,9 @@ public final class MaterialLearningActivity extends ScreenActivity {
 
     private void removeImage(long uid) {
         if (busy) return;
-        confirm("删除学习图片", "确认删除这张学习图片？", () -> {
+        confirm(getString(R.string.receipt_pages_learning_delete_title), getString(R.string.receipt_pages_learning_delete_confirm), () -> {
             invalidateQuery();
-            task("删除学习图片", () -> {
+            task(getString(R.string.receipt_pages_learning_delete_title), () -> {
                 try (HuoyanReceiptClient sdk = sdkFactory.get()) {
                     sdk.forgetImage(uid);
                 }
@@ -294,7 +294,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
                 images.removeIf(image -> image.uid == uid);
                 adapter.replace(images);
                 updateImages();
-                success("已删除学习图片");
+                success(getString(R.string.receipt_pages_learning_deleted));
                 loadImages(true);
             });
         });
@@ -303,9 +303,9 @@ public final class MaterialLearningActivity extends ScreenActivity {
     private void forget() {
         if (busy || code == null) return;
         String selectedCode = code;
-        confirm("遗忘物料", "确认遗忘“" + materialName + "”的全部学习图片？", () -> {
+        confirm(getString(R.string.receipt_pages_learning_forget), getString(R.string.receipt_pages_learning_forget_confirm, materialName), () -> {
             invalidateQuery();
-            task("正在遗忘", () -> {
+            task(getString(R.string.receipt_pages_learning_forgetting), () -> {
                 try (HuoyanReceiptClient sdk = sdkFactory.get()) {
                     sdk.forget(selectedCode);
                 }
@@ -316,7 +316,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
                 adapter.clearCaptured();
                 adapter.replace(images);
                 updateImages();
-                success("已遗忘该物料");
+                success(getString(R.string.receipt_pages_learning_forgotten));
                 loadImages(true);
             });
         });
@@ -352,7 +352,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
         if (id.isEmpty()) {
             List<CameraDeviceInfo> devices = camera.getDevices();
             if (devices.isEmpty()) {
-                error("未找到物料相机，请检查相机设置");
+                error(getString(R.string.receipt_pages_camera_material_missing));
                 return;
             }
             id = devices.get(0).id;
@@ -466,7 +466,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
         super.onRequestPermissionsResult(request, permissions, grants);
         if (request == 71 && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED)
             startCamera();
-        else error("拍照需要相机权限，请在系统设置中允许");
+        else error(getString(R.string.receipt_pages_camera_permission));
     }
 
     @Override

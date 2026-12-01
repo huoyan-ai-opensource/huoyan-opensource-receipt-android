@@ -96,7 +96,8 @@ final class LearningPictureAdapter extends RecyclerView.Adapter<LearningPictureA
         loader.purge();
         SdkLearningPage.Image image = images.get(position);
         holder.picture.setImageDrawable(null);
-        holder.picture.setContentDescription(image.available ? "已学图片 " + image.uid : "样本 " + image.uid + " 暂无原图");
+        holder.picture.setContentDescription(holder.itemView.getContext().getString(image.available
+                ? R.string.receipt_pages_image_learned_description : R.string.receipt_pages_image_unavailable_description, image.uid));
         holder.itemView.findViewById(R.id.newPicture).setVisibility(captured.contains(image.uid) ? View.VISIBLE : View.GONE);
         holder.itemView.findViewById(R.id.del).setOnClickListener(v -> remove.accept(image.uid));
         String key = image.uid + ":" + image.url;

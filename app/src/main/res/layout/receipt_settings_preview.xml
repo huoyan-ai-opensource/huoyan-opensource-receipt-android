@@ -9,7 +9,7 @@
     <TextView
         android:id="@+id/settingsPreviewTitle"
         style="@style/ReceiptText"
-        android:text="实时预览"
+        android:text="@string/receipt_layout_live_preview"
         android:textSize="@dimen/sp_12"
         android:textStyle="bold"
         android:layout_marginBottom="@dimen/dp_8" />
@@ -26,7 +26,7 @@
         <TextView
             android:id="@+id/settingsPreviewEmpty"
             style="@style/ReceiptText"
-            android:text="选择相机后查看实时画面"
+            android:text="@string/receipt_layout_select_camera_preview"
             android:layout_height="match_parent"
             android:gravity="center"
             android:textColor="#FFFFFF"
@@ -61,7 +61,7 @@
     <TextView
         android:id="@+id/settingsPreviewHint"
         style="@style/ReceiptText"
-        android:text="预览等比显示，检查当前角色的方向与取景范围。"
+        android:text="@string/receipt_layout_preview_hint"
         android:textSize="@dimen/sp_8"
         android:textColor="#637187"
         android:lineSpacingExtra="@dimen/dp_4"

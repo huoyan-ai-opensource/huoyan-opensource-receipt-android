@@ -3,6 +3,7 @@ package cc.huoyan.receipt.ui;
 import android.app.Activity;
 import android.content.Intent;
 
+import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.common.ui.ToastEx;
 import cc.huoyan.receipt.domain.RecognitionPolicy;
@@ -37,7 +38,7 @@ final class RecognitionGate {
             enter.run();
             return true;
         }
-        ToastEx.showFailureToast(activity, decision.message);
+        ToastEx.showFailureToast(activity, ReceiptText.message(activity, decision.message));
         RecognitionActivity.open(activity, REQUEST_CODE);
         return false;
     }
@@ -51,7 +52,7 @@ final class RecognitionGate {
         if (staffId <= 0) return null;
         Staff staff = ReceiptApplication.getInstance().store.staff(staffId);
         if (staff == null || !staff.active) {
-            ToastEx.showFailureToast(activity, "该员工已停用或不存在，请重新识别");
+            ToastEx.showFailureToast(activity, activity.getString(R.string.receipt_pages_staff_inactive));
             return null;
         }
         return staff;

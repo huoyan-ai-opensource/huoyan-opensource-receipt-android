@@ -36,5 +36,5 @@
         android:layout_width="wrap_content"
         android:layout_marginStart="@dimen/dp_12"
         android:layout_marginBottom="@dimen/dp_0"
-        android:text="完成收菜" />
+        android:text="@string/receipt_layout_complete_receiving" />
 </LinearLayout>

@@ -47,14 +47,14 @@ public final class PurchaseLineDialog extends DialogFragment {
         boolean editing = requireArguments().getBoolean("editing");
         ((TextView) root.findViewById(R.id.purchaseLineTitle)).setText(editing
                 ? R.string.receipt_purchase_line_edit : R.string.receipt_purchase_line_add);
-        ((TextView) root.findViewById(R.id.purchaseLineMaterial)).setText(line.material.name + " · " + line.material.unit);
+        ((TextView) root.findViewById(R.id.purchaseLineMaterial)).setText(line.material.name + " · " + ReceiptText.unit(requireContext(), line.material.unit));
         ((TextView) root.findViewById(R.id.purchaseLineDetail)).setText(getString(R.string.receipt_purchase_line_code, line.material.code)
                 + (line.material.specification.isEmpty() ? "" : "\n" + getString(R.string.receipt_purchase_line_spec, line.material.specification)));
         quantityInput = root.findViewById(R.id.purchaseLineQuantity);
         priceInput = root.findViewById(R.id.purchaseLinePrice);
         quantityInput.setInputType(InputType.TYPE_CLASS_NUMBER
                 | (isWeight(line.material.unit) ? InputType.TYPE_NUMBER_FLAG_DECIMAL : 0));
-        quantityInput.setHint(getString(R.string.receipt_purchase_line_quantity_hint, line.material.unit));
+        quantityInput.setHint(getString(R.string.receipt_purchase_line_quantity_hint, ReceiptText.unit(requireContext(), line.material.unit)));
         quantityInput.setText(state == null ? line.quantity : state.getString("quantity", ""));
         priceInput.setText(state == null ? money(line.priceFen) : state.getString("price", ""));
         root.findViewById(R.id.purchaseLineSave).setOnClickListener(v -> {

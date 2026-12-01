@@ -9,7 +9,7 @@
 
     <TextView
         style="@style/ReceiptText"
-        android:text="电子秤"
+        android:text="@string/receipt_layout_scale"
         android:textSize="@dimen/sp_8"
         android:textColor="#637187"
         android:layout_marginBottom="@dimen/dp_6" />
@@ -33,7 +33,7 @@
         <TextView
             android:id="@+id/editorConnectScale"
             style="@style/ReceiptAction.Secondary"
-            android:text="连接电子秤"
+            android:text="@string/receipt_layout_connect_scale"
             android:layout_width="wrap_content"
             android:layout_marginBottom="@dimen/dp_0"
             android:layout_marginStart="@dimen/dp_6" />
@@ -41,7 +41,7 @@
         <TextView
             android:id="@+id/editorTakeWeight"
             style="@style/ReceiptAction.Primary"
-            android:text="确认取稳定重量"
+            android:text="@string/receipt_layout_take_stable_weight"
             android:layout_width="wrap_content"
             android:layout_marginBottom="@dimen/dp_0"
             android:layout_marginStart="@dimen/dp_6" />

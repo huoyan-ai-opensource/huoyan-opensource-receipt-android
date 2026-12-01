@@ -60,8 +60,8 @@
                 android:gravity="center_vertical"
                 android:layout_width="wrap_content"
                 android:layout_height="@dimen/dp_12"
-                android:format12Hour="yyyy-MM-dd E  HH:mm:ss"
-                android:format24Hour="yyyy-MM-dd E  HH:mm:ss"
+                android:format12Hour="@string/receipt_home_clock_format"
+                android:format24Hour="@string/receipt_home_clock_format"
                 android:textSize="@dimen/sp_6_5"
                 android:textColor="#6E7C90"
                 android:fontFamily="@font/retail_sans" />

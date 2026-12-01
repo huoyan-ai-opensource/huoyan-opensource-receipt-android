@@ -165,21 +165,21 @@ public class CaptureActivity extends ScreenActivity {
         }
         setContentView(R.layout.receipt_capture);
         preview = findViewById(R.id.captureSurface);
-        String title = role.contains("face") ? "拍摄收菜人员人脸" : "拍摄物料凭证";
+        String title = role.contains("face") ? getString(R.string.receipt_pages_capture_face) : getString(R.string.receipt_pages_capture_material);
         ((TextView) findViewById(R.id.navTitle)).setText(title);
-        ((TextView) findViewById(R.id.navBack)).setText("返回");
+        ((TextView) findViewById(R.id.navBack)).setText(getString(R.string.receipt_pages_back));
         findViewById(R.id.navBack).setOnClickListener(v -> onBackPressed());
         LinearLayout controls = findViewById(R.id.captureControls);
-        UiKit.note(controls, role.contains("face") ? "请仅保留一张清晰人脸。照片须通过外部 SDK 人脸检测。"
-                : "请放置单一物料，拍照时固定这一帧。识别失败可在明细页人工确认。");
+        UiKit.note(controls, role.contains("face") ? getString(R.string.receipt_pages_capture_face_hint)
+                : getString(R.string.receipt_pages_capture_material_hint));
         if (!role.startsWith("preview"))
-            UiKit.action(controls, "拍照并" + ("face".equals(role) ? "检测人脸" : "识别"), true, this::capture);
-        UiKit.action(controls, "重新打开相机", false, () -> {
+            UiKit.action(controls, getString("face".equals(role) ? R.string.receipt_pages_capture_and_detect_face : R.string.receipt_pages_capture_and_recognize), true, this::capture);
+        UiKit.action(controls, getString(R.string.receipt_pages_camera_reopen), false, () -> {
             camera.unbind(preview);
             latest = null;
             camera.bind(preview);
         });
-        UiKit.action(controls, "返回", false, this::onBackPressed);
+        UiKit.action(controls, getString(R.string.receipt_pages_back), false, this::onBackPressed);
     }
 
     /**
@@ -190,24 +190,24 @@ public class CaptureActivity extends ScreenActivity {
     }
 
     private String faceTitle() {
-        if ("identify".equals(role)) return "员工人脸识别";
+        if ("identify".equals(role)) return getString(R.string.receipt_pages_staff_recognition);
         if ("enroll".equals(role)) {
             String name = getIntent().getStringExtra(EXTRA_STAFF_NAME);
             return name == null || name.isEmpty() ? getString(R.string.receipt_face_learning)
                     : getString(R.string.receipt_face_learning_for, name);
         }
-        return "拍摄收菜人员人脸";
+        return getString(R.string.receipt_pages_capture_face);
     }
 
     private boolean setupEnrollment() {
         try {
             enrollmentStaffId = Long.parseLong(owner);
         } catch (NumberFormatException e) {
-            error("员工标识无效，请重新选择员工");
+            error(getString(R.string.receipt_pages_staff_invalid));
             return false;
         }
         if (enrollmentStaffId <= 0) {
-            error("员工标识无效，请重新选择员工");
+            error(getString(R.string.receipt_pages_staff_invalid));
             return false;
         }
         RecyclerView samples = findViewById(R.id.faceSamples);
@@ -280,7 +280,7 @@ public class CaptureActivity extends ScreenActivity {
         java.util.List<CameraDeviceInfo> devices = camera.getDevices();
         if (faceBounds != null) {
             selectedFaceType = type;
-            ((TextView) findViewById(R.id.faceCameraName)).setText("当前相机：未连接");
+            ((TextView) findViewById(R.id.faceCameraName)).setText(getString(R.string.receipt_pages_camera_disconnected));
         }
         // 自动选择也按当前角色重新解析，不能沿用上一角色的全局设备或写入空 ID 的分辨率。
         if (id.isEmpty()) {
@@ -288,8 +288,8 @@ public class CaptureActivity extends ScreenActivity {
                 if ("identify".equals(role))
                     recognitionPrompt(R.string.receipt_recognition_camera_unavailable);
                 else if (faceBounds != null)
-                    ((TextView) findViewById(R.id.faceStatus)).setText("未找到相机，可点击切换相机选择其他设备");
-                else error("未找到当前角色可用的相机，请检查设备和相机设置");
+                    ((TextView) findViewById(R.id.faceStatus)).setText(getString(R.string.receipt_pages_camera_switch_missing));
+                else error(getString(R.string.receipt_pages_camera_role_missing));
                 return;
             }
             id = devices.get(0).id;
@@ -300,8 +300,8 @@ public class CaptureActivity extends ScreenActivity {
             String name = id;
             for (CameraDeviceInfo device : devices)
                 if (device.id.equals(id)) name = device.label;
-            ((TextView) findViewById(R.id.faceCameraName)).setText("当前相机："
-                    + (CameraController.UVC.equals(type) ? "USB · " : "内置 · ") + name);
+            ((TextView) findViewById(R.id.faceCameraName)).setText(getString(R.string.receipt_pages_camera_current_prefix)
+                    + (CameraController.UVC.equals(type) ? getString(R.string.receipt_pages_camera_usb_prefix) : getString(R.string.receipt_pages_camera_builtin_prefix)) + name);
         }
         sp.putString(CameraController.CAMERA2.equals(type) ? "camera2_resolution_" + id : "fbl_" + id, sp.getString(r + "_resolution", "1280*720"));
         sp.putInt("cameraRotation", sp.getInt(r + "_rotation", 0));
@@ -337,7 +337,7 @@ public class CaptureActivity extends ScreenActivity {
             return;
         }
         if (frame == null || !camera.isCurrent(frame) || SystemClock.elapsedRealtime() - frame.getCapturedAt() > 1000) {
-            error("尚无有效相机画面，请检查设备和权限");
+            error(getString(R.string.receipt_pages_camera_frame_missing));
             return;
         }
         long token = session;
@@ -349,7 +349,7 @@ public class CaptureActivity extends ScreenActivity {
             enroll(frame, token);
             return;
         }
-        task("face".equals(role) ? "保存凭证并检测人脸" : "保存凭证并识别物料", () -> {
+        task("face".equals(role) ? getString(R.string.receipt_pages_capture_face_saving) : getString(R.string.receipt_pages_capture_material_saving), () -> {
             byte[] jpeg = jpeg(frame);
             EvidenceFiles files = ReceiptApplication.getInstance().store.evidence;
             Proof p = files.write(owner, jpeg);
@@ -379,7 +379,7 @@ public class CaptureActivity extends ScreenActivity {
             return p;
         }, proof -> {
             if (token != session) {
-                error("拍照会话已变化，请重新拍照");
+                error(getString(R.string.receipt_pages_capture_session_changed));
                 startCamera();
                 return;
             }
@@ -636,7 +636,7 @@ public class CaptureActivity extends ScreenActivity {
             else startCamera();
         } else if ("identify".equals(role))
             recognitionPrompt(R.string.receipt_recognition_camera_permission);
-        else error("拍照需要相机权限，请在系统设置中允许");
+        else error(getString(R.string.receipt_pages_camera_permission));
     }
 
     @Override
@@ -695,7 +695,7 @@ public class CaptureActivity extends ScreenActivity {
         for (String type : new String[]{CameraController.UVC, CameraController.CAMERA2}) {
             camera.selectType(type);
             for (CameraDeviceInfo device : camera.getDevices()) {
-                labels.add((CameraController.UVC.equals(type) ? "USB 相机 · " : "内置相机 · ") + device.label + "（" + device.id + "）");
+                labels.add((CameraController.UVC.equals(type) ? getString(R.string.receipt_pages_camera_usb_label_prefix) : getString(R.string.receipt_pages_camera_builtin_label_prefix)) + device.label + "（" + device.id + "）");
                 values.add(type + "\n" + device.id);
             }
         }
@@ -703,10 +703,10 @@ public class CaptureActivity extends ScreenActivity {
         startCamera();
         if (values.isEmpty()) {
             camera.selectType(currentType);
-            ((TextView) findViewById(R.id.faceStatus)).setText("未找到可用相机，请检查设备和权限");
+            ((TextView) findViewById(R.id.faceStatus)).setText(getString(R.string.receipt_pages_camera_missing));
             return;
         }
-        cc.huoyan.receipt.common.ui.SelectOptionDialog.show(getSupportFragmentManager(), "faceCamera", "选择人脸相机",
+        cc.huoyan.receipt.common.ui.SelectOptionDialog.show(getSupportFragmentManager(), "faceCamera", getString(R.string.receipt_pages_camera_select_face),
                 labels, values, currentType + "\n" + selectedFaceCamera);
     }
 
@@ -724,7 +724,7 @@ public class CaptureActivity extends ScreenActivity {
         long token = session, capturedAt = frame.getCapturedAt();
         ReceiptApplication.getInstance().worker.execute(() -> {
             float[] bounds = null;
-            String status = "请仅保留一张清晰人脸";
+            String status = getString(R.string.receipt_pages_face_one_clear);
             Staff recognized = null;
             int prompt = R.string.receipt_recognition_unknown;
             try {
@@ -737,7 +737,7 @@ public class CaptureActivity extends ScreenActivity {
                 try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
                     byte[] pixels = rgb(bitmap);
                     bounds = sdk.detectSingleFaceBounds(pixels, bitmap.getWidth(), bitmap.getHeight());
-                    status = "已检测到单人脸，可以拍照";
+                    status = getString(R.string.receipt_pages_face_ready);
                     if ("identify".equals(role)) {
                         // 检测和匹配使用同一帧；后台单飞处理，不用阻挡预览的拍照等待窗。
                         SdkFaceIdentity identity = sdk.faceIdentify(pixels, bitmap.getWidth(), bitmap.getHeight());
@@ -746,7 +746,7 @@ public class CaptureActivity extends ScreenActivity {
                             if (staff != null && staff.active) recognized = staff;
                             else {
                                 prompt = R.string.receipt_recognition_inactive;
-                                status = "该员工已停用或不存在，请联系管理员录入底库";
+                                status = getString(R.string.receipt_pages_staff_register_needed);
                             }
                         }
                     }
@@ -757,7 +757,7 @@ public class CaptureActivity extends ScreenActivity {
             } catch (Exception e) {
                 bounds = null;
                 recognized = null;
-                status = e.getMessage() == null ? "人脸检测暂不可用" : e.getMessage();
+                status = e.getMessage() == null ? getString(R.string.receipt_pages_face_detection_unavailable) : e.getMessage();
                 prompt = recognitionFailurePrompt(e);
                 if (prompt != R.string.receipt_recognition_position && prompt != R.string.receipt_recognition_multiple
                         && !status.equals(faceDiagnostic))

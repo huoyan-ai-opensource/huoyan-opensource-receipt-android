@@ -34,7 +34,7 @@ public final class HomeActivity extends ScreenActivity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_home);
-        ((TextView) findViewById(R.id.homeStoreSubtitle)).setText("本地收菜工作台");
+        ((TextView) findViewById(R.id.homeStoreSubtitle)).setText(getString(R.string.receipt_pages_home_workspace));
         View cloud = findViewById(R.id.homeCloudStatus);
         if (cloud != null) cloud.setVisibility(View.GONE);
         TextView clientVersion = findViewById(R.id.homeClientVersion);
@@ -43,7 +43,7 @@ public final class HomeActivity extends ScreenActivity {
         String serial = readDeviceSerial();
         serialLabel.setText(getString(R.string.home_serial,
                 serial == null ? getString(R.string.text_unavailable) : serial));
-        ((TextView) findViewById(R.id.aboutDevice)).setText("关于设备");
+        ((TextView) findViewById(R.id.aboutDevice)).setText(getString(R.string.receipt_pages_about_device));
         tile(R.id.homeSdk, "sdk");
         findViewById(R.id.homeRecognition).setOnClickListener(v -> launch("purchases"));
         tile(R.id.homeLearning, "material");
@@ -66,7 +66,7 @@ public final class HomeActivity extends ScreenActivity {
                 if (!target.isEmpty()) {
                     open(target);
                 } else if (getSupportFragmentManager().findFragmentByTag("mode") == null) {
-                    ChoiceDialog.create("收菜方式", "receiveMode", new String[]{"按采购单收菜", "直接收菜"},
+                    ChoiceDialog.create(getString(R.string.receipt_pages_receiving_mode), "receiveMode", new String[]{getString(R.string.receipt_pages_receiving_purchase), getString(R.string.receipt_pages_receiving_direct)},
                             new String[]{"purchases", "newReceipt"}).show(getSupportFragmentManager(), "mode");
                 }
             }

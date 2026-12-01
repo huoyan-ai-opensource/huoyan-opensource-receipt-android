@@ -38,12 +38,12 @@
     <TextView
         android:id="@+id/editorMaterial"
         style="@style/ReceiptAction.Secondary"
-        android:text="选择物料" />
+        android:text="@string/receipt_layout_select_material" />
 
     <TextView
         android:id="@+id/editorUnit"
         style="@style/ReceiptAction.Secondary"
-        android:text="计价单位" />
+        android:text="@string/receipt_layout_pricing_unit" />
 
     <LinearLayout
         android:layout_width="match_parent"

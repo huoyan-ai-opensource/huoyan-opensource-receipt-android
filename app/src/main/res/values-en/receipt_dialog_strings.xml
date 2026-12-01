@@ -1,0 +1,244 @@
+<resources>
+    <string name="rd_edit_material">Edit material</string>
+    <string name="rd_add_material">Add material</string>
+    <string name="rd_edit_supplier">Edit supplier</string>
+    <string name="rd_add_supplier">Add supplier</string>
+    <string name="rd_edit_warehouse">Edit warehouse</string>
+    <string name="rd_add_warehouse">Add warehouse</string>
+    <string name="rd_code_fixed">Code (fixed after saving)</string>
+    <string name="rd_name_required">Name *</string>
+    <string name="rd_specification">Specification</string>
+    <string name="rd_barcode">Barcode (separate from code)</string>
+    <string name="rd_reference_price">Reference unit price (CNY)</string>
+    <string name="rd_enabled">Enabled</string>
+    <string name="rd_disabled">Disabled</string>
+    <string name="rd_code_invalid">Use 1–50 letters or digits for the code</string>
+    <string name="rd_name_empty">Name is required</string>
+    <string name="rd_category_length">Category must be 50 characters or fewer</string>
+    <string name="rd_leave_editor">Leave editor?</string>
+    <string name="rd_discard_changes">Unsaved changes will be discarded.</string>
+    <string name="rd_material_load_failed">Could not load materials. Close and try again.</string>
+    <string name="rd_material_code">Code %1$s</string>
+    <string name="rd_material_unit">Unit %1$s</string>
+    <string name="rd_category_all">All</string>
+    <string name="rd_category_none">Uncategorized</string>
+    <string name="rd_category_count">%1$s\n%2$d materials</string>
+    <string name="rd_purchase_more">More actions</string>
+    <string name="rd_purchase_close">Close purchase order</string>
+    <string name="rd_purchase_delete">Delete purchase order</string>
+    <string name="rd_purchase_more_hint">Choose an action. You will be asked to confirm.</string>
+    <string name="rd_purchase_close_hint">You cannot receive more goods against a closed order. The original plan and receiving records will be kept.</string>
+    <string name="rd_purchase_delete_hint">Deletion cannot be undone. Orders with completed receipts or linked drafts cannot be deleted.</string>
+    <string name="rd_confirm_close">Confirm closure</string>
+    <string name="rd_confirm_delete">Confirm deletion</string>
+    <string name="rd_close_reason_required">Enter a reason for closing</string>
+    <string name="rd_check_input">Check your input</string>
+    <string name="rd_loading_models">Loading models…</string>
+    <string name="rd_activating">Activating…</string>
+    <string name="rd_choose_model">Choose model</string>
+    <string name="rd_choose_model_hint">Choose the recognition model to use</string>
+    <string name="rd_activation_camera_permission">Allow camera access to scan an activation code</string>
+    <string name="rd_activation_qr_invalid">This QR code does not contain valid activation details</string>
+    <string name="rd_production_date_hint">Select production date (optional)</string>
+    <string name="rd_date_pattern">EEE, d MMM yyyy</string>
+    <string name="rd_year_range">%1$d–%2$d</string>
+    <string name="rd_year">%1$d</string>
+    <string name="rd_month_pattern">MMM</string>
+    <string name="rd_year_month_pattern">MMMM yyyy</string>
+    <string-array name="rd_unit_labels">
+        <item>kg</item>
+        <item>jin</item>
+        <item>pcs</item>
+        <item>items</item>
+        <item>bags</item>
+        <item>boxes</item>
+    </string-array>
+    <string-array name="rd_error_translations">
+        <item>This database needs a newer version of the App. Upgrade the App to continue.</item>
+        <item>Could not save staff. Check device storage.</item>
+        <item>Staff member no longer exists</item>
+        <item>An active staff member already has this name</item>
+        <item>Enter a staff name</item>
+        <item>Name must be 20 characters or fewer</item>
+        <item>Could not save locally. Check device storage.</item>
+        <item>Category must be 50 characters or fewer</item>
+        <item>Name is required</item>
+        <item>Use 1–50 letters or digits for the code</item>
+        <item>Price cannot be negative</item>
+        <item>Code cannot be changed after saving</item>
+        <item>Code already exists</item>
+        <item>Select a supported pricing unit</item>
+        <item>This record is used by a document and can only be disabled</item>
+        <item>Select an available supplier again</item>
+        <item>Select an available warehouse again</item>
+        <item>Select an available material again</item>
+        <item>Add materials to the purchase order</item>
+        <item>Purchase materials cannot be duplicated or have a negative unit price</item>
+        <item>This purchase order has completed receipts and cannot be deleted</item>
+        <item>Delete the linked receiving drafts first</item>
+        <item>Enter a reason for closing</item>
+        <item>Purchase order is closed or no longer exists</item>
+        <item>Completed documents cannot be edited. Void the document and enter it again.</item>
+        <item>Invalid draft status</item>
+        <item>Only drafts can be deleted</item>
+        <item>Document is completed or no longer exists</item>
+        <item>Add at least one receiving line</item>
+        <item>Take a separate, new material photo for every line</item>
+        <item>Some lines have zero unit prices. Confirm them before completing.</item>
+        <item>Take a face photo of the receiving staff member</item>
+        <item>Take a staff face photo that passes SDK single-face detection</item>
+        <item>This purchase order is closed and cannot receive more goods</item>
+        <item>Supplier does not match the purchase order</item>
+        <item>Only planned materials and their original units are allowed for this purchase order</item>
+        <item>This receipt exceeds the purchase plan. Confirm the excess quantity.</item>
+        <item>Enter a reason for voiding</item>
+        <item>Only completed receipts can be voided</item>
+        <item>Invalid face image. Take another photo.</item>
+        <item>Face registration failed. Take another photo.</item>
+        <item>Select an active staff member</item>
+        <item>The SDK face samples do not match local staff records. Check the SDK connection.</item>
+        <item>Invalid evidence owner</item>
+        <item>Could not create the evidence folder. Check available storage.</item>
+        <item>Could not save the photo. Check available storage.</item>
+        <item>Could not save the photo</item>
+        <item>Evidence is missing or damaged. Take another photo.</item>
+        <item>Identify the receiving staff for this receipt first</item>
+        <item>Identify the staff member before voiding this receipt</item>
+        <item>Identify the staff member before receiving goods</item>
+        <item>Identify the staff member before opening a receipt</item>
+        <item>This staff member is inactive. Identify another staff member before voiding.</item>
+        <item>This staff member is inactive. Identify another staff member before receiving.</item>
+        <item>This staff member is inactive. Identify another staff member before opening a receipt.</item>
+        <item>The receiving staff member is inactive or missing. This receipt cannot be completed.</item>
+        <item>Weight must be greater than zero with up to three decimal places</item>
+        <item>Count must be a positive whole number</item>
+        <item>Enter a nonnegative unit price with up to two decimal places</item>
+        <item>Enter the material and unit price</item>
+        <item>Line amount exceeds the supported range</item>
+        <item>Document amount exceeds the supported range</item>
+        <item>Counted materials cannot use scale weight</item>
+        <item>Take a new material photo for every line</item>
+        <item>Recognize or manually select and confirm the material</item>
+        <item>Confirm that the recognition result matches the material</item>
+        <item>Shelf life cannot be negative</item>
+        <item>Use yyyy-MM-dd for the production date</item>
+        <item>Invalid learning image. Take another photo.</item>
+        <item>Invalid material detection box. Take another photo.</item>
+        <item>Could not encode the cropped learning image. Take another photo.</item>
+        <item>Select an available Aclas scale serial port first</item>
+        <item>Invalid Aclas scale reading</item>
+        <item>Aclas scale connection failed: </item>
+        <item>Select a valid device serial port path</item>
+        <item>The serial port has no read/write permission. Check the device configuration.</item>
+        <item>Serial port is closed</item>
+        <item>Device serial port connection failed: </item>
+        <item>USB scale permission is missing. Enter quantity manually.</item>
+        <item>The configured scale was not found. Enter quantity manually.</item>
+        <item>Could not open the scale</item>
+        <item>Scale connection interrupted: </item>
+        <item>Allow camera access in system settings</item>
+        <item>The selected system camera is unavailable</item>
+        <item>System camera disconnected</item>
+        <item>System camera could not open (</item>
+        <item>System camera startup timed out</item>
+        <item>System camera could not open: </item>
+        <item>System camera capture failed: </item>
+        <item>This preview configuration is unsupported. Change the resolution.</item>
+        <item>Could not create a system camera session: </item>
+        <item>Could not read the system camera image: </item>
+        <item>USB camera permission was cancelled</item>
+        <item>USB camera disconnected</item>
+        <item>USB camera could not open: </item>
+        <item>No models are available</item>
+        <item>The model list is incomplete. Try again.</item>
+        <item>Activation successful</item>
+        <item>Operation failed. Try again.</item>
+        <item>Operation failed</item>
+        <item>The connection changed. Select the model again.</item>
+        <item>SDK client is closed</item>
+        <item>Could not connect to SDK: </item>
+        <item>SDK connection failed: </item>
+        <item>SDK response has no valid error code</item>
+        <item>SDK communication was interrupted or timed out. Check the result before retrying.</item>
+        <item>SDK disconnected</item>
+        <item>Local AIDL requires Android 8.1 or later</item>
+        <item>Could not bind the receiving SDK. Install cc.huoyan.</item>
+        <item>SDK service interface mismatch. Install the matching receiving SDK.</item>
+        <item>SDK service disconnected. Try the operation again.</item>
+        <item>Service binding timed out. Check whether the SDK starts normally.</item>
+        <item>Could not start the receiving SDK: </item>
+        <item>SDK service has exited. Try the operation again.</item>
+        <item>This AIDL service is unavailable. Check the SDK channel configuration.</item>
+        <item>SDK AIDL communication was interrupted. Check the operation result.</item>
+        <item>SDK AIDL read failed. Check the service connection.</item>
+        <item>Object AIDL does not support command: </item>
+        <item>Face AIDL does not support command: </item>
+        <item>Object AIDL version or image carrier is incompatible. Install the matching SDK.</item>
+        <item>Face AIDL version or image carrier is incompatible. Install the matching SDK.</item>
+        <item>Could not make SDK image shared memory read-only</item>
+        <item>SDK AIDL response is empty: </item>
+        <item>IP address is required</item>
+        <item>Enter a valid IPv4 address</item>
+        <item>Each IP address segment must be between 0 and 255</item>
+        <item>SDK configuration is required</item>
+        <item>SDK model list is incomplete</item>
+        <item>SDK model list contains duplicate codes</item>
+        <item>Activation code is required</item>
+        <item>Model code is required</item>
+        <item>SDK domain is required</item>
+        <item>No material recognized. Select and confirm it manually.</item>
+        <item>Multiple materials detected. Weigh them separately and confirm manually.</item>
+        <item>SDK returned no valid sample ID. Check the learning result before continuing.</item>
+        <item>Face image dimensions do not match</item>
+        <item>No face detected. Take another photo.</item>
+        <item>Multiple faces detected. Keep only the receiving staff member in view.</item>
+        <item>SDK face result is incomplete</item>
+        <item>SDK face coordinates are invalid</item>
+        <item>SDK face box is outside the photo</item>
+        <item>Invalid sample paging parameters</item>
+        <item>SDK sample page does not match the request</item>
+        <item>Invalid SDK sample format</item>
+        <item>Invalid SDK sample image address</item>
+        <item>Invalid SDK sample paging information</item>
+        <item>Invalid sample ID</item>
+        <item>Invalid preview dimensions</item>
+        <item>SDK detection box is incomplete</item>
+        <item>SDK detection box is invalid</item>
+        <item>SDK detection box is outside the photo</item>
+        <item>Invalid SDK sample field: </item>
+        <item>SDK image must not be empty and must be 32 MiB or smaller</item>
+        <item>Material code must contain 1–50 letters or digits</item>
+        <item>Staff ID must be a positive integer</item>
+        <item>SDK face registration result has no UID</item>
+        <item>SDK face registration returned an invalid UID</item>
+        <item>UID must be a positive integer</item>
+        <item>SDK face details have no valid sample list</item>
+        <item>Invalid SDK face sample entry</item>
+        <item>Invalid SDK face sample UID</item>
+        <item>Invalid SDK face image status</item>
+        <item>Invalid SDK face image address</item>
+        <item>The SDK lacks this face-recognition capability: </item>
+        <item>The SDK lacks this material-recognition capability: </item>
+        <item>This address is not a unified receiving SDK service</item>
+        <item>Material and face services must use the same receiving SDK address</item>
+        <item>WebSocket address is required</item>
+        <item>Invalid WebSocket address</item>
+        <item>WebSocket address must include a host and port, for example ws://127.0.0.1:18086/ws</item>
+        <item>Could not decode the face evidence photo</item>
+        <item>Could not decode the face image</item>
+        <item>Could not encode the camera image</item>
+        <item>This material is missing or disabled. Return to material management.</item>
+        <item>The material code changed. Open learning management again.</item>
+        <item>Could not decode the learning image. Take another photo.</item>
+        <item>Could not decode the material photo</item>
+        <item>Could not encode the material crop</item>
+        <item>SDK recognition code: </item>
+        <item>Recognition not confirmed: </item>
+        <item>; select and confirm the material manually</item>
+        <item>Select and confirm the material manually</item>
+        <item>The SDK lacks this face-service capability: </item>
+        <item>The SDK lacks this recognition-service capability: </item>
+        <item>Face service: </item>
+        <item>Recognition service: </item>
+    </string-array>
+</resources>

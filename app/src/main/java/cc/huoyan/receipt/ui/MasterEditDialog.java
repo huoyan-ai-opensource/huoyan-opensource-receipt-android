@@ -64,19 +64,24 @@ public final class MasterEditDialog extends DialogFragment {
         original = gson.fromJson(requireArguments().getString("master"), Master.class);
         boolean material = "material".equals(original.kind);
         boolean exists = requireArguments().getBoolean("exists");
-        String kind = material ? "物料" : "supplier".equals(original.kind) ? "供应商" : "仓库";
-        ((TextView) root.findViewById(R.id.masterDialogTitle)).setText((exists ? "编辑" : "新增") + kind);
-        bind(root, R.id.masterCode, "code", "编码（保存后不可修改）", original.code, false).setEnabled(!exists);
-        bind(root, R.id.masterName, "name", "名称 *", original.name, false);
-        bind(root, R.id.masterSpec, "spec", "规格", original.specification, false);
+        int title = material ? (exists ? R.string.rd_edit_material : R.string.rd_add_material)
+                : "supplier".equals(original.kind) ? (exists ? R.string.rd_edit_supplier : R.string.rd_add_supplier)
+                : (exists ? R.string.rd_edit_warehouse : R.string.rd_add_warehouse);
+        ((TextView) root.findViewById(R.id.masterDialogTitle)).setText(title);
+        bind(root, R.id.masterCode, "code", getString(R.string.rd_code_fixed), original.code, false).setEnabled(!exists);
+        bind(root, R.id.masterName, "name", getString(R.string.rd_name_required), original.name, false);
+        bind(root, R.id.masterSpec, "spec", getString(R.string.rd_specification), original.specification, false);
         bind(root, R.id.masterCategory, "category", getString(R.string.receipt_material_category_hint), original.category, false);
-        bind(root, R.id.masterBarcode, "barcode", "条码（独立于编码）", original.barcode, false);
-        bind(root, R.id.masterPrice, "price", "参考单价（元）", money(original.priceFen), true);
+        bind(root, R.id.masterBarcode, "barcode", getString(R.string.rd_barcode), original.barcode, false);
+        bind(root, R.id.masterPrice, "price", getString(R.string.rd_reference_price), money(original.priceFen), true);
         root.findViewById(R.id.materialFields).setVisibility(material ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.masterUnitGroup).setVisibility(material ? View.VISIBLE : View.GONE);
         unit = root.findViewById(R.id.masterUnit);
         unit.setSaveEnabled(false);
-        ArrayAdapter<String> units = new ArrayAdapter<>(requireContext(), R.layout.receipt_master_unit_option, UNITS);
+        String[] labels = new String[UNITS.length];
+        for (int i = 0; i < UNITS.length; i++)
+            labels[i] = ReceiptText.unit(requireContext(), UNITS[i]);
+        ArrayAdapter<String> units = new ArrayAdapter<>(requireContext(), R.layout.receipt_master_unit_option, labels);
         units.setDropDownViewResource(R.layout.receipt_master_unit_option);
         unit.setAdapter(units);
         unit.setSelection(Math.max(0, Arrays.asList(UNITS).indexOf(original.unit)));
@@ -91,7 +96,8 @@ public final class MasterEditDialog extends DialogFragment {
             for (Map.Entry<String, EditText> field : fields.entrySet()) {
                 field.getValue().setText(state.getString(field.getKey(), field.getValue().getText().toString()));
                 String error = state.getString("error:" + field.getKey());
-                if (error != null) field.getValue().setError(error);
+                if (error != null)
+                    field.getValue().setError(ReceiptText.message(requireContext(), error));
             }
             unit.setSelection(state.getInt("unit", unit.getSelectedItemPosition()));
             enabled.setChecked(state.getBoolean("enabled", original.enabled));
@@ -121,7 +127,7 @@ public final class MasterEditDialog extends DialogFragment {
     }
 
     private void updateStatus() {
-        String status = enabled.isChecked() ? "已启用" : "已停用";
+        String status = getString(enabled.isChecked() ? R.string.rd_enabled : R.string.rd_disabled);
         enabledText.setText(status);
         enabled.setContentDescription(status);
     }
@@ -141,7 +147,7 @@ public final class MasterEditDialog extends DialogFragment {
 
     private void invalid(String key, String message) {
         EditText field = fields.get(key);
-        field.setError(message);
+        field.setError(ReceiptText.message(requireContext(), message));
         field.requestFocus();
     }
 
@@ -149,11 +155,11 @@ public final class MasterEditDialog extends DialogFragment {
         if (submitting || getParentFragmentManager().isStateSaved()) return;
         for (EditText field : fields.values()) field.setError(null);
         if (!value("code").matches("[A-Za-z0-9]{1,50}")) {
-            invalid("code", "编码仅支持字母数字，最多 50 位");
+            invalid("code", getString(R.string.rd_code_invalid));
             return;
         }
         if (value("name").isEmpty()) {
-            invalid("name", "名称不能为空");
+            invalid("name", getString(R.string.rd_name_empty));
             return;
         }
         Master draft = gson.fromJson(gson.toJson(original), Master.class);
@@ -162,7 +168,7 @@ public final class MasterEditDialog extends DialogFragment {
         draft.enabled = enabled.isChecked();
         if ("material".equals(draft.kind)) {
             if (value("category").length() > 50) {
-                invalid("category", "分类最多 50 个字");
+                invalid("category", getString(R.string.rd_category_length));
                 return;
             }
             draft.specification = value("spec");
@@ -196,7 +202,7 @@ public final class MasterEditDialog extends DialogFragment {
         if (submitting || getParentFragmentManager().isStateSaved()) return;
         if (baseline.equals(gson.toJson(rawValues()))) close();
         else if (getParentFragmentManager().findFragmentByTag("confirm") == null)
-            ((ScreenActivity) requireActivity()).confirm("离开资料编辑", "未保存的修改将丢弃。", this::close);
+            ((ScreenActivity) requireActivity()).confirm(getString(R.string.rd_leave_editor), getString(R.string.rd_discard_changes), this::close);
     }
 
     void close() {

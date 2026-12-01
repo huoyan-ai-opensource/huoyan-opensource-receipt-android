@@ -14,7 +14,7 @@
         style="@style/ReceiptText"
         android:layout_height="@dimen/dp_20"
         android:background="@drawable/receiving_field"
-        android:hint="选填"
+        android:hint="@string/receipt_layout_optional"
         android:inputType="text"
         android:paddingHorizontal="@dimen/dp_6"
         android:paddingVertical="@dimen/dp_0"

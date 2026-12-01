@@ -8,7 +8,7 @@
     <TextView
         android:id="@+id/columnMaterial"
         style="@style/ReceiptText"
-        android:text="物料 / 数量 / 单价"
+        android:text="@string/receipt_layout_line_columns"
         android:layout_width="@dimen/dp_0"
         android:layout_weight="1"
         android:paddingStart="@dimen/dp_6"
@@ -18,7 +18,7 @@
     <TextView
         android:id="@+id/columnAmount"
         style="@style/ReceiptText"
-        android:text="金额"
+        android:text="@string/receipt_layout_amount"
         android:layout_width="@dimen/dp_72"
         android:gravity="end"
         android:paddingEnd="@dimen/dp_6"

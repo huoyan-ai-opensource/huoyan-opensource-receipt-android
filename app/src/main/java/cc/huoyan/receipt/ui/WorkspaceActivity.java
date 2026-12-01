@@ -276,7 +276,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private void reload(Runnable after) {
-        task("读取本地资料", () -> {
+        task(getString(R.string.receipt_ws_read_local_records), () -> {
             Snapshot s = new Snapshot();
             s.m = store.masters();
             s.p = store.purchases();
@@ -420,7 +420,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void screen(String title) {
         setContentView(R.layout.receipt_workspace);
         ((TextView) findViewById(R.id.navTitle)).setText(title);
-        ((TextView) findViewById(R.id.navBack)).setText("返回");
+        ((TextView) findViewById(R.id.navBack)).setText(getString(R.string.receipt_ws_back));
         findViewById(R.id.navBack).setOnClickListener(v -> onBackPressed());
         content = findViewById(R.id.workspaceContent);
     }
@@ -479,7 +479,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void pageLayout(int layout, String title) {
         setContentView(layout);
         text(R.id.navTitle, title);
-        text(R.id.navBack, "返回");
+        text(R.id.navBack, getString(R.string.receipt_ws_back));
         findViewById(R.id.navBack).setOnClickListener(v -> onBackPressed());
     }
 
@@ -617,7 +617,7 @@ public final class WorkspaceActivity extends ScreenActivity {
 
     private void choose(String title, List<String> labels, List<String> ids, Consumer<String> action) {
         if (ids.isEmpty()) {
-            error("没有可选资料，请先在首页维护");
+            error(getString(R.string.receipt_ws_no_records_are_available_add_them_from));
             return;
         }
         choice = action;
@@ -626,7 +626,65 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private void options(String title, String[] labels, Consumer<String> action) {
-        choose(title, Arrays.asList(labels), Arrays.asList(labels), action);
+        List<String> translated = new ArrayList<>();
+        for (String value : labels) translated.add(displayValue(value));
+        choose(title, translated, Arrays.asList(labels), action);
+    }
+
+    /**
+     * 显示名随语言变化，筛选、设备协议和历史记录中的稳定值仍保持原样。
+     */
+    private String displayValue(String value) {
+        if (value == null) return "";
+        if (value.contains(" · ")) {
+            String[] parts = value.split(" · ");
+            for (int index = 0; index < parts.length; index++)
+                parts[index] = displayValue(parts[index]);
+            return TextUtils.join(" · ", parts);
+        }
+        switch (value) {
+            case "全部":
+                return getString(R.string.receipt_ws_all);
+            case "草稿":
+                return getString(R.string.receipt_ws_draft);
+            case "已完成":
+                return getString(R.string.receipt_ws_completed);
+            case "已作废":
+                return getString(R.string.receipt_ws_voided);
+            case "未收菜":
+                return getString(R.string.receipt_ws_not_received);
+            case "部分收菜":
+                return getString(R.string.receipt_ws_partly_received);
+            case "已收齐":
+                return getString(R.string.receipt_ws_fully_received);
+            case "已关闭":
+                return getString(R.string.receipt_ws_closed);
+            case "超收":
+                return getString(R.string.receipt_ws_over_received);
+            case "启用":
+                return getString(R.string.receipt_ws_enabled);
+            case "停用":
+                return getString(R.string.receipt_ws_disabled);
+            case "电子秤稳定快照":
+                return getString(R.string.receipt_ws_stable_scale_snapshot);
+            case "手工录入":
+                return getString(R.string.receipt_ws_manual_entry);
+            case "USB 串口":
+                return getString(R.string.receipt_ws_usb_serial);
+            case "设备串口":
+                return getString(R.string.receipt_ws_device_serial_port);
+            case "顶尖 Aclas":
+                return getString(R.string.receipt_ws_aclas);
+            case "请选择":
+                return getString(R.string.receipt_ws_select_174);
+            case "触为":
+                return getString(R.string.receipt_ws_chuwei);
+            case "恒定":
+            case "衡顶":
+                return getString(R.string.receipt_ws_hengding_182);
+            default:
+                return value;
+        }
     }
 
     private boolean selectMaterial(String purpose, String selected) {
@@ -667,7 +725,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             }
         }
         if (ids.isEmpty() && message.isEmpty()) {
-            error("没有可选物料，请先维护物料资料或检查采购清单");
+            error(getString(R.string.receipt_ws_no_materials_are_available_check_the_material));
             return false;
         }
         MaterialPickerDialog.create(title, purpose, owner, ids, selected == null ? "" : selected, message)
@@ -690,7 +748,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         }
         // 页面重建时先等本地资料加载完成；核对期间仍保留结果，供新页面恢复。
         checkingMaterial = true;
-        task("核对物料资料", () -> store.master(result.getString("id")), material -> {
+        task(getString(R.string.receipt_ws_check_material_records), () -> store.master(result.getString("id")), material -> {
             checkingMaterial = false;
             pendingMaterialSelection = null;
             if (material == null || !material.enabled || !"material".equals(material.kind)
@@ -698,7 +756,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                 awaitingMaterialChoice = false;
                 pendingMaterialLine = null;
                 pendingMaterialWeight = null;
-                error("该物料已不可选，请重新选择");
+                error(getString(R.string.receipt_ws_this_material_is_no_longer_available_select));
                 startLiveCapture();
                 return;
             }
@@ -706,7 +764,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                 case "purchase":
                     for (PurchaseLine line : editingPurchase.lines)
                         if (line.material.id.equals(material.id)) {
-                            error("该物料已在采购单中");
+                            error(getString(R.string.receipt_ws_this_material_is_already_in_the_purchase));
                             return;
                         }
                     PurchaseLine purchaseLine = new PurchaseLine();
@@ -769,7 +827,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private String kindName(String kind) {
-        return "material".equals(kind) ? "物料" : "supplier".equals(kind) ? "供应商" : "仓库";
+        return "material".equals(kind) ? getString(R.string.receipt_ws_material) : "supplier".equals(kind) ? getString(R.string.receipt_ws_supplier) : getString(R.string.receipt_ws_warehouse);
     }
 
     private Master findMaster(String id) {
@@ -795,10 +853,10 @@ public final class WorkspaceActivity extends ScreenActivity {
                 ids.add(m.id);
             }
         if (quick) {
-            labels.add("＋ 新增" + kindName(kind));
+            labels.add(getString(R.string.receipt_ws_add) + kindName(kind));
             ids.add("new");
         }
-        choose("选择" + kindName(kind), labels, ids, id -> {
+        choose(getString(R.string.receipt_ws_select) + kindName(kind), labels, ids, id -> {
             if ("new".equals(id)) {
                 captureFields();
                 beginMaster(kind);
@@ -845,7 +903,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         Master snapshot = gson.fromJson(result.getString("master"), Master.class);
         String destination = result.getString("destination", "");
         savingMaster = true;
-        task("保存本地资料", () -> {
+        task(getString(R.string.receipt_ws_save_local_records), () -> {
             store.saveMaster(snapshot);
             return snapshot;
         }, saved -> {
@@ -856,7 +914,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             if ("receiptWarehouse".equals(destination)) editingReceipt.warehouse = saved;
             if ("purchaseSupplier".equals(destination)) editingPurchase.supplier = saved;
             if (destination.startsWith("receipt")) autoSaveReceiptDetails();
-            saved("资料已保存", this::render);
+            saved(getString(R.string.receipt_ws_records_saved), this::render);
         });
     }
 
@@ -899,19 +957,19 @@ public final class WorkspaceActivity extends ScreenActivity {
         boolean staffPage = "staff".equals(page);
         setContentView(R.layout.activity_goods_management);
         ((TextView) findViewById(R.id.navTitle)).setText(title);
-        ((TextView) findViewById(R.id.navBack)).setText(staffPage ? getString(R.string.home_back) : "返回");
+        ((TextView) findViewById(R.id.navBack)).setText(staffPage ? getString(R.string.home_back) : getString(R.string.receipt_ws_back));
         findViewById(R.id.navBack).setOnClickListener(v -> onBackPressed());
         TextView addButton = findViewById(R.id.managementAdd);
         addButton.setText(addLabel);
         addButton.setOnClickListener(v -> add.run());
         findViewById(R.id.managementSort).setVisibility(View.GONE);
         TextView pricing = findViewById(R.id.managementPricing);
-        pricing.setText(staffPage ? getString(staffStatus.label) : statusFilter);
+        pricing.setText(staffPage ? getString(staffStatus.label) : displayValue(statusFilter));
         pricing.setCompoundDrawables(null, null, null, null);
         if (staffPage) {
             pricing.setOnClickListener(v -> chooseStaffStatus());
         } else {
-            pricing.setOnClickListener(v -> options("筛选", page.equals("receipts") ? new String[]{"全部", "草稿", "已完成", "已作废"} : page.equals("purchases") ? new String[]{"全部", "未收菜", "部分收菜", "已收齐", "已关闭", "超收"} : new String[]{"全部", "启用", "停用"}, status -> {
+            pricing.setOnClickListener(v -> options(getString(R.string.receipt_ws_filter), page.equals("receipts") ? new String[]{"全部", "草稿", "已完成", "已作废"} : page.equals("purchases") ? new String[]{"全部", "未收菜", "部分收菜", "已收齐", "已关闭", "超收"} : new String[]{"全部", "启用", "停用"}, status -> {
                 statusFilter = status;
                 render();
             }));
@@ -923,9 +981,10 @@ public final class WorkspaceActivity extends ScreenActivity {
         RecyclerView list = findViewById(R.id.managementList);
         list.setLayoutManager(new LinearLayoutManager(this));
         TextView empty = findViewById(R.id.managementEmpty);
-        if (!staffPage) empty.setText("暂无记录，点击右上角新增");
+        if (!staffPage)
+            empty.setText(getString(R.string.receipt_ws_no_records_yet_use_the_button_at));
         EditText search = findViewById(R.id.managementSearch);
-        search.setHint(staffPage ? getString(R.string.receipt_staff_search) : "搜索名称、编码、单号或供应商");
+        search.setHint(staffPage ? getString(R.string.receipt_staff_search) : getString(R.string.receipt_ws_search_name_code_document_number_or_supplier));
         search.setText(filter);
         Runnable bind = () -> {
             List<Row> shown = new ArrayList<>();
@@ -978,11 +1037,11 @@ public final class WorkspaceActivity extends ScreenActivity {
                         learn.setVisibility("material".equals(row.material.kind) ? View.VISIBLE : View.GONE);
                         learn.setEnabled(row.material.enabled);
                         learn.setAlpha(row.material.enabled ? 1f : 0.5f);
-                        UiKit.bindAction(learn, "学习管理", () -> learnMaterial(row.material));
-                        UiKit.bindAction(item.findViewById(R.id.materialEdit), "编辑", row.click);
+                        UiKit.bindAction(learn, getString(R.string.receipt_ws_learning), () -> learnMaterial(row.material));
+                        UiKit.bindAction(item.findViewById(R.id.materialEdit), getString(R.string.receipt_ws_edit), row.click);
                         TextView delete = item.findViewById(R.id.materialDelete);
                         delete.setVisibility(View.VISIBLE);
-                        UiKit.bindAction(delete, "删除", () -> deleteMaster(row.material));
+                        UiKit.bindAction(delete, getString(R.string.receipt_ws_delete), () -> deleteMaster(row.material));
                     }
                     TextView deleteRecord = item.findViewById(R.id.recordDelete);
                     if (deleteRecord != null) {
@@ -1029,14 +1088,14 @@ public final class WorkspaceActivity extends ScreenActivity {
         List<Row> rows = new ArrayList<>();
         for (Master m : masters)
             if (masterKind.equals(m.kind) && accepts(m.enabled ? "启用" : "停用")) {
-                Row row = new Row(m.name + "  " + (m.enabled ? "" : "[已停用]"), m.code + ("material".equals(m.kind) ? "  " + m.specification + "  ¥" + money(m.priceFen) + " / " + m.unit : ""), () -> {
+                Row row = new Row(m.name + "  " + (m.enabled ? "" : getString(R.string.receipt_ws_disabled_33)), m.code + ("material".equals(m.kind) ? "  " + m.specification + "  ¥" + money(m.priceFen) + " / " + ReceiptText.unit(this, m.unit) : ""), () -> {
                     quickDestination = "";
                     openMaster(m, true, "");
                 });
                 row.material = m;
                 rows.add(row);
             }
-        listScreen(kindName(masterKind) + "管理", "新增", () -> {
+        listScreen(getString(R.string.receipt_ws_kind_management, kindName(masterKind)), getString(R.string.receipt_ws_add_35), () -> {
             quickDestination = "";
             beginMaster(masterKind);
         }, rows);
@@ -1045,11 +1104,11 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void learnMaterial(Master material) {
         Master saved = findMaster(material.id);
         if (saved == null) {
-            error("请先保存物料资料，再拍照学习");
+            error(getString(R.string.receipt_ws_save_the_material_before_adding_learning_photos));
             return;
         }
         if (!saved.enabled || !material.enabled) {
-            error("停用物料不能拍照学习");
+            error(getString(R.string.receipt_ws_disabled_materials_cannot_be_learned));
             return;
         }
         // 学习只使用已保存的物料编码；资料草稿留在当前页面，不能随学习入口自动写入。
@@ -1059,12 +1118,12 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private void deleteMaster(Master master) {
-        confirm("删除" + kindName(master.kind), "确认删除“" + master.name + "”？已被单据引用的资料只能停用，不能删除。", () -> task("删除资料", () -> {
+        confirm(getString(R.string.receipt_ws_delete_kind, kindName(master.kind)), getString(R.string.receipt_ws_delete_named_record, master.name), () -> task(getString(R.string.receipt_ws_delete_record), () -> {
             store.deleteMaster(master.id);
             return true;
         }, x -> {
             page = master.kind;
-            saved("已删除", this::render);
+            saved(getString(R.string.receipt_ws_deleted), this::render);
         }));
     }
 
@@ -1073,7 +1132,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         for (Purchase p : purchases) {
             String status = purchaseStatus(p, receipts);
             if (!accepts(status)) continue;
-            Row row = new Row(p.number + "  ·  " + status, p.supplier.name + "  " + p.lines.size() + " 项物料  " + p.note, () -> {
+            Row row = new Row(p.number + "  ·  " + displayValue(status), p.supplier.name + "  " + getResources().getQuantityString(R.plurals.receipt_ws_material_count, p.lines.size(), p.lines.size()) + "  " + p.note, () -> {
                 editingPurchase = store.copy(p, Purchase.class);
                 page = "purchase";
                 render();
@@ -1081,7 +1140,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             row.purchase = p;
             rows.add(row);
         }
-        listScreen("采购单", "新建采购", () -> {
+        listScreen(getString(R.string.receipt_ws_purchase_orders), getString(R.string.receipt_ws_new_order), () -> {
             editingPurchase = new Purchase();
             page = "purchase";
             render();
@@ -1114,10 +1173,10 @@ public final class WorkspaceActivity extends ScreenActivity {
             autoSaveReceiptDetails();
             completeReceipt();
         } else if (token.startsWith("draft:"))
-            task("读取草稿", () -> store.receipt(token.substring(6)), r -> {
+            task(getString(R.string.receipt_ws_read_draft), () -> store.receipt(token.substring(6)), r -> {
                 if (r == null) {
                     clearPendingGate();
-                    error("草稿不存在");
+                    error(getString(R.string.receipt_ws_draft_not_found));
                 } else openReceiptDraft(r);
             });
         else if (token.startsWith("purchase:")) loadPurchaseReceipt(token.substring(9));
@@ -1143,10 +1202,10 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private void loadPurchaseReceipt(String purchaseId) {
-        task("读取采购单", () -> {
+        task(getString(R.string.receipt_ws_read_purchase_order), () -> {
             Purchase purchase = store.purchase(purchaseId);
             if (purchase == null || purchase.closed)
-                throw new IllegalArgumentException("采购单已关闭或不存在");
+                throw new IllegalArgumentException(getString(R.string.receipt_ws_the_purchase_order_is_closed_or_no));
             return purchase;
         }, this::openPurchaseReceipt);
     }
@@ -1166,10 +1225,10 @@ public final class WorkspaceActivity extends ScreenActivity {
         }
         captureFields();
         Purchase snapshot = store.copy(editingPurchase, Purchase.class);
-        task("保存采购计划", () -> {
+        task(getString(R.string.receipt_ws_save_purchase_plan), () -> {
             Purchase latest = store.purchase(purchaseId);
             if (latest == null || latest.closed)
-                throw new IllegalArgumentException("采购单已关闭或不存在");
+                throw new IllegalArgumentException(getString(R.string.receipt_ws_the_purchase_order_is_closed_or_no));
             store.savePurchase(snapshot);
             return store.purchase(purchaseId);
         }, this::openPurchaseReceipt);
@@ -1181,7 +1240,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void openPurchaseReceipt(Purchase purchase) {
         if (purchase == null || purchase.closed) {
             clearPendingGate();
-            error("采购单已关闭或不存在");
+            error(getString(R.string.receipt_ws_the_purchase_order_is_closed_or_no));
             return;
         }
         Receipt receipt = newReceipt();
@@ -1197,16 +1256,16 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void purchaseForm() {
         Purchase p = editingPurchase;
         boolean readOnly = purchaseReadOnly(), exists = findPurchase(p.id) != null;
-        documentScreen("采购单");
+        documentScreen(getString(R.string.receipt_ws_purchase_orders));
         text(R.id.documentNumber, p.number);
-        text(R.id.documentSource, purchaseStatus(p, receipts) + (readOnly ? " · 采购计划已锁定" : " · 点击物料编辑采购计划"));
-        text(R.id.documentDetailsTitle, "采购资料");
-        text(R.id.columnMaterial, "物料 / 计划 / 累计收菜");
-        text(R.id.columnAmount, "未收数量");
+        text(R.id.documentSource, displayValue(purchaseStatus(p, receipts)) + (readOnly ? getString(R.string.receipt_ws_purchase_plan_locked) : getString(R.string.receipt_ws_tap_a_material_to_edit_the_plan)));
+        text(R.id.documentDetailsTitle, getString(R.string.receipt_ws_purchase_details));
+        text(R.id.columnMaterial, getString(R.string.receipt_ws_material_planned_received));
+        text(R.id.columnAmount, getString(R.string.receipt_ws_outstanding));
         visible(R.id.documentWarehouseGroup, false);
         visible(R.id.documentOperator, false);
         visible(R.id.documentProofGroup, false);
-        action(R.id.documentSupplier, p.supplier == null ? "请选择供应商  ›" : p.supplier.name, () -> {
+        action(R.id.documentSupplier, p.supplier == null ? getString(R.string.receipt_ws_select_supplier) : p.supplier.name, () -> {
             if (readOnly) return;
             captureFields();
             quickDestination = "purchaseSupplier";
@@ -1216,35 +1275,34 @@ public final class WorkspaceActivity extends ScreenActivity {
                 render();
             });
         });
-        editorField(R.id.documentNote, "note", "备注", p.note, false);
+        editorField(R.id.documentNote, "note", getString(R.string.receipt_ws_note), p.note, false);
         Map<String, BigDecimal> actual = received(p, receipts);
         List<Row> rows = new ArrayList<>();
         for (PurchaseLine l : p.lines) {
             BigDecimal done = actual.getOrDefault(l.material.id, BigDecimal.ZERO);
             BigDecimal remaining = new BigDecimal(l.quantity).subtract(done);
             rows.add(new Row(l.material.name + "  " + l.material.specification,
-                    "计划 " + l.quantity + " " + l.material.unit + " · ¥" + money(l.priceFen)
-                            + " / " + l.material.unit + "\n累计收菜 " + done.toPlainString() + " " + l.material.unit,
-                    (remaining.signum() < 0 ? "超收 " + remaining.abs().toPlainString() : remaining.toPlainString()) + " " + l.material.unit, () -> {
+                    getString(R.string.receipt_ws_purchase_line_summary, l.quantity, ReceiptText.unit(this, l.material.unit), money(l.priceFen), done.toPlainString()),
+                    (remaining.signum() < 0 ? getString(R.string.receipt_ws_over_received_59) + remaining.abs().toPlainString() : remaining.toPlainString()) + " " + ReceiptText.unit(this, l.material.unit), () -> {
                 if (readOnly) return;
                 openPurchaseLine(l, true);
             }));
         }
-        documentRows(rows, "暂无采购物料\n添加物料，填写计划数量与单价");
-        text(R.id.documentTotal, p.lines.size() + " 项物料");
+        documentRows(rows, getString(R.string.receipt_ws_no_purchase_materials_yet_nadd_a_material));
+        text(R.id.documentTotal, getResources().getQuantityString(R.plurals.receipt_ws_material_count, p.lines.size(), p.lines.size()));
         visible(R.id.documentAdd, !readOnly);
-        action(R.id.documentAdd, "＋ 添加采购物料", () -> {
+        action(R.id.documentAdd, getString(R.string.receipt_ws_add_purchase_material), () -> {
             captureFields();
             selectMaterial("purchase", "");
         });
-        action(R.id.documentSave, "保存采购单", this::savePurchase);
+        action(R.id.documentSave, getString(R.string.receipt_ws_save_purchase_order), this::savePurchase);
         visible(R.id.documentComplete, exists && !p.closed);
-        action(R.id.documentComplete, "按采购单收菜", () -> receiveEditedPurchase(p.id));
+        action(R.id.documentComplete, getString(R.string.receipt_ws_receive_against_order), () -> receiveEditedPurchase(p.id));
         visible(R.id.documentReason, false);
         visible(R.id.documentDanger, false);
         visible(R.id.documentDelete, false);
         visible(R.id.navAction, exists && !p.closed);
-        action(R.id.navAction, "更多操作", () -> {
+        action(R.id.navAction, getString(R.string.receipt_ws_more_actions), () -> {
             if (busy || getSupportFragmentManager().findFragmentByTag("purchaseActions") != null)
                 return;
             captureFields();
@@ -1252,7 +1310,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         });
         visible(R.id.documentClosed, p.closed);
         if (p.closed)
-            text(R.id.documentClosed, "关闭原因：" + p.closeReason + "\n关闭时间：" + date(p.closedAt));
+            text(R.id.documentClosed, getString(R.string.receipt_ws_close_reason) + p.closeReason + getString(R.string.receipt_ws_nclosed_at) + date(p.closedAt));
     }
 
     /**
@@ -1276,22 +1334,22 @@ public final class WorkspaceActivity extends ScreenActivity {
             case "close":
                 String reason = result.getString("reason", "").trim();
                 if (reason.isEmpty()) return;
-                task("关闭采购单", () -> {
+                task(getString(R.string.receipt_ws_close_purchase_order), () -> {
                     store.closePurchase(id, reason);
                     return store.purchase(id);
                 }, v -> {
                     editingPurchase = v;
-                    saved("采购单已关闭", this::render);
+                    saved(getString(R.string.receipt_ws_purchase_order_closed), this::render);
                 });
                 break;
             case "delete":
                 if (purchaseReadOnly()) return;
-                task("删除采购单", () -> {
+                task(getString(R.string.receipt_ws_delete_purchase_order), () -> {
                     store.deletePurchase(id);
                     return true;
                 }, v -> {
                     page = "purchases";
-                    saved("已删除", this::render);
+                    saved(getString(R.string.receipt_ws_deleted), this::render);
                 });
                 break;
         }
@@ -1301,13 +1359,13 @@ public final class WorkspaceActivity extends ScreenActivity {
         try {
             captureFields();
             Purchase p = store.copy(editingPurchase, Purchase.class);
-            task("保存采购单", () -> {
+            task(getString(R.string.receipt_ws_save_purchase_order), () -> {
                 store.savePurchase(p);
                 return store.purchase(p.id);
             }, v -> {
                 editingPurchase = v;
                 page = "purchases";
-                saved("采购单已保存", this::render);
+                saved(getString(R.string.receipt_ws_purchase_order_saved), this::render);
             });
         } catch (Exception e) {
             error(e.getMessage());
@@ -1339,7 +1397,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                 if (editingPurchase.lines.get(i).material.id.equals(line.material.id)) index = i;
             boolean editing = result.getBoolean("editing");
             if (editing && index < 0 || !editing && index >= 0) {
-                error("采购物料已变化，请重新选择");
+                error(getString(R.string.receipt_ws_the_purchase_materials_have_changed_select_again));
                 return;
             }
             captureFields();
@@ -1353,7 +1411,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             }
             render();
         } catch (RuntimeException failure) {
-            error(failure.getMessage() == null ? "请检查采购明细" : failure.getMessage());
+            error(failure.getMessage() == null ? getString(R.string.receipt_ws_check_the_purchase_order_lines) : failure.getMessage());
         }
     }
 
@@ -1362,9 +1420,9 @@ public final class WorkspaceActivity extends ScreenActivity {
         for (Receipt r : receipts) {
             String status = status(r);
             if (!accepts(status)) continue;
-            Row row = new Row(r.number + "  ·  " + status
+            Row row = new Row(r.number + "  ·  " + displayValue(status)
                     + (r.operator.isEmpty() ? "" : "  ·  " + r.operator),
-                    (r.supplier == null ? "未选供应商" : r.supplier.name) + "  " + r.lines.size() + " 笔  " + date(r.createdAt), () -> {
+                    (r.supplier == null ? getString(R.string.receipt_ws_no_supplier_selected) : r.supplier.name) + "  " + getResources().getQuantityString(R.plurals.receipt_ws_line_count, r.lines.size(), r.lines.size()) + "  " + date(r.createdAt), () -> {
                 // 同单沿用已保存人员；只有尚未绑定人员的历史草稿需要首次补识别。
                 if ("draft".equals(r.status) && r.staffId <= 0)
                     gate("draft:" + r.id, cc.huoyan.receipt.domain.RecognitionPolicy.Entry.DRAFT_RESUME,
@@ -1374,7 +1432,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             row.receipt = r;
             rows.add(row);
         }
-        listScreen("收菜记录", "直接收菜", () -> gate("new",
+        listScreen(getString(R.string.receipt_ws_receiving_records), getString(R.string.receipt_ws_direct_receiving), () -> gate("new",
                 cc.huoyan.receipt.domain.RecognitionPolicy.Entry.DIRECT_RECEIPT, this::startNewReceipt), rows);
     }
 
@@ -1400,14 +1458,14 @@ public final class WorkspaceActivity extends ScreenActivity {
     private boolean bindIdentity(Receipt r) {
         if (r == null) {
             clearPendingGate();
-            error("收菜单不存在");
+            error(getString(R.string.receipt_ws_receipt_not_found));
             return false;
         }
         if (r.staffId <= 0) {
             Staff identified = pendingReceiptStaff == null ? null : store.staff(pendingReceiptStaff.id);
             if (identified == null || !identified.active) {
                 clearPendingGate();
-                error("请重新识别本单在职收菜人员");
+                error(getString(R.string.receipt_ws_identify_an_active_receiving_staff_member_for));
                 return false;
             }
             r.staffId = identified.id;
@@ -1425,7 +1483,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         page = "receipt";
         if (needsIdentity) {
             Receipt snapshot = store.copy(editingReceipt, Receipt.class);
-            task("保存本单收菜人员", () -> {
+            task(getString(R.string.receipt_ws_save_receiving_staff), () -> {
                 store.saveDraft(snapshot);
                 return true;
             }, saved -> render());
@@ -1532,15 +1590,15 @@ public final class WorkspaceActivity extends ScreenActivity {
         Receipt r = editingReceipt;
         boolean draft = "draft".equals(r.status);
         pageLayout(draft ? R.layout.receipt_receiving : R.layout.receipt_document,
-                (r.purchaseId.isEmpty() ? "直接收菜" : "采购收菜") + (draft ? "" : " · " + status(r)));
+                (r.purchaseId.isEmpty() ? getString(R.string.receipt_ws_direct_receiving) : getString(R.string.receipt_ws_order_receiving)) + (draft ? "" : " · " + displayValue(status(r))));
         text(R.id.documentNumber, r.number);
         TextView lineCount = findViewById(R.id.receivingLineCount);
         if (lineCount != null)
-            lineCount.setText(getString(R.string.receiving_line_count, r.lines.size()));
+            lineCount.setText(getResources().getQuantityString(R.plurals.receipt_line_count, r.lines.size(), r.lines.size()));
         Purchase purchase = findPurchase(r.purchaseId);
         visible(R.id.documentSource, !r.purchaseId.isEmpty());
-        text(R.id.documentSource, r.purchaseId.isEmpty() ? "" : "采购单：" + (purchase == null ? r.purchaseId : purchase.number));
-        action(R.id.documentSupplier, r.supplier == null ? "请选择供应商  ›" : r.supplier.name, () -> {
+        text(R.id.documentSource, r.purchaseId.isEmpty() ? "" : getString(R.string.receipt_ws_purchase_order) + (purchase == null ? r.purchaseId : purchase.number));
+        action(R.id.documentSupplier, r.supplier == null ? getString(R.string.receipt_ws_select_supplier) : r.supplier.name, () -> {
             if (!draft || !r.purchaseId.isEmpty()) return;
             captureFields();
             quickDestination = "receiptSupplier";
@@ -1552,7 +1610,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                 render();
             });
         });
-        action(R.id.documentWarehouse, r.warehouse == null ? "请选择仓库  ›" : r.warehouse.name, () -> {
+        action(R.id.documentWarehouse, r.warehouse == null ? getString(R.string.receipt_ws_select_warehouse) : r.warehouse.name, () -> {
             if (!draft) return;
             captureFields();
             quickDestination = "receiptWarehouse";
@@ -1565,9 +1623,9 @@ public final class WorkspaceActivity extends ScreenActivity {
             });
         });
         // 收菜人由识别写入且只读，杜绝手填/改签；空值提示重新识别
-        editorField(R.id.documentOperator, "operator", "收菜人员",
-                r.operator.isEmpty() ? "未识别，请重新识别员工" : r.operator, false).setEnabled(false);
-        EditText note = editorField(R.id.documentNote, "note", "备注", r.note, false);
+        editorField(R.id.documentOperator, "operator", getString(R.string.receipt_ws_receiving_staff),
+                r.operator.isEmpty() ? getString(R.string.receipt_ws_not_identified_identify_the_staff_member_again) : r.operator, false).setEnabled(false);
+        EditText note = editorField(R.id.documentNote, "note", getString(R.string.receipt_ws_note), r.note, false);
         note.setEnabled(draft);
         if (draft) note.addTextChangedListener(new TextWatcher() {
             @Override
@@ -1590,16 +1648,16 @@ public final class WorkspaceActivity extends ScreenActivity {
         View add = findViewById(R.id.documentAdd);
         if (add != null) add.setVisibility(View.GONE);
         visible(R.id.documentFace, draft);
-        action(R.id.documentFace, r.face != null && (r.face.singleFace || r.face.facePhotoOnly) ? "重新拍摄本单人像（已留证）" : "拍摄本单收菜人像 *", () -> {
+        action(R.id.documentFace, r.face != null && (r.face.singleFace || r.face.facePhotoOnly) ? getString(R.string.receipt_ws_retake_staff_photo_saved) : getString(R.string.receipt_ws_take_receiving_staff_photo), () -> {
             captureFields();
             persistBeforeCapture("face");
         });
         visible(R.id.documentViewFace, r.face != null);
-        action(R.id.documentViewFace, "查看人脸凭证", () -> photo(r.face));
+        action(R.id.documentViewFace, getString(R.string.receipt_ws_view_face_photo), () -> photo(r.face));
         View saveDraft = findViewById(R.id.documentSave);
         if (saveDraft != null) saveDraft.setVisibility(View.GONE);
         visible(R.id.documentComplete, draft);
-        action(R.id.documentComplete, "完成收菜", this::completeReceipt);
+        action(R.id.documentComplete, getString(R.string.receipt_ws_complete_receipt), this::completeReceipt);
         boolean savedDraft = draft && (!r.lines.isEmpty() || r.supplier != null || r.warehouse != null
                 || !r.note.isEmpty() || r.face != null || receipts.stream().anyMatch(item -> item.id.equals(r.id)));
         visible(R.id.documentDanger, savedDraft || "completed".equals(r.status));
@@ -1608,31 +1666,31 @@ public final class WorkspaceActivity extends ScreenActivity {
         if (draft) {
             action(R.id.documentDanger, getString(R.string.receiving_delete_current), () -> deleteReceiptRecord(r));
         } else if ("completed".equals(r.status)) {
-            editorField(R.id.documentReason, "reason", "作废原因 *",
+            editorField(R.id.documentReason, "reason", getString(R.string.receipt_ws_void_reason),
                     pendingVoidReason == null ? "" : pendingVoidReason, false);
-            action(R.id.documentDanger, "作废此单据", () -> {
+            action(R.id.documentDanger, getString(R.string.receipt_ws_void_this_receipt), () -> {
                 String reason = value("reason");
                 if (reason.isEmpty()) {
-                    error("请填写作废原因");
+                    error(getString(R.string.receipt_ws_enter_a_reason_for_voiding_this_receipt));
                     return;
                 }
-                confirm("作废收菜单", "保留单据和所有照片，关联采购单累计收菜数量将重新计算。",
+                confirm(getString(R.string.receipt_ws_void_receipt), getString(R.string.receipt_ws_the_receipt_and_all_photos_will_be),
                         () -> voidReceipt(r.id, reason));
             });
         }
         visible(R.id.documentClosed, !draft);
         if (!draft)
-            text(R.id.documentClosed, "完成时间：" + date(r.completedAt) + ("void".equals(r.status) ? "\n作废原因：" + r.voidReason + "\n作废时间：" + date(r.voidAt) : ""));
+            text(R.id.documentClosed, getString(R.string.receipt_ws_completed_at) + date(r.completedAt) + ("void".equals(r.status) ? getString(R.string.receipt_ws_nvoid_reason) + r.voidReason + getString(R.string.receipt_ws_nvoided_at) + date(r.voidAt) : ""));
         visible(R.id.receiptLive, draft);
-        action(R.id.receiptManual, "手工录入", () -> {
+        action(R.id.receiptManual, getString(R.string.receipt_ws_manual_entry), () -> {
             captureFields();
             if (liveCapture != null) liveCapture.manual();
-            else error("请先连接物料相机");
+            else error(getString(R.string.receipt_ws_connect_the_material_camera_first));
         });
         if (draft) action(R.id.receiptRetry, getString(R.string.button_retry_recognition), () -> {
             captureFields();
             if (liveCapture != null) liveCapture.retry();
-            else error("请先连接物料相机");
+            else error(getString(R.string.receipt_ws_connect_the_material_camera_first));
         });
         if (draft) {
             if (weighingCycle.isLocked() && frozenMaterialProof != null) {
@@ -1660,10 +1718,10 @@ public final class WorkspaceActivity extends ScreenActivity {
                 sum = Math.addExact(sum, lineAmount);
             } catch (RuntimeException ignored) {
             }
-            String detail = line.quantity + " " + line.material.unit + " × ¥"
-                    + (line.priceFen == null ? "未填" : money(line.priceFen))
-                    + (line.productionDate.isEmpty() ? "" : "\n生产日期 " + line.productionDate)
-                    + (line.shelfLifeDays == null ? "" : "\n保质期 " + line.shelfLifeDays + " 天");
+            String detail = line.quantity + " " + ReceiptText.unit(this, line.material.unit) + " × ¥"
+                    + (line.priceFen == null ? getString(R.string.receipt_ws_not_set) : money(line.priceFen))
+                    + (line.productionDate.isEmpty() ? "" : getString(R.string.receipt_ws_nproduction_date) + line.productionDate)
+                    + (line.shelfLifeDays == null ? "" : getString(R.string.receipt_ws_nshelf_life) + line.shelfLifeDays + getString(R.string.receipt_ws_days));
             Row row = new Row(line.material.name + "  " + line.material.specification, detail,
                     "¥" + money(lineAmount), () -> {
                 if (draft) {
@@ -1674,10 +1732,11 @@ public final class WorkspaceActivity extends ScreenActivity {
             if (draft) row.remove = () -> showReceiptLineDelete(line);
             rows.add(row);
         }
-        documentRows(rows, "暂无收菜明细\n将物料放上秤，识别并确认后添加");
-        text(R.id.documentTotal, "合计 ¥" + money(sum));
+        documentRows(rows, getString(R.string.receipt_ws_no_receiving_lines_yet_nplace_a_material));
+        text(R.id.documentTotal, getString(R.string.receipt_ws_total) + money(sum));
         TextView count = findViewById(R.id.receivingLineCount);
-        if (count != null) count.setText(getString(R.string.receiving_line_count, r.lines.size()));
+        if (count != null)
+            count.setText(getResources().getQuantityString(R.plurals.receipt_line_count, r.lines.size(), r.lines.size()));
     }
 
     private void voidReceipt(String id, String reason) {
@@ -1687,12 +1746,12 @@ public final class WorkspaceActivity extends ScreenActivity {
         pendingVoidReason = reason;
         gate(VOID_RECEIPT_GATE + id, cc.huoyan.receipt.domain.RecognitionPolicy.Entry.VOID_RECEIPT, () -> {
             pendingVoidReason = null;
-            task("作废单据", () -> {
+            task(getString(R.string.receipt_ws_void_document), () -> {
                 store.voidReceipt(id, reason);
                 return store.receipt(id);
             }, receipt -> {
                 editingReceipt = receipt;
-                saved("单据已作废", this::render);
+                saved(getString(R.string.receipt_ws_receipt_voided), this::render);
             });
         });
     }
@@ -1833,7 +1892,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             @Override
             public void placementChanged() {
                 forgetFrozenMaterial();
-                showMaterialStatus("请保持物料不动", false);
+                showMaterialStatus(getString(R.string.receipt_ws_keep_the_material_still), false);
             }
 
             @Override
@@ -1863,7 +1922,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                 long placement = weighingCycle.generation();
                 List<float[]> capturedBounds = copyMaterialBounds(lastMaterialBounds);
                 int capturedWidth = lastMaterialWidth, capturedHeight = lastMaterialHeight;
-                task("保存物料凭证", () -> {
+                task(getString(R.string.receipt_ws_save_material_photo), () -> {
                     Proof proof = store.evidence.write(owner, jpeg);
                     proof.recognitionAttempted = mode != ReceiptLiveCapture.Mode.MANUAL;
                     proof.recognizedCode = code;
@@ -1882,7 +1941,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                     options.inJustDecodeBounds = false;
                     android.graphics.Bitmap frozen = android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
                     if (frozen == null)
-                        throw new IllegalStateException("无法保留本次物料画面，请重新识别");
+                        throw new IllegalStateException(getString(R.string.receipt_ws_unable_to_retain_the_material_image_recognize));
                     return new MaterialCaptureProof(proof, frozen);
                 }, captured -> {
                     if (!"receipt".equals(page) || editingReceipt == null || !owner.equals(editingReceipt.id)) {
@@ -1900,7 +1959,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                         snapshot.setImageBitmap(captured.preview);
                         snapshot.setVisibility(View.VISIBLE);
                         showFrozenMaterialBounds();
-                        showMaterialStatus("请重新放置物料", false);
+                        showMaterialStatus(getString(R.string.receipt_ws_place_the_material_again), false);
                     } else captured.preview.recycle();
                     ReceiptLine line = new ReceiptLine();
                     line.photo = captured.proof;
@@ -1940,7 +1999,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             startScale();
         } catch (RuntimeException e) {
             stopLiveCapture();
-            error("预览启动失败：" + e.getMessage());
+            error(getString(R.string.receipt_ws_preview_could_not_start) + ReceiptText.message(this, e.getMessage()));
         }
     }
 
@@ -1986,7 +2045,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         for (Master material : masters)
             if ("material".equals(material.kind) && code.equals(material.code))
                 return material.name;
-        return "未建档物料";
+        return getString(R.string.receipt_ws_unregistered_material);
     }
 
     private void showMaterialBounds(List<float[]> bounds, int width, int height, String name) {
@@ -2056,7 +2115,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                             else if (result.failure instanceof SdkException && ((SdkException) result.failure).isResultUnknown())
                                 error(getString(R.string.receipt_correction_learning_unknown));
                             else error(getString(R.string.receipt_correction_learning_failed,
-                                        result.failure.getMessage() == null ? "学习失败" : result.failure.getMessage()));
+                                        result.failure.getMessage() == null ? getString(R.string.receipt_ws_learning_failed) : ReceiptText.message(this, result.failure.getMessage())));
                         }
                         startLiveCapture();
                     });
@@ -2102,7 +2161,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                 throw new IllegalStateException(getString(R.string.receipt_correction_learning_material_changed));
             target.evidence.validate(receipt.id, line.photo);
             android.graphics.Bitmap source = android.graphics.BitmapFactory.decodeFile(line.photo.path);
-            if (source == null) throw new IllegalStateException("本次物料照片解码失败");
+            if (source == null)
+                throw new IllegalStateException(getString(R.string.receipt_ws_unable_to_decode_this_material_photo));
             byte[] sample;
             try {
                 if (line.photo.materialBounds == null)
@@ -2191,7 +2251,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             learningMessage = getString(R.string.receipt_correction_learning_failed_hint);
         learningHint.setVisibility(learningMessage.isEmpty() ? View.GONE : View.VISIBLE);
         learningHint.setText(learningMessage);
-        String quantityLabel = "本笔数量（" + line.material.unit + "）";
+        String quantityLabel = getString(R.string.receipt_ws_line_quantity_unit, ReceiptText.unit(this, line.material.unit));
         ((TextView) form.findViewById(R.id.dialogQuantityLabel)).setText(quantityLabel);
         EditText quantityEdit = form.findViewById(R.id.dialogQuantity);
         quantityEdit.setContentDescription(quantityLabel);
@@ -2203,8 +2263,8 @@ public final class WorkspaceActivity extends ScreenActivity {
         ProductionDatePicker.bind(productionEdit);
         EditText shelfEdit = form.findViewById(R.id.dialogShelf);
         shelfEdit.setText(line.shelfLifeDays == null ? "" : line.shelfLifeDays.toString());
-        ((TextView) form.findViewById(R.id.dialogLineTitle)).setText(line.material.name + " · " + (adding ? "确认物料" : "修改本笔收菜"));
-        ((TextView) form.findViewById(R.id.dialogLineConfirm)).setText(adding ? "确认添加" : "保存");
+        ((TextView) form.findViewById(R.id.dialogLineTitle)).setText(line.material.name + " · " + (adding ? getString(R.string.receipt_ws_confirm_material) : getString(R.string.receipt_ws_edit_receiving_line)));
+        ((TextView) form.findViewById(R.id.dialogLineConfirm)).setText(adding ? getString(R.string.receipt_ws_confirm_and_add) : getString(R.string.receipt_ws_save));
         form.findViewById(R.id.dialogLineRemove).setVisibility(adding ? View.GONE : View.VISIBLE);
         android.app.Dialog dialog = new android.app.Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -2269,25 +2329,27 @@ public final class WorkspaceActivity extends ScreenActivity {
                 return;
             }
             long total = total(r);
-            StringBuilder message = new StringBuilder("完成后单据不可编辑，纠错需作废重录。\n合计：¥").append(money(total));
+            StringBuilder message = new StringBuilder(getString(R.string.receipt_ws_completed_receipts_cannot_be_edited_to_correct)).append(money(total));
             boolean zero = false;
             for (ReceiptLine l : r.lines) zero |= l.priceFen != null && l.priceFen == 0;
-            if (zero) message.append("\n含零单价明细，确认按零元收菜。");
+            if (zero)
+                message.append(getString(R.string.receipt_ws_nthis_receipt_includes_zero_price_lines_confirm));
             if (!r.purchaseId.isEmpty()) {
                 Purchase p = findPurchase(r.purchaseId);
-                if (p == null) throw new IllegalArgumentException("采购单不存在");
+                if (p == null)
+                    throw new IllegalArgumentException(getString(R.string.receipt_ws_purchase_order_not_found));
                 Map<String, BigDecimal> ex = excess(p, receipts, r);
                 for (PurchaseLine l : p.lines)
                     if (ex.containsKey(l.material.id))
-                        message.append("\n确认超收：").append(l.material.name).append(" ").append(ex.get(l.material.id).toPlainString()).append(" ").append(l.material.unit);
+                        message.append(getString(R.string.receipt_ws_nconfirm_excess_quantity)).append(l.material.name).append(" ").append(ex.get(l.material.id).toPlainString()).append(" ").append(ReceiptText.unit(this, l.material.unit));
             }
-            confirm("确认完成收菜", message.toString(), () -> task("校验凭证并完成收菜", () -> {
+            confirm(getString(R.string.receipt_ws_confirm_completion), message.toString(), () -> task(getString(R.string.receipt_ws_check_photos_and_complete_receipt), () -> {
                 store.saveDraft(r);
                 store.complete(r.id, RecognitionGate.policy(), true, true);
                 return store.receipt(r.id);
             }, completed -> {
                 editingReceipt = completed;
-                saved("收菜已完成", this::render);
+                saved(getString(R.string.receipt_ws_receiving_completed), this::render);
             }));
         } catch (Exception e) {
             error(e.getMessage());
@@ -2296,7 +2358,7 @@ public final class WorkspaceActivity extends ScreenActivity {
 
     private void persistBeforeCapture(String role) {
         Receipt snapshot = store.copy(editingReceipt, Receipt.class);
-        task("保存收菜记录", () -> {
+        task(getString(R.string.receipt_ws_save_receiving_record), () -> {
             store.saveDraft(snapshot);
             return true;
         }, x -> launchCapture(role, snapshot.id, ""));
@@ -2312,7 +2374,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         Proof proof = pendingReceiptFace;
         Receipt initial = store.copy(editingReceipt, Receipt.class);
         savingReceiptFace = true;
-        task("保存人脸凭证", () -> {
+        task(getString(R.string.receipt_ws_save_face_photo), () -> {
             Receipt latest = store.receipt(initial.id);
             if (latest == null) latest = initial;
             latest.face = proof;
@@ -2323,7 +2385,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             pendingReceiptFace = null;
             pendingReceiptFaceOwner = null;
             acceptSavedDraft(saved);
-            success("单人脸检测通过，凭证已保存");
+            success(getString(R.string.receipt_ws_single_face_verified_photo_saved));
             render();
         });
     }
@@ -2366,7 +2428,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         String role = data.getStringExtra("role");
         Proof p = gson.fromJson(data.getStringExtra("proof"), Proof.class);
         if ("learn".equals(role)) {
-            success("样本已学习");
+            success(getString(R.string.receipt_ws_sample_learned));
             return;
         }
         if (editingReceipt == null || !editingReceipt.id.equals(data.getStringExtra("owner")))
@@ -2389,7 +2451,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                     editingLine.manualConfirmation = false;
                 } else {
                     editingLine.manualConfirmation = true;
-                    error(recognized != null && !recognized.enabled ? "识别到已停用物料，请选择可用物料" : "识别物料不在当前可用清单，请人工确认");
+                    error(recognized != null && !recognized.enabled ? getString(R.string.receipt_ws_the_recognized_material_is_disabled_select_an) : getString(R.string.receipt_ws_the_recognized_material_is_not_in_the));
                 }
             } else editingLine.manualConfirmation = true;
             page = "line";
@@ -2416,32 +2478,32 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private void lineForm() {
-        editorScreen("收菜明细", true);
+        editorScreen(getString(R.string.receipt_ws_receiving_line), true);
         ReceiptLine l = editingLine;
         visible(R.id.editorMaterial, true);
-        action(R.id.editorMaterial, l.material == null ? "选择物料 *  ›" : l.material.name + " [" + l.material.code + "]  ›", () -> {
+        action(R.id.editorMaterial, l.material == null ? getString(R.string.receipt_ws_select_material) : l.material.name + " [" + l.material.code + "]  ›", () -> {
             captureFields();
             selectMaterial("line", l.material == null ? "" : l.material.id);
         });
-        String unit = l.material == null ? "数量" : l.material.unit;
-        editorField(R.id.editorQuantity, "quantity", "本笔数量（" + unit + "） *", l.quantity, true);
-        editorField(R.id.editorPrice, "price", "实际单价（元 / " + unit + "） *", l.priceFen == null ? "" : money(l.priceFen), true);
-        ProductionDatePicker.bind(editorField(R.id.editorProduction, "production", "生产日期（选填）", l.productionDate, false));
-        editorField(R.id.editorShelf, "shelf", "保质期（天，选填）", l.shelfLifeDays == null ? "" : l.shelfLifeDays.toString(), true);
+        String unit = l.material == null ? getString(R.string.receipt_ws_quantity) : ReceiptText.unit(this, l.material.unit);
+        editorField(R.id.editorQuantity, "quantity", getString(R.string.receipt_ws_line_quantity_required, unit), l.quantity, true);
+        editorField(R.id.editorPrice, "price", getString(R.string.receipt_ws_unit_price_required, unit), l.priceFen == null ? "" : money(l.priceFen), true);
+        ProductionDatePicker.bind(editorField(R.id.editorProduction, "production", getString(R.string.receipt_ws_production_date_optional), l.productionDate, false));
+        editorField(R.id.editorShelf, "shelf", getString(R.string.receipt_ws_shelf_life_days_optional), l.shelfLifeDays == null ? "" : l.shelfLifeDays.toString(), true);
         boolean weighing = l.material != null && isWeight(l.material.unit);
         visible(R.id.editorScaleGroup, weighing);
         if (weighing) {
             scaleLabel = findViewById(R.id.editorScale);
             text(R.id.editorScale, "— kg");
-            action(R.id.editorConnectScale, "连接电子秤", this::startScale);
-            action(R.id.editorTakeWeight, "确认取稳定重量", () -> {
+            action(R.id.editorConnectScale, getString(R.string.receipt_ws_connect_scale), this::startScale);
+            action(R.id.editorTakeWeight, getString(R.string.receipt_ws_use_stable_weight), () -> {
                 if (reading == null || !stable || android.os.SystemClock.elapsedRealtime() - reading.receivedAt > 1500) {
-                    error("重量未稳定或已过期，请重新称重");
+                    error(getString(R.string.receipt_ws_the_weight_is_unstable_or_outdated_weigh));
                     return;
                 }
                 BigDecimal q = fromKg(reading.kg, l.material.unit);
                 if (q.stripTrailingZeros().scale() > 3) {
-                    error("设备重量超过三位小数，请手工确认后输入");
+                    error(getString(R.string.receipt_ws_the_scale_weight_has_more_than_three));
                     return;
                 }
                 fields.get("quantity").setText(q.toPlainString());
@@ -2459,45 +2521,45 @@ public final class WorkspaceActivity extends ScreenActivity {
                 }
             });
         }
-        text(R.id.editorEvidenceHint, l.photo == null ? "每笔收菜需现场拍摄物料并尝试识别。" : (l.manualConfirmation ? "人工确认" : "识别确认") + " · " + l.quantitySource);
+        text(R.id.editorEvidenceHint, l.photo == null ? getString(R.string.receipt_ws_take_a_fresh_material_photo_and_try) : (l.manualConfirmation ? getString(R.string.receipt_ws_manually_confirmed) : getString(R.string.receipt_ws_recognition_confirmed)) + " · " + displayValue(l.quantitySource));
         if (l.photo != null) {
             showProof((ImageView) findViewById(R.id.editorPhoto), l.photo);
             findViewById(R.id.editorPhoto).setOnClickListener(v -> photo(l.photo));
         }
-        action(R.id.editorCapture, l.photo == null ? "拍摄物料并识别 *" : "重新拍摄物料并识别", () -> {
+        action(R.id.editorCapture, l.photo == null ? getString(R.string.receipt_ws_take_material_photo_and_recognize) : getString(R.string.receipt_ws_retake_material_photo_and_recognize), () -> {
             captureFields();
             persistBeforeCapture("material");
         });
-        action(R.id.editorConfirm, "人工确认当前物料", () -> {
+        action(R.id.editorConfirm, getString(R.string.receipt_ws_confirm_selected_material), () -> {
             captureFields();
             if (l.material == null) {
-                error("请先选择物料");
+                error(getString(R.string.receipt_ws_select_a_material_first));
                 return;
             }
-            confirm("人工确认", "确认照片中的物料为“" + l.material.name + "”？", () -> {
+            confirm(getString(R.string.receipt_ws_manually_confirmed), getString(R.string.receipt_ws_confirm_photo_material, l.material.name), () -> {
                 l.manualConfirmation = true;
                 render();
             });
         });
-        action(R.id.editorSave, "保存本笔明细", () -> {
+        action(R.id.editorSave, getString(R.string.receipt_ws_save_this_line), () -> {
             captureFields();
             validateLine(l);
             editingReceipt.lines.removeIf(old -> old.id.equals(l.id));
             editingReceipt.lines.add(l);
             Receipt snapshot = store.copy(editingReceipt, Receipt.class);
-            task("保存收菜明细", () -> {
+            task(getString(R.string.receipt_ws_save_receiving_line), () -> {
                 store.saveDraft(snapshot);
                 return true;
             }, x -> {
                 page = "receipt";
-                saved("明细已保存", this::render);
+                saved(getString(R.string.receipt_ws_line_saved), this::render);
             });
         });
         visible(R.id.editorDelete, !lineId.isEmpty());
-        action(R.id.editorDelete, "移除本笔明细", () -> confirm("移除明细", "移除该笔称重记录，尚未完成的凭证会随草稿删除时清理。", () -> {
+        action(R.id.editorDelete, getString(R.string.receipt_ws_remove_this_line), () -> confirm(getString(R.string.receipt_ws_remove_line), getString(R.string.receipt_ws_remove_this_weighing_record_photos_from_the), () -> {
             Receipt snapshot = store.copy(editingReceipt, Receipt.class);
             snapshot.lines.removeIf(old -> old.id.equals(lineId));
-            task("移除收菜明细", () -> {
+            task(getString(R.string.receipt_ws_remove_receiving_line), () -> {
                 store.saveDraft(snapshot);
                 return snapshot;
             }, saved -> {
@@ -2523,39 +2585,39 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private void sdkPage() {
-        pageLayout(R.layout.receipt_sdk_connection, "SDK 连接");
+        pageLayout(R.layout.receipt_sdk_connection, getString(R.string.receipt_ws_sdk_connection));
         sdkConnection = new SdkConnectionPanel(this, sdkConnectionState);
         sdkConnectionState = null;
     }
 
     private void cameraPage() {
-        settingsScreen("相机设置", "画面配置");
+        settingsScreen(getString(R.string.receipt_ws_camera_settings), getString(R.string.receipt_ws_image_settings));
         visible(R.id.settingsPreviewFrame, true);
-        text(R.id.settingsPreviewHint, "预览等比显示，物料与人脸分别配置。只有一台相机时可分时共用同一设备。");
+        text(R.id.settingsPreviewHint, getString(R.string.receipt_ws_the_preview_keeps_its_aspect_ratio_configure));
         cameraSettings = new CameraSettingsPanel(this, this::choose, cameraRole);
         cameraSettings.start();
     }
 
     private void scalePage() {
-        settingsScreen("电子秤", "连接配置");
+        settingsScreen(getString(R.string.receipt_ws_scale), getString(R.string.receipt_ws_connection_settings));
         SPManager sp = SPManager.getInstance();
         String transport = sp.getString("scale_transport", "USB 串口");
         boolean serial = "设备串口".equals(transport);
         boolean aclas = "顶尖 Aclas".equals(transport);
-        settingsRow(R.id.settingsType, "连接方式", transport + "  ›", () -> options("电子秤连接方式", new String[]{"USB 串口", "设备串口", "顶尖 Aclas"}, selected -> {
+        settingsRow(R.id.settingsType, getString(R.string.receipt_ws_connection_type), displayValue(transport) + "  ›", () -> options(getString(R.string.receipt_ws_scale_connection_type), new String[]{"USB 串口", "设备串口", "顶尖 Aclas"}, selected -> {
             sp.putString("scale_transport", selected);
             render();
         }));
-        settingsRow(R.id.settingsDevice, aclas ? "顶尖秤串口" : serial ? "设备串口" : "USB 串口秤",
-                (aclas ? sp.getString("scale_aclas_path", "请选择") : serial ? sp.getString("scale_serial_path", "/dev/ttyS1") : sp.getString("scale_device", "请选择")) + "  ›", () -> {
+        settingsRow(R.id.settingsDevice, aclas ? getString(R.string.receipt_ws_aclas_serial_port) : serial ? getString(R.string.receipt_ws_device_serial_port) : getString(R.string.receipt_ws_usb_serial_scale),
+                displayValue(aclas ? sp.getString("scale_aclas_path", "请选择") : serial ? sp.getString("scale_serial_path", "/dev/ttyS1") : sp.getString("scale_device", "请选择")) + "  ›", () -> {
                     if (aclas) {
-                        task("读取顶尖秤串口", () -> {
+                        task(getString(R.string.receipt_ws_read_aclas_serial_ports), () -> {
                             try (ReceiptScale s = new ReceiptScale(this)) {
                                 return s.aclasPaths();
                             } catch (LinkageError e) {
-                                throw new IllegalStateException("当前设备无法加载顶尖秤驱动", e);
+                                throw new IllegalStateException(getString(R.string.receipt_ws_unable_to_load_the_aclas_driver_on), e);
                             }
-                        }, paths -> choose("顶尖秤串口", paths, paths, path -> {
+                        }, paths -> choose(getString(R.string.receipt_ws_aclas_serial_port), paths, paths, path -> {
                             sp.putString("scale_aclas_path", path);
                             render();
                         }));
@@ -2564,17 +2626,17 @@ public final class WorkspaceActivity extends ScreenActivity {
                     try (ReceiptScale s = new ReceiptScale(this)) {
                         if (serial) {
                             List<String> paths = s.serialPaths();
-                            choose("设备串口", paths, paths, path -> {
+                            choose(getString(R.string.receipt_ws_device_serial_port), paths, paths, path -> {
                                 sp.putString("scale_serial_path", path);
                                 render();
                             });
                         } else {
                             List<String> labels = new ArrayList<>(), ids = new ArrayList<>();
                             for (com.hoho.android.usbserial.driver.UsbSerialDriver d : s.devices()) {
-                                labels.add((d.getDevice().getProductName() == null ? "USB 串口" : d.getDevice().getProductName()) + " " + ReceiptScale.id(d));
+                                labels.add((d.getDevice().getProductName() == null ? getString(R.string.receipt_ws_usb_serial) : d.getDevice().getProductName()) + " " + ReceiptScale.id(d));
                                 ids.add(ReceiptScale.id(d));
                             }
-                            choose("选择电子秤", labels, ids, id -> {
+                            choose(getString(R.string.receipt_ws_select_scale), labels, ids, id -> {
                                 sp.putString("scale_device", id);
                                 render();
                             });
@@ -2583,29 +2645,29 @@ public final class WorkspaceActivity extends ScreenActivity {
                 });
         if (!aclas) {
             String baud = scaleBaudDraft == null ? sp.getString("scale_baud", "9600") : scaleBaudDraft;
-            settingsRow(R.id.settingsBaud, "波特率", baud, () ->
-                    options("选择波特率", SCALE_BAUD_RATES, selected -> {
+            settingsRow(R.id.settingsBaud, getString(R.string.receipt_ws_baud_rate), baud, () ->
+                    options(getString(R.string.receipt_ws_select_baud_rate), SCALE_BAUD_RATES, selected -> {
                         scaleBaudDraft = selected;
                         render();
                     }));
             String protocol = sp.getString("scale_protocol", "触为");
-            String protocolName = "恒定".equals(protocol) ? "衡顶" : protocol;
-            settingsRow(R.id.settingsProtocol, "设备协议", protocolName + "  ›", () ->
-                    choose("电子秤协议", Arrays.asList("触为", "衡顶"), Arrays.asList("触为", "恒定"), selected -> {
+            String protocolName = displayValue(protocol);
+            settingsRow(R.id.settingsProtocol, getString(R.string.receipt_ws_device_protocol), protocolName + "  ›", () ->
+                    choose(getString(R.string.receipt_ws_scale_protocol), Arrays.asList(getString(R.string.receipt_ws_chuwei), getString(R.string.receipt_ws_hengding_182)), Arrays.asList("触为", "恒定"), selected -> {
                         sp.putString("scale_protocol", selected);
                         render();
                     }));
         }
         visible(R.id.settingsConfigHint, false);
-        text(R.id.settingsPreviewTitle, "实时重量");
-        text(R.id.settingsPreviewHint, "连接后查看稳定重量。收菜时点击“确认取稳定重量”固定本笔读数；无秤时可手工录入并保留来源。");
+        text(R.id.settingsPreviewTitle, getString(R.string.receipt_ws_live_weight));
+        text(R.id.settingsPreviewHint, getString(R.string.receipt_ws_connect_a_scale_to_view_its_stable));
         visible(R.id.settingsWeight, true);
         scaleLabel = findViewById(R.id.settingsWeight);
-        action(R.id.settingsSave, "保存串口参数", () -> {
+        action(R.id.settingsSave, getString(R.string.receipt_ws_save_serial_settings), () -> {
             saveScaleSettings();
-            success("串口参数已保存");
+            success(getString(R.string.receipt_ws_serial_settings_saved));
         });
-        action(R.id.settingsSecondary, "连接并查看重量", () -> {
+        action(R.id.settingsSecondary, getString(R.string.receipt_ws_connect_and_view_weight), () -> {
             saveScaleSettings();
             startScale();
         });
@@ -2616,14 +2678,14 @@ public final class WorkspaceActivity extends ScreenActivity {
         String transport = sp.getString("scale_transport", "USB 串口");
         if ("顶尖 Aclas".equals(transport)) {
             if (sp.getString("scale_aclas_path", "").isEmpty())
-                throw new IllegalArgumentException("请先选择顶尖秤串口");
+                throw new IllegalArgumentException(getString(R.string.receipt_ws_select_an_aclas_serial_port_first));
             return;
         }
         String baud = scaleBaudDraft == null ? sp.getString("scale_baud", "9600") : scaleBaudDraft;
         if (!Arrays.asList(SCALE_BAUD_RATES).contains(baud))
-            throw new IllegalArgumentException("请选择常用波特率，如 9600");
+            throw new IllegalArgumentException(getString(R.string.receipt_ws_select_a_supported_baud_rate_such_as));
         if ("设备串口".equals(transport) && !sp.getString("scale_serial_path", "/dev/ttyS1").matches("/dev/tty(?:S|USB|ACM|AMA)[0-9]+"))
-            throw new IllegalArgumentException("请选择有效的设备串口路径");
+            throw new IllegalArgumentException(getString(R.string.receipt_ws_select_a_valid_device_serial_port_path));
         sp.putString("scale_baud", baud);
         scaleBaudDraft = null;
     }
@@ -2646,7 +2708,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                         if (liveCapture != null) liveCapture.weight(v, isStable);
                         if (scaleLabel != null)
                             scaleLabel.setText(v.kg.toPlainString() + ("receipt".equals(page)
-                                    ? " kg" : " kg · " + (isStable ? "稳定" : "未稳定")));
+                                    ? " kg" : " kg · " + (isStable ? getString(R.string.receipt_ws_stable) : getString(R.string.receipt_ws_unstable))));
                     });
                 }
 
@@ -2658,7 +2720,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                             stable = false;
                             if (liveCapture != null) liveCapture.unavailable();
                             if (scaleLabel != null) scaleLabel.setText("— kg");
-                            showMaterialStatus("等待电子秤连接", true);
+                            showMaterialStatus(getString(R.string.receipt_ws_waiting_for_scale_connection), true);
                             WorkspaceActivity.this.error(text);
                         }
                     });
@@ -2673,7 +2735,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             else scale.start(sp.getString("scale_device", ""), protocol, baud, listener);
         } catch (Exception e) {
             stopScale();
-            error("电子秤连接失败：" + e.getMessage());
+            error(getString(R.string.receipt_ws_scale_connection_failed) + ReceiptText.message(this, e.getMessage()));
         }
     }
 
@@ -2694,14 +2756,14 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private void aboutPage() {
-        screen("关于火眼收菜");
+        screen(getString(R.string.receipt_ws_about_huoyan_receiving));
         LinearLayout card = UiKit.card(content);
         UiKit.heading(card, getString(R.string.app_name));
-        UiKit.note(card, "本地开源收菜客户端\n业务源码 Apache License 2.0\n资料、采购单、收菜单和凭证仅保存在当前设备。\n不提供登录、业务云同步、备份、打印或导入导出。\n本构建使用随库公开的 Demo 签名。\n卸载或清除应用数据会删除本地业务数据。");
+        UiKit.note(card, getString(R.string.receipt_ws_local_open_source_receiving_client_nbusiness_source));
     }
 
     private String date(long time) {
-        return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(new java.util.Date(time));
+        return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", cc.huoyan.receipt.common.LocalePreference.locale(this)).format(new java.util.Date(time));
     }
 
     @Override
@@ -2766,7 +2828,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             render();
         } else if ("purchase".equals(page)) {
             if (hasEditorChanges())
-                confirm("返回列表", "请先保存需要保留的修改。", this::leaveDocument);
+                confirm(getString(R.string.receipt_ws_back_to_list), getString(R.string.receipt_ws_save_any_changes_you_want_to_keep), this::leaveDocument);
             else leaveDocument();
         } else if ("receipt".equals(page)) {
             if (editingReceipt != null && "draft".equals(editingReceipt.status)) leaveReceiving();
@@ -2811,13 +2873,15 @@ public final class WorkspaceActivity extends ScreenActivity {
         if (request == 73) {
             if (grants.length > 0 && grants[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
                 startLiveCapture();
-            else error("自动收菜需要相机权限");
+            else
+                error(getString(R.string.receipt_ws_automatic_receiving_requires_camera_permission));
             return;
         }
         if (request != 72) return;
         if (grants.length > 0 && grants[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             if (cameraSettings != null) cameraSettings.start();
-        } else error("相机预览需要相机权限，请在系统设置中允许");
+        } else
+            error(getString(R.string.receipt_ws_camera_preview_requires_camera_permission_allow_it));
     }
 
     @Override

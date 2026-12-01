@@ -22,7 +22,7 @@
             style="@style/ReceiptAction.Secondary"
             android:layout_width="@dimen/dp_0"
             android:layout_weight="1"
-            android:text="手工录入" />
+            android:text="@string/receipt_layout_manual_entry" />
 
         <TextView
             android:id="@+id/receiptRetry"

@@ -13,7 +13,7 @@
         android:id="@+id/documentDetailsTitle"
         style="@style/ReceiptText"
         android:layout_marginBottom="@dimen/dp_5"
-        android:text="单据资料"
+        android:text="@string/receipt_layout_document_details"
         android:textSize="@dimen/sp_9"
         android:textStyle="bold" />
 
@@ -28,9 +28,9 @@
         <TextView
             android:id="@+id/supplierLabel"
             style="@style/ReceiptReceivingLabel"
-            android:layout_width="@dimen/dp_40"
+            android:layout_width="@dimen/receipt_details_label_width"
             android:layout_marginBottom="@dimen/dp_0"
-            android:text="供应商 *" />
+            android:text="@string/receipt_layout_supplier_required" />
 
         <TextView
             android:id="@+id/documentSupplier"
@@ -38,7 +38,7 @@
             android:layout_width="@dimen/dp_0"
             android:layout_weight="1"
             android:layout_marginBottom="@dimen/dp_0"
-            android:text="请选择供应商" />
+            android:text="@string/receipt_layout_select_supplier" />
     </LinearLayout>
 
     <LinearLayout
@@ -52,9 +52,9 @@
         <TextView
             android:id="@+id/warehouseLabel"
             style="@style/ReceiptReceivingLabel"
-            android:layout_width="@dimen/dp_40"
+            android:layout_width="@dimen/receipt_details_label_width"
             android:layout_marginBottom="@dimen/dp_0"
-            android:text="入库仓库 *" />
+            android:text="@string/receipt_layout_warehouse_required" />
 
         <TextView
             android:id="@+id/documentWarehouse"
@@ -62,7 +62,7 @@
             android:layout_width="@dimen/dp_0"
             android:layout_weight="1"
             android:layout_marginBottom="@dimen/dp_0"
-            android:text="请选择仓库" />
+            android:text="@string/receipt_layout_select_warehouse" />
     </LinearLayout>
 
     <View
@@ -90,7 +90,7 @@
                 style="@style/ReceiptText"
                 android:layout_width="@dimen/dp_0"
                 android:layout_weight="1"
-                android:text="收菜人员凭证 *"
+                android:text="@string/receipt_layout_staff_evidence_required"
                 android:textSize="@dimen/sp_7"
                 android:textStyle="bold" />
 
@@ -103,7 +103,7 @@
                 android:minHeight="@dimen/dp_22"
                 android:background="@android:color/transparent"
                 android:paddingHorizontal="@dimen/dp_0"
-                android:text="查看人脸凭证"
+                android:text="@string/receipt_layout_view_face"
                 android:textSize="@dimen/sp_6"
                 android:visibility="gone" />
         </LinearLayout>
@@ -116,7 +116,7 @@
             android:drawableStart="@drawable/land_icon_camera"
             android:drawablePadding="@dimen/dp_4"
             android:gravity="center"
-            android:text="拍摄人脸"
+            android:text="@string/receipt_layout_capture_face"
             android:textColor="#3F3EED" />
 
     </LinearLayout>

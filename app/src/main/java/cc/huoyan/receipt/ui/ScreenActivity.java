@@ -6,6 +6,7 @@ import android.view.View;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 
+import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.common.ui.*;
 
@@ -59,15 +60,15 @@ public abstract class ScreenActivity extends AppCompatActivity {
     }
 
     protected void error(String text) {
-        ToastEx.showFailureToast(this, text);
+        ToastEx.showFailureToast(this, ReceiptText.message(this, text));
     }
 
     protected void success(String text) {
-        ToastEx.showSuccessToast(this, text);
+        ToastEx.showSuccessToast(this, ReceiptText.message(this, text));
     }
 
     protected void confirm(String title, String message, Runnable action) {
-        new AlertDialog(title, message, "确认", "取消", new AlertConfirmDialogListener() {
+        new AlertDialog(ReceiptText.message(this, title), ReceiptText.message(this, message), getString(R.string.receipt_pages_confirm), getString(R.string.receipt_pages_cancel), new AlertConfirmDialogListener() {
             @Override
             public void onConfirm() {
                 action.run();
@@ -120,7 +121,7 @@ public abstract class ScreenActivity extends AppCompatActivity {
     }
 
     protected void onTaskFailure(Exception e) {
-        error(e.getMessage() == null ? "操作失败" : e.getMessage());
+        error(e.getMessage() == null ? getString(R.string.receipt_pages_operation_failed) : e.getMessage());
     }
 
     @Override

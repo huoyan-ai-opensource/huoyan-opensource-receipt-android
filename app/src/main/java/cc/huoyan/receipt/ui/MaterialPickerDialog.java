@@ -147,7 +147,7 @@ public final class MaterialPickerDialog extends DialogFragment {
             } catch (RuntimeException failure) {
                 main.post(() -> {
                     if (!current(epoch)) return;
-                    ((TextView) root.findViewById(R.id.materialPickerCount)).setText("物料读取失败，请关闭后重试");
+                    ((TextView) root.findViewById(R.id.materialPickerCount)).setText(R.string.rd_material_load_failed);
                 });
             }
         });
@@ -308,8 +308,8 @@ public final class MaterialPickerDialog extends DialogFragment {
         public void onBindViewHolder(Holder holder, int position) {
             MaterialCatalog.Item item = visible.get(position);
             ((TextView) holder.itemView.findViewById(R.id.materialPickerItemName)).setText(item.name);
-            ((TextView) holder.itemView.findViewById(R.id.materialPickerItemCode)).setText("编码 " + item.code);
-            ((TextView) holder.itemView.findViewById(R.id.materialPickerItemUnit)).setText("单位 " + item.unit + (item.specification.isEmpty() ? "" : " · " + item.specification));
+            ((TextView) holder.itemView.findViewById(R.id.materialPickerItemCode)).setText(getString(R.string.rd_material_code, item.code));
+            ((TextView) holder.itemView.findViewById(R.id.materialPickerItemUnit)).setText(getString(R.string.rd_material_unit, ReceiptText.unit(requireContext(), item.unit)) + (item.specification.isEmpty() ? "" : " · " + item.specification));
             holder.itemView.setSelected(item.id.equals(selected));
             holder.itemView.setContentDescription(item.name + " [" + item.code + "]");
             holder.itemView.setOnClickListener(v -> {
@@ -335,7 +335,9 @@ public final class MaterialPickerDialog extends DialogFragment {
         public void onBindViewHolder(Holder holder, int position) {
             MaterialCatalog.Category group = catalog.categories().get(position);
             TextView label = (TextView) holder.itemView;
-            label.setText(group.label() + "\n" + group.count + " 种");
+            String categoryLabel = group.value == null ? getString(R.string.rd_category_all)
+                    : group.value.isEmpty() ? getString(R.string.rd_category_none) : group.value;
+            label.setText(getString(R.string.rd_category_count, categoryLabel, group.count));
             label.setSelected(Objects.equals(group.value, category));
             label.setOnClickListener(v -> {
                 category = group.value;

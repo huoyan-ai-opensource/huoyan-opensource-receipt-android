@@ -47,10 +47,10 @@ final class CameraSettingsPanel {
         preview.setFitInside(true);
         host.findViewById(R.id.settingsRoles).setVisibility(View.VISIBLE);
         host.findViewById(R.id.settingsMirrorRow).setVisibility(View.VISIBLE);
-        UiKit.bindAction(host.findViewById(R.id.settingsMaterialRole), "物料相机", () -> selectRole("material"));
-        UiKit.bindAction(host.findViewById(R.id.settingsFaceRole), "人脸相机", () -> selectRole("face"));
-        UiKit.bindAction(host.findViewById(R.id.settingsSecondary), "重新打开相机", this::start);
-        UiKit.bindAction(host.findViewById(R.id.settingsSave), "保存配置", () -> host.success("相机配置已保存"));
+        UiKit.bindAction(host.findViewById(R.id.settingsMaterialRole), host.getString(R.string.receipt_pages_camera_material), () -> selectRole("material"));
+        UiKit.bindAction(host.findViewById(R.id.settingsFaceRole), host.getString(R.string.receipt_pages_camera_face), () -> selectRole("face"));
+        UiKit.bindAction(host.findViewById(R.id.settingsSecondary), host.getString(R.string.receipt_pages_camera_reopen), this::start);
+        UiKit.bindAction(host.findViewById(R.id.settingsSave), host.getString(R.string.receipt_pages_save_settings), () -> host.success(host.getString(R.string.receipt_pages_camera_saved)));
         configure();
     }
 
@@ -72,12 +72,12 @@ final class CameraSettingsPanel {
         host.findViewById(R.id.settingsFaceRole).setBackgroundResource(material ? R.drawable.land_soft : R.drawable.land_primary);
         ((TextView) host.findViewById(R.id.settingsMaterialRole)).setTextColor(material ? 0xFFFFFFFF : 0xFF3F3EED);
         ((TextView) host.findViewById(R.id.settingsFaceRole)).setTextColor(material ? 0xFF3F3EED : 0xFFFFFFFF);
-        ((TextView) host.findViewById(R.id.settingsPreviewTitle)).setText(material ? "物料相机 · 实时预览" : "人脸相机 · 实时预览");
-        ((TextView) host.findViewById(R.id.settingsConfigHint)).setText("两个角色独立保存设备、分辨率、镜像和旋转参数。切换角色后检查当前画面。");
+        ((TextView) host.findViewById(R.id.settingsPreviewTitle)).setText(material ? host.getString(R.string.receipt_pages_camera_material_preview) : host.getString(R.string.receipt_pages_camera_face_preview));
+        ((TextView) host.findViewById(R.id.settingsConfigHint)).setText(host.getString(R.string.receipt_pages_camera_role_hint));
         String type = preferences.getString(role + "_camera_type", CameraController.UVC);
         String id = preferences.getString(role + "_camera_id", "");
-        row(R.id.settingsType, "相机类型", CameraController.CAMERA2.equals(type) ? "系统相机" : "USB 相机", () ->
-                chooser.choose("相机类型", Arrays.asList("USB 相机", "系统相机"), Arrays.asList(CameraController.UVC, CameraController.CAMERA2), selected -> {
+        row(R.id.settingsType, host.getString(R.string.receipt_pages_camera_type), CameraController.CAMERA2.equals(type) ? host.getString(R.string.receipt_pages_camera_system) : host.getString(R.string.receipt_pages_camera_usb), () ->
+                chooser.choose(host.getString(R.string.receipt_pages_camera_type), Arrays.asList(host.getString(R.string.receipt_pages_camera_usb), host.getString(R.string.receipt_pages_camera_system)), Arrays.asList(CameraController.UVC, CameraController.CAMERA2), selected -> {
                     if (selected.equals(type)) return;
                     stop();
                     preferences.putString(role + "_camera_type", selected);
@@ -85,14 +85,14 @@ final class CameraSettingsPanel {
                     configure();
                     start();
                 }));
-        row(R.id.settingsDevice, "选择相机", id.isEmpty() ? "自动选择  ›" : id + "  ›", () -> {
+        row(R.id.settingsDevice, host.getString(R.string.receipt_pages_camera_select), id.isEmpty() ? host.getString(R.string.receipt_pages_camera_auto) : id + "  ›", () -> {
             List<String> labels = new ArrayList<>(), ids = new ArrayList<>();
             camera.selectType(type);
             for (CameraDeviceInfo device : camera.getDevices()) {
                 labels.add(device.label);
                 ids.add(device.id);
             }
-            chooser.choose("选择相机", labels, ids, selected -> {
+            chooser.choose(host.getString(R.string.receipt_pages_camera_select), labels, ids, selected -> {
                 if (selected.equals(id)) return;
                 stop();
                 preferences.putString(role + "_camera_id", selected);
@@ -100,11 +100,11 @@ final class CameraSettingsPanel {
                 start();
             });
         });
-        row(R.id.settingsResolution, "分辨率", preferences.getString(role + "_resolution", "1280*720") + "  ›", () -> {
+        row(R.id.settingsResolution, host.getString(R.string.receipt_pages_camera_resolution), preferences.getString(role + "_resolution", "1280*720") + "  ›", () -> {
             List<String> sizes = new ArrayList<>();
             for (CameraSize size : camera.getCameraSize())
                 if (!sizes.contains(size.key())) sizes.add(size.key());
-            chooser.choose("选择分辨率", sizes, sizes, selected -> {
+            chooser.choose(host.getString(R.string.receipt_pages_camera_select_resolution), sizes, sizes, selected -> {
                 if (selected.equals(preferences.getString(role + "_resolution", "1280*720")))
                     return;
                 preferences.putString(role + "_resolution", selected);
@@ -112,8 +112,8 @@ final class CameraSettingsPanel {
                 start();
             });
         });
-        row(R.id.settingsRotation, "USB 图像旋转", preferences.getInt(role + "_rotation", 0) + "°  ›", () ->
-                chooser.choose("USB 图像旋转", Arrays.asList("0°", "90°", "180°", "270°"), Arrays.asList("0", "90", "180", "270"), angle -> {
+        row(R.id.settingsRotation, host.getString(R.string.receipt_pages_camera_rotation), preferences.getInt(role + "_rotation", 0) + "°  ›", () ->
+                chooser.choose(host.getString(R.string.receipt_pages_camera_rotation), Arrays.asList("0°", "90°", "180°", "270°"), Arrays.asList("0", "90", "180", "270"), angle -> {
                     int value = Integer.parseInt(angle);
                     if (value == preferences.getInt(role + "_rotation", 0)) return;
                     preferences.putInt(role + "_rotation", value);

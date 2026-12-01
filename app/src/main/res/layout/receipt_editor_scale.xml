@@ -17,10 +17,10 @@
     <TextView
         android:id="@+id/editorConnectScale"
         style="@style/ReceiptAction.Secondary"
-        android:text="连接电子秤" />
+        android:text="@string/receipt_layout_connect_scale" />
 
     <TextView
         android:id="@+id/editorTakeWeight"
         style="@style/ReceiptAction.Secondary"
-        android:text="确认取稳定重量" />
+        android:text="@string/receipt_layout_take_stable_weight" />
 </LinearLayout>

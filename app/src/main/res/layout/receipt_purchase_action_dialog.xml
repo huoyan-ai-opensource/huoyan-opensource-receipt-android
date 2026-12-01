@@ -46,13 +46,13 @@
                 <TextView
                     android:id="@+id/purchaseClose"
                     style="@style/ReceiptAction.Warning"
-                    android:text="关闭采购单" />
+                    android:text="@string/receipt_layout_close_purchase" />
 
                 <TextView
                     android:id="@+id/purchaseDelete"
                     style="@style/ReceiptAction.Danger"
                     android:layout_marginBottom="@dimen/dp_0"
-                    android:text="删除采购单" />
+                    android:text="@string/receipt_layout_delete_purchase" />
             </LinearLayout>
 
             <LinearLayout
@@ -64,16 +64,16 @@
                 <TextView
                     style="@style/ReceiptLineDialogLabel"
                     android:labelFor="@id/purchaseCloseReason"
-                    android:text="关闭原因 *" />
+                    android:text="@string/receipt_layout_close_reason_required" />
 
                 <EditText
                     android:id="@+id/purchaseCloseReason"
                     style="@style/ReceiptText"
                     android:layout_height="@dimen/dp_60"
                     android:background="@drawable/land_soft"
-                    android:contentDescription="关闭原因"
+                    android:contentDescription="@string/receipt_layout_close_reason"
                     android:gravity="top|start"
-                    android:hint="请填写关闭原因"
+                    android:hint="@string/receipt_layout_enter_close_reason"
                     android:imeOptions="flagNoExtractUi"
                     android:inputType="textMultiLine"
                     android:padding="@dimen/dp_6"
@@ -94,7 +94,7 @@
         <TextView
             android:id="@+id/purchaseActionCancel"
             style="@style/ReceiptLineDialogAction"
-            android:text="取消" />
+            android:text="@string/receipt_layout_cancel" />
 
         <TextView
             android:id="@+id/purchaseActionConfirm"

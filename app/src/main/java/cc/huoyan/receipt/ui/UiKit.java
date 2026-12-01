@@ -55,7 +55,7 @@ public final class UiKit {
                 action.run();
             } catch (RuntimeException error) {
                 cc.huoyan.receipt.common.ui.ToastEx.showFailureToast(text.getContext(),
-                        error.getMessage() == null ? "请检查输入" : error.getMessage());
+                        error.getMessage() == null ? text.getContext().getString(R.string.rd_check_input) : ReceiptText.message(text.getContext(), error.getMessage()));
             }
         });
     }

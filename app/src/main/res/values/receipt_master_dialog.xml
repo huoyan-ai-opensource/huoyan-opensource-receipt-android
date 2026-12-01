@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_master_save">保存资料</string>
+    <string name="receipt_master_unit">计价单位</string>
+    <string name="receipt_master_status">状态</string>
+    <string name="receipt_master_enabled">启用</string>
+
+    <style name="ReceiptMasterDialogLabel" parent="ReceiptText">
+        <item name="android:textColor">#637187</item>
+        <item name="android:textSize">@dimen/sp_7</item>
+    </style>
+
+    <style name="ReceiptMasterDialogUnit">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/dp_26</item>
+        <item name="android:background">@drawable/land_field</item>
+        <item name="android:paddingLeft">@dimen/dp_6</item>
+        <item name="android:paddingRight">@dimen/dp_6</item>
+        <item name="android:spinnerMode">dropdown</item>
+    </style>
+
+    <style name="ReceiptMasterDeleteAction" parent="ReceiptAction">
+        <item name="android:background">@drawable/land_danger</item>
+        <item name="android:textColor">#D92D20</item>
+    </style>
+</resources>

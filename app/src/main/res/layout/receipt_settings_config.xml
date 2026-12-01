@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/land_card"
+    android:padding="@dimen/dp_12">
+
+    <TextView
+        android:id="@+id/settingsTitle"
+        style="@style/ReceiptText"
+        android:text="画面配置"
+        android:textSize="@dimen/sp_12"
+        android:textStyle="bold"
+        android:layout_marginBottom="@dimen/dp_8" />
+
+    <LinearLayout
+        android:id="@+id/settingsRoles"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="@dimen/dp_6">
+
+        <TextView
+            android:id="@+id/settingsMaterialRole"
+            style="@style/ReceiptAction.Primary"
+            android:text="物料相机"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/settingsFaceRole"
+            style="@style/ReceiptAction.Secondary"
+            android:text="人脸相机"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/dp_4" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/settingsType"
+        layout="@layout/receipt_setting_row" />
+
+    <include
+        android:id="@+id/settingsDevice"
+        layout="@layout/receipt_setting_row" />
+
+    <include
+        android:id="@+id/settingsResolution"
+        layout="@layout/receipt_setting_row" />
+
+    <include
+        android:id="@+id/settingsRotation"
+        layout="@layout/receipt_setting_row" />
+
+    <include
+        android:id="@+id/settingsBaud"
+        layout="@layout/receipt_setting_row" />
+
+    <include
+        android:id="@+id/settingsProtocol"
+        layout="@layout/receipt_setting_row" />
+
+    <LinearLayout
+        android:id="@+id/settingsMirrorRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/dp_36"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/settingsMirrorLabel"
+            style="@style/ReceiptText"
+            android:text="镜像反转"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:textSize="@dimen/sp_9" />
+
+        <cc.huoyan.receipt.common.ui.LandscapeSwitch
+            android:id="@+id/settingsMirror"
+            android:layout_width="@dimen/dp_26"
+            android:layout_height="@dimen/dp_24"
+            android:showText="false"
+            android:thumb="@drawable/land_switch_thumb"
+            android:track="@drawable/land_switch_track"
+            android:splitTrack="false"
+            android:switchMinWidth="@dimen/dp_26"
+            android:thumbTint="@null"
+            android:trackTint="@null" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/settingsObjectUrl"
+        layout="@layout/receipt_form_field" />
+
+    <include
+        android:id="@+id/settingsFaceUrl"
+        layout="@layout/receipt_form_field" />
+
+    <TextView
+        android:id="@+id/settingsChooseSerial"
+        style="@style/ReceiptAction.Secondary"
+        android:text="选择设备串口" />
+
+    <TextView
+        android:id="@+id/settingsConfigHint"
+        style="@style/ReceiptText"
+        android:text="选择设备后，检查连接和参数。"
+        android:textSize="@dimen/sp_7"
+        android:textColor="#637187"
+        android:lineSpacingExtra="@dimen/dp_3"
+        android:layout_marginTop="@dimen/dp_6" />
+</LinearLayout>

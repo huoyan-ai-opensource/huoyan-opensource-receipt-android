@@ -1,0 +1,5 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/ReceiptText"
+    android:layout_marginBottom="@dimen/dp_8"
+    android:textSize="@dimen/sp_10"
+    android:textStyle="bold" />

@@ -1,0 +1,6 @@
+sdk.dir=D\:\\AndroidSDK
+# 商业发布请完整填写四项；私钥及本文件的本地副本不能提交。
+# signing.storeFile=F:/private/receipt-release.jks
+# signing.storePassword=YOUR_PASSWORD
+# signing.keyAlias=receipt
+# signing.keyPassword=YOUR_PASSWORD

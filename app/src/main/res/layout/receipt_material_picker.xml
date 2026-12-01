@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/receipt_dialog_surface"
+    android:padding="@dimen/dp_12"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:clipToOutline="true">
+
+    <LinearLayout
+        android:id="@+id/materialPickerHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/materialPickerTitle"
+            style="@style/ReceiptText"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:text="选择物料"
+            android:textSize="@dimen/sp_12"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/materialPickerClose"
+            style="@style/ReceiptAction.Secondary"
+            android:layout_width="@dimen/dp_24"
+            android:minHeight="@dimen/dp_24"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:text="×"
+            android:textSize="@dimen/sp_12"
+            android:contentDescription="关闭物料选择" />
+    </LinearLayout>
+
+    <cc.huoyan.receipt.common.ui.BoundedDialogLayout
+        android:id="@+id/materialPickerNotice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dp_8"
+        android:background="@drawable/land_field"
+        android:backgroundTint="@color/receipt_material_notice_background"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="false"
+            android:scrollbars="vertical">
+
+            <TextView
+                android:id="@+id/materialPickerMessage"
+                style="@style/ReceiptText"
+                android:padding="@dimen/dp_6"
+                android:textColor="@color/receipt_action_warning_text"
+                android:textSize="@dimen/sp_8"
+                android:accessibilityLiveRegion="polite" />
+        </ScrollView>
+    </cc.huoyan.receipt.common.ui.BoundedDialogLayout>
+
+    <LinearLayout
+        android:id="@+id/materialPickerSearchRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dp_10"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <EditText
+            android:id="@+id/materialPickerSearch"
+            style="@style/ReceiptLineDialogField"
+            android:layout_height="@dimen/dp_24"
+            android:paddingHorizontal="@dimen/dp_6"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:hint="@string/receipt_material_search_hint"
+            android:inputType="text"
+            android:imeOptions="actionSearch|flagNoExtractUi"
+            android:selectAllOnFocus="false"
+            android:contentDescription="@string/receipt_material_search_hint"
+            android:textSize="@dimen/sp_8" />
+
+        <TextView
+            android:id="@+id/materialPickerClear"
+            style="@style/ReceiptAction.Secondary"
+            android:layout_width="@dimen/dp_40"
+            android:minHeight="@dimen/dp_24"
+            android:textSize="@dimen/sp_8"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:text="清空" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/materialPickerCount"
+        style="@style/ReceiptText"
+        android:layout_marginTop="@dimen/dp_8"
+        android:layout_marginBottom="@dimen/dp_6"
+        android:textSize="@dimen/sp_7"
+        android:textColor="#637187"
+        android:text="正在读取物料…" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/materialPickerCategories"
+            android:layout_width="@dimen/dp_44"
+            android:layout_height="match_parent"
+            android:background="@drawable/land_field"
+            android:padding="@dimen/dp_4"
+            android:scrollbars="vertical" />
+
+        <FrameLayout
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/dp_8">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/materialPickerItems"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:scrollbars="vertical" />
+
+            <TextView
+                android:id="@+id/materialPickerEmpty"
+                style="@style/ReceiptText"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textSize="@dimen/sp_8"
+                android:textColor="#637187"
+                android:text="没有匹配的物料\n请调整搜索内容或切换分类"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/materialPickerFooter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dp_10"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/materialPickerSelected"
+            style="@style/ReceiptText"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textSize="@dimen/sp_8"
+            android:text="@string/receipt_material_no_selection" />
+
+        <TextView
+            android:id="@+id/materialPickerConfirm"
+            style="@style/ReceiptAction.Primary"
+            android:layout_width="@dimen/dp_72"
+            android:minHeight="@dimen/dp_24"
+            android:textSize="@dimen/sp_8"
+            android:layout_marginStart="@dimen/dp_8"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:text="确认选择"
+            android:enabled="false" />
+    </LinearLayout>
+</LinearLayout>

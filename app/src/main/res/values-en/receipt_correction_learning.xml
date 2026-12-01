@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_line_saving">Saving receipt line</string>
+    <string name="receipt_correction_learning_work">Saving line and learning corrected image</string>
+    <string name="receipt_correction_learning_hint">Confirm to learn this crop as “%1$s”.</string>
+    <string name="receipt_correction_learning_success">Saved and learned as “%1$s”.</string>
+    <string name="receipt_correction_learning_failed">Line saved. Learning failed: %1$s</string>
+    <string name="receipt_correction_learning_failed_hint">Sample not learned. Add it in learning management.</string>
+    <string name="receipt_correction_learning_unknown">Line saved. Check the learning result in learning management.</string>
+    <string name="receipt_correction_learning_material_changed">The material record changed or was disabled. Correction learning was not performed.</string>
+    <string name="receipt_correction_learning_missing_bounds">The detection box for this photo is missing. Correction learning was not performed.</string>
+    <string name="receipt_correction_learning_state_failed">The learning status could not be saved. Check the result in learning management.</string>
+</resources>

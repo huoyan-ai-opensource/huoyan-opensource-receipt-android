@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receiving_exit_title">Save receiving draft?</string>
+    <string name="receiving_exit_save">Save draft</string>
+    <string name="receiving_exit_leave">Return to list</string>
+</resources>

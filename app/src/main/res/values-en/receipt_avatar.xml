@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_staff_avatar">Employee photo</string>
+    <string name="receipt_staff_avatar_default">Default employee photo</string>
+</resources>

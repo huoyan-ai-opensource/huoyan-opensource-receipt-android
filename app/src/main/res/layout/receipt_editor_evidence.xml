@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/editorEvidence"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_12"
+    android:background="@drawable/land_card">
+
+    <TextView
+        android:id="@+id/editorEvidenceTitle"
+        style="@style/ReceiptText"
+        android:text="物料凭证"
+        android:textSize="@dimen/sp_12"
+        android:textStyle="bold"
+        android:layout_marginBottom="@dimen/dp_8" />
+
+    <ImageView
+        android:id="@+id/editorPhoto"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_112"
+        android:scaleType="fitCenter"
+        android:background="@drawable/land_preview"
+        android:contentDescription="现场拍摄的物料凭证"
+        android:clipToOutline="true" />
+
+    <TextView
+        android:id="@+id/editorCapture"
+        style="@style/ReceiptAction.Primary"
+        android:text="重新拍摄物料并识别"
+        android:layout_marginTop="@dimen/dp_8" />
+
+    <TextView
+        android:id="@+id/editorConfirm"
+        style="@style/ReceiptAction.Secondary"
+        android:text="人工确认当前物料" />
+
+    <TextView
+        android:id="@+id/editorEvidenceHint"
+        style="@style/ReceiptText"
+        android:text=""
+        android:textSize="@dimen/sp_7"
+        android:textColor="#637187"
+        android:layout_marginBottom="@dimen/dp_8" />
+
+    <include layout="@layout/receipt_editor_scale" />
+</LinearLayout>

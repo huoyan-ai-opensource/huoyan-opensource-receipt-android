@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_recognition_settings_title">识别设置</string>
+    <string name="receipt_recognition_settings_face">人脸识别连续确认次数</string>
+    <string name="receipt_recognition_settings_material">物料识别连续确认次数</string>
+    <string name="receipt_recognition_settings_count">%1$d 次</string>
+</resources>

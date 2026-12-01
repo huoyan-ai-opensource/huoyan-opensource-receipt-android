@@ -1,0 +1,26 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layout_marginBottom="@dimen/dp_8">
+
+    <TextView
+        android:id="@+id/fieldLabel"
+        style="@style/ReceiptText"
+        android:layout_marginBottom="@dimen/dp_4"
+        android:textSize="@dimen/sp_7"
+        android:textColor="#637187" />
+
+    <EditText
+        android:id="@+id/fieldInput"
+        style="@style/ReceiptText"
+        android:layout_height="@dimen/dp_26"
+        android:singleLine="true"
+        android:inputType="text"
+        android:paddingLeft="@dimen/dp_6"
+        android:paddingRight="@dimen/dp_6"
+        android:paddingTop="@dimen/dp_0"
+        android:paddingBottom="@dimen/dp_0"
+        android:background="@drawable/land_soft"
+        android:textSize="@dimen/sp_8" />
+</LinearLayout>

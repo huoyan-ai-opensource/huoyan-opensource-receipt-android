@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_staff_title">People Management</string>
+    <string name="receipt_staff_add">Add Person</string>
+    <string name="receipt_staff_edit">Edit Person</string>
+    <string name="receipt_staff_delete">Delete Person</string>
+    <string name="receipt_staff_delete_message">This person will no longer be able to sign in with face recognition. Past receipts retain the receiver’s name.</string>
+    <string name="receipt_staff_deleted">Person deleted</string>
+    <string name="receipt_staff_added">Person added</string>
+    <string name="receipt_staff_updated">Person saved</string>
+    <string name="receipt_staff_learn">Learn Face</string>
+    <string name="receipt_staff_filter">Filter by Status</string>
+    <string name="receipt_staff_filter_all">All</string>
+    <string name="receipt_staff_status">Employment Status</string>
+    <string name="receipt_staff_active">Active</string>
+    <string name="receipt_staff_inactive">Inactive</string>
+    <string name="receipt_staff_enrolled">Face enrolled</string>
+    <string name="receipt_staff_not_enrolled">Face not enrolled</string>
+    <string name="receipt_staff_row_status">%1$s · %2$s</string>
+    <string name="receipt_staff_columns">Name · Status and Face Enrollment</string>
+    <string name="receipt_staff_search">Search by Name</string>
+    <string name="receipt_staff_empty">No people yet. Select Add Person to create a record.</string>
+    <string name="receipt_staff_no_match">No matching people</string>
+    <string name="receipt_staff_name_hint">Enter Name</string>
+    <string name="receipt_staff_name_required">Enter a name</string>
+    <string name="receipt_staff_save">Save</string>
+</resources>

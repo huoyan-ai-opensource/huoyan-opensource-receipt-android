@@ -1,0 +1,243 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#F2F4F8">
+
+    <include layout="@layout/land_page_navigation" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0"
+        android:layout_weight="1"
+        android:fillViewport="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/dp_10"
+            android:paddingVertical="@dimen/dp_8">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/dp_10"
+                android:background="@drawable/land_card">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/dp_26"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:id="@+id/maintenanceAuthorization"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="@dimen/dp_0"
+                        android:layout_height="match_parent"
+                        android:textSize="@dimen/sp_9"
+                        android:textColor="#293A51"
+                        android:includeFontPadding="false"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:text="@string/land_title_authorization"
+                        android:fontFamily="@font/retail_sans" />
+
+                    <TextView
+                        android:layout_width="@dimen/dp_0"
+                        android:layout_height="wrap_content"
+                        android:textSize="@dimen/sp_9"
+                        android:textColor="#6E7C90"
+                        android:includeFontPadding="false"
+                        android:gravity="end"
+                        android:text="@string/land_view_license"
+                        android:fontFamily="@font/retail_sans"
+                        android:layout_weight="1.5" />
+
+                    <TextView
+                        android:layout_width="@dimen/dp_12"
+                        android:layout_height="wrap_content"
+                        android:textSize="@dimen/sp_13"
+                        android:textColor="#6E7C90"
+                        android:includeFontPadding="false"
+                        android:gravity="end"
+                        android:text="@string/land_chevron"
+                        android:fontFamily="@font/retail_sans" />
+                </LinearLayout>
+
+                <Space
+                    android:layout_width="@dimen/dp_0_5"
+                    android:layout_height="@dimen/dp_6" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/dp_26"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:id="@+id/maintenanceSdk"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="@dimen/dp_0"
+                        android:layout_height="match_parent"
+                        android:textSize="@dimen/sp_9"
+                        android:textColor="#293A51"
+                        android:includeFontPadding="false"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:text="@string/land_install_sdk"
+                        android:fontFamily="@font/retail_sans" />
+
+                    <TextView
+                        android:layout_width="@dimen/dp_0"
+                        android:layout_height="wrap_content"
+                        android:textSize="@dimen/sp_9"
+                        android:textColor="#6E7C90"
+                        android:includeFontPadding="false"
+                        android:gravity="end"
+                        android:text="@string/land_download_sdk"
+                        android:fontFamily="@font/retail_sans"
+                        android:layout_weight="1.5" />
+
+                    <TextView
+                        android:layout_width="@dimen/dp_12"
+                        android:layout_height="wrap_content"
+                        android:textSize="@dimen/sp_13"
+                        android:textColor="#6E7C90"
+                        android:includeFontPadding="false"
+                        android:gravity="end"
+                        android:text="@string/land_chevron"
+                        android:fontFamily="@font/retail_sans" />
+                </LinearLayout>
+
+                <Space
+                    android:layout_width="@dimen/dp_0_5"
+                    android:layout_height="@dimen/dp_6" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/dp_26"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:id="@+id/maintenanceClient"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="@dimen/dp_0"
+                        android:layout_height="match_parent"
+                        android:textSize="@dimen/sp_9"
+                        android:textColor="#293A51"
+                        android:includeFontPadding="false"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:text="@string/land_install_client"
+                        android:fontFamily="@font/retail_sans" />
+
+                    <TextView
+                        android:layout_width="@dimen/dp_0"
+                        android:layout_height="wrap_content"
+                        android:textSize="@dimen/sp_9"
+                        android:textColor="#6E7C90"
+                        android:includeFontPadding="false"
+                        android:gravity="end"
+                        android:text="@string/land_download_client"
+                        android:fontFamily="@font/retail_sans"
+                        android:layout_weight="1.5" />
+
+                    <TextView
+                        android:layout_width="@dimen/dp_12"
+                        android:layout_height="wrap_content"
+                        android:textSize="@dimen/sp_13"
+                        android:textColor="#6E7C90"
+                        android:includeFontPadding="false"
+                        android:gravity="end"
+                        android:text="@string/land_chevron"
+                        android:fontFamily="@font/retail_sans" />
+                </LinearLayout>
+
+                <Space
+                    android:layout_width="@dimen/dp_0_5"
+                    android:layout_height="@dimen/dp_6" />
+
+                <include
+                    android:id="@+id/maintenanceRecognitionSettings"
+                    layout="@layout/receipt_recognition_setting_row" />
+
+                <Space
+                    android:layout_width="@dimen/dp_0_5"
+                    android:layout_height="@dimen/dp_6" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/dp_26"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:id="@+id/maintenanceLanguage"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="@dimen/dp_0"
+                        android:layout_height="match_parent"
+                        android:textSize="@dimen/sp_9"
+                        android:textColor="#293A51"
+                        android:includeFontPadding="false"
+                        android:layout_weight="1"
+                        android:gravity="center_vertical"
+                        android:text="@string/language_setting"
+                        android:fontFamily="@font/retail_sans" />
+
+                    <TextView
+                        android:layout_width="@dimen/dp_0"
+                        android:layout_height="wrap_content"
+                        android:id="@+id/maintenanceLanguageValue"
+                        android:textSize="@dimen/sp_9"
+                        android:textColor="#6E7C90"
+                        android:includeFontPadding="false"
+                        android:gravity="end"
+                        android:fontFamily="@font/retail_sans"
+                        android:layout_weight="1.5" />
+
+                    <TextView
+                        android:layout_width="@dimen/dp_12"
+                        android:layout_height="wrap_content"
+                        android:textSize="@dimen/sp_13"
+                        android:textColor="#6E7C90"
+                        android:includeFontPadding="false"
+                        android:gravity="end"
+                        android:text="@string/land_chevron"
+                        android:fontFamily="@font/retail_sans" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_40"
+        android:gravity="end|center_vertical"
+        android:paddingHorizontal="@dimen/dp_10"
+        android:background="#FFFFFF">
+
+        <TextView
+            android:layout_width="@dimen/dp_100"
+            android:layout_height="@dimen/dp_26"
+            android:id="@+id/maintenanceQuit"
+            android:textSize="@dimen/sp_9"
+            android:textColor="#D7493D"
+            android:includeFontPadding="false"
+            android:gravity="center"
+            android:background="@drawable/land_danger"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/settings_system_quit_app"
+            android:textStyle="bold"
+            android:fontFamily="@font/retail_sans" />
+    </LinearLayout>
+</LinearLayout>

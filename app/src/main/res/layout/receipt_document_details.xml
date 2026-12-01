@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/land_card">
+
+    <cc.huoyan.receipt.common.ui.FormScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/dp_8">
+
+            <TextView
+                android:id="@+id/documentDetailsTitle"
+                style="@style/ReceiptText"
+                android:text="单据资料"
+                android:textSize="@dimen/sp_10"
+                android:textStyle="bold"
+                android:layout_marginBottom="@dimen/dp_8" />
+
+            <TextView
+                android:id="@+id/supplierLabel"
+                style="@style/ReceiptText"
+                android:text="供应商 *"
+                android:textSize="@dimen/sp_7"
+                android:textColor="#637187"
+                android:layout_marginBottom="@dimen/dp_4" />
+
+            <TextView
+                android:id="@+id/documentSupplier"
+                style="@style/ReceiptAction.Secondary"
+                android:text="请选择供应商" />
+
+            <LinearLayout
+                android:id="@+id/documentWarehouseGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/warehouseLabel"
+                    style="@style/ReceiptText"
+                    android:text="入库仓库 *"
+                    android:textSize="@dimen/sp_7"
+                    android:textColor="#637187"
+                    android:layout_marginBottom="@dimen/dp_4" />
+
+                <TextView
+                    android:id="@+id/documentWarehouse"
+                    style="@style/ReceiptAction.Secondary"
+                    android:text="请选择仓库" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/documentProofGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/documentProofTitle"
+                    style="@style/ReceiptText"
+                    android:text="收菜人员凭证 *"
+                    android:textSize="@dimen/sp_7"
+                    android:textColor="#637187"
+                    android:layout_marginBottom="@dimen/dp_4" />
+
+                <TextView
+                    android:id="@+id/documentFace"
+                    style="@style/ReceiptAction.Secondary"
+                    android:text="拍摄人脸" />
+
+                <TextView
+                    android:id="@+id/documentViewFace"
+                    style="@style/ReceiptAction.Secondary"
+                    android:text="查看人脸凭证" />
+
+            </LinearLayout>
+
+            <include
+                android:id="@+id/documentOperator"
+                layout="@layout/receipt_form_field" />
+
+            <include
+                android:id="@+id/documentNote"
+                layout="@layout/receipt_form_note_field" />
+
+            <include
+                android:id="@+id/documentReason"
+                layout="@layout/receipt_form_field" />
+
+            <TextView
+                android:id="@+id/documentClosed"
+                style="@style/ReceiptText"
+                android:text=""
+                android:textSize="@dimen/sp_7"
+                android:textColor="#637187"
+                android:lineSpacingExtra="@dimen/dp_3" />
+
+            <TextView
+                android:id="@+id/documentDelete"
+                style="@style/ReceiptAction.Secondary"
+                android:text="删除采购单" />
+        </LinearLayout>
+    </cc.huoyan.receipt.common.ui.FormScrollView>
+
+    <TextView
+        android:id="@+id/documentDanger"
+        style="@style/ReceiptAction.Warning"
+        android:layout_width="wrap_content"
+        android:layout_gravity="end"
+        android:layout_marginHorizontal="@dimen/dp_8"
+        android:layout_marginBottom="@dimen/dp_8"
+        android:text="删除草稿及照片" />
+</LinearLayout>

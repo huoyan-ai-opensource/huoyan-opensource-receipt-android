@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/dp_16"
+    android:paddingVertical="@dimen/dp_8">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/dp_6"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/staffAvatar"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
+            android:layout_marginEnd="@dimen/dp_8"
+            android:background="@drawable/receipt_avatar_circle"
+            android:clipToOutline="true"
+            android:contentDescription="@string/receipt_staff_avatar_default"
+            android:scaleType="centerCrop"
+            android:src="@drawable/receipt_avatar_default" />
+
+        <LinearLayout
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/recordTitle"
+                style="@style/ReceiptText"
+                android:layout_marginBottom="@dimen/dp_4"
+                android:textSize="@dimen/sp_9"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/recordDetail"
+                style="@style/ReceiptText"
+                android:textColor="#637187"
+                android:textSize="@dimen/sp_7" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <include
+        layout="@layout/receipt_staff_actions"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0_5"
+        android:layout_marginTop="@dimen/dp_6"
+        android:background="#E7EBF1" />
+</LinearLayout>

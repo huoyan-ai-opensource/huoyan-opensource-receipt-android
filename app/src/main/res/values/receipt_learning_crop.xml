@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_learning_crop_no_material">未检测到物料，请将物料放入画面后重新学习</string>
+    <string name="receipt_learning_crop_success">学习成功，已保存 %1$d 张框内小图</string>
+    <string name="receipt_learning_crop_failed">已学习并保存 %1$d/%2$d 张，第 %3$d 张失败，后续未学习：%4$s</string>
+    <string name="receipt_learning_crop_unknown">已确认保存 %1$d/%2$d 张，第 %3$d 张结果未确认，后续未学习。请先核对已学图片，避免重复学习</string>
+</resources>

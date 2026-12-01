@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/faceSamplesPanel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/receipt_control_surface"
+    android:backgroundTint="#F4F6FA"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_8">
+
+    <TextView
+        android:id="@+id/faceSamplesStatus"
+        style="@style/ReceiptText"
+        android:accessibilityHeading="true"
+        android:accessibilityLiveRegion="polite"
+        android:text="@string/receipt_face_samples_title"
+        android:textSize="@dimen/sp_9"
+        android:textStyle="bold" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0"
+        android:layout_marginVertical="@dimen/dp_6"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/faceSamples"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scrollbars="vertical"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/faceSamplesEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/dp_8">
+
+            <FrameLayout
+                android:id="@+id/faceSamplesEmptyIcon"
+                android:layout_width="@dimen/dp_44"
+                android:layout_height="@dimen/dp_44"
+                android:background="@drawable/receipt_learning_empty_icon_bg"
+                android:importantForAccessibility="no">
+
+                <ImageView
+                    android:layout_width="@dimen/dp_24"
+                    android:layout_height="@dimen/dp_24"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/land_icon_staff" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/faceSamplesEmptyText"
+                style="@style/ReceiptText"
+                android:layout_marginTop="@dimen/dp_8"
+                android:gravity="center"
+                android:text="@string/receipt_face_samples_empty"
+                android:textSize="@dimen/sp_9"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/faceSamplesEmptyHint"
+                style="@style/ReceiptText"
+                android:layout_marginTop="@dimen/dp_4"
+                android:gravity="center"
+                android:text="@string/receipt_face_samples_empty_hint"
+                android:textColor="#6E7C90"
+                android:textSize="@dimen/sp_7" />
+        </LinearLayout>
+    </FrameLayout>
+
+</LinearLayout>

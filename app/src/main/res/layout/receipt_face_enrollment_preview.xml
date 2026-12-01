@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/facePreviewPanel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/faceCameraName"
+        style="@style/ReceiptText"
+        android:layout_marginBottom="@dimen/dp_6"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:text="@string/receipt_face_camera_disconnected"
+        android:textColor="#6E7C90"
+        android:textSize="@dimen/sp_7"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0"
+        android:layout_weight="1"
+        android:background="@drawable/land_preview"
+        android:clipToOutline="true">
+
+        <cc.huoyan.receipt.device.camera.AutoFitTextureView
+            android:id="@+id/captureSurface"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center" />
+
+        <cc.huoyan.receipt.ui.FaceBoundsView
+            android:id="@+id/faceBounds"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/faceStatus"
+        style="@style/ReceiptText"
+        android:layout_marginTop="@dimen/dp_6"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:maxLines="2"
+        android:minHeight="@dimen/dp_20"
+        android:text="@string/receipt_face_waiting"
+        android:textColor="#6E7C90"
+        android:textSize="@dimen/sp_8"
+        android:visibility="gone" />
+</LinearLayout>

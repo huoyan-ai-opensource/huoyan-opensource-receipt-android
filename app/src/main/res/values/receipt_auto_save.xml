@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receiving_auto_save_failed">自动保存失败，请检查设备存储后重试，暂勿退出收菜</string>
+    <string name="receiving_auto_saving">保存收菜记录</string>
+    <string name="receiving_delete_current">删除本单及照片</string>
+    <string name="receiving_record_delete_title">删除收菜记录</string>
+    <string name="receiving_record_delete_message">确认删除“%1$s”？此单据及照片将被删除。</string>
+    <string name="receiving_record_delete_description">删除收菜记录 %1$s</string>
+    <string name="receiving_record_deleted">收菜记录已删除</string>
+    <string name="receiving_record_delete_completed">已完成的收菜单只能作废</string>
+</resources>

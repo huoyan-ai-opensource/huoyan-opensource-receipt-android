@@ -1,0 +1,14 @@
+name: 问题报告
+description: 报告可复现的 App 问题
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 问题及复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 设备、Android / App / SDK 版本与脱敏日志
+      description: 不要上传真实业务、人脸照片、授权或密钥。

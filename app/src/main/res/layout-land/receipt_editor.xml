@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#F2F4F8">
+
+    <include layout="@layout/land_page_navigation" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/dp_16"
+        android:paddingVertical="@dimen/dp_8">
+
+        <cc.huoyan.receipt.common.ui.FormScrollView
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <include layout="@layout/receipt_editor_fields" />
+        </cc.huoyan.receipt.common.ui.FormScrollView>
+
+        <cc.huoyan.receipt.common.ui.FormScrollView
+            android:id="@+id/editorEvidenceScroll"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/dp_8"
+            android:fillViewport="true">
+
+            <include layout="@layout/receipt_editor_evidence" />
+        </cc.huoyan.receipt.common.ui.FormScrollView>
+    </LinearLayout>
+
+    <include layout="@layout/receipt_editor_footer" />
+</LinearLayout>

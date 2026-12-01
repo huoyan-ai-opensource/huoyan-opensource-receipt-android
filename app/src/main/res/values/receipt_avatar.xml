@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_staff_avatar">员工头像</string>
+    <string name="receipt_staff_avatar_default">默认员工头像</string>
+    <item name="staffAvatarRequest" type="id" />
+</resources>

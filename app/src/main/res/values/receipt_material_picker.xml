@@ -1,0 +1,3 @@
+<resources>
+    <integer name="receipt_material_columns">1</integer>
+</resources>

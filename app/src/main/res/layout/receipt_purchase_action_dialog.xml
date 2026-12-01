@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<cc.huoyan.receipt.common.ui.BoundedDialogLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/receipt_dialog_surface"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_12"
+    android:clipToOutline="true">
+
+    <TextView
+        android:id="@+id/purchaseActionTitle"
+        style="@style/ReceiptText"
+        android:accessibilityHeading="true"
+        android:gravity="center"
+        android:textColor="@color/black"
+        android:textSize="@dimen/sp_10"
+        android:textStyle="bold" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/purchaseActionHint"
+                style="@style/ReceiptText"
+                android:layout_marginTop="@dimen/dp_8"
+                android:layout_marginBottom="@dimen/dp_10"
+                android:lineSpacingExtra="@dimen/dp_3"
+                android:textColor="#637187"
+                android:textSize="@dimen/sp_8" />
+
+            <LinearLayout
+                android:id="@+id/purchaseMoreOptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/purchaseClose"
+                    style="@style/ReceiptAction.Warning"
+                    android:text="关闭采购单" />
+
+                <TextView
+                    android:id="@+id/purchaseDelete"
+                    style="@style/ReceiptAction.Danger"
+                    android:layout_marginBottom="@dimen/dp_0"
+                    android:text="删除采购单" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/purchaseReasonGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/ReceiptLineDialogLabel"
+                    android:labelFor="@id/purchaseCloseReason"
+                    android:text="关闭原因 *" />
+
+                <EditText
+                    android:id="@+id/purchaseCloseReason"
+                    style="@style/ReceiptText"
+                    android:layout_height="@dimen/dp_60"
+                    android:background="@drawable/land_soft"
+                    android:contentDescription="关闭原因"
+                    android:gravity="top|start"
+                    android:hint="请填写关闭原因"
+                    android:imeOptions="flagNoExtractUi"
+                    android:inputType="textMultiLine"
+                    android:padding="@dimen/dp_6"
+                    android:textColorHint="#99A3B3"
+                    android:textSize="@dimen/sp_8" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/purchaseActionFooter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dp_12"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/purchaseActionCancel"
+            style="@style/ReceiptLineDialogAction"
+            android:text="取消" />
+
+        <TextView
+            android:id="@+id/purchaseActionConfirm"
+            style="@style/ReceiptLineDialogAction"
+            android:layout_marginStart="@dimen/dp_6"
+            android:background="@drawable/btn_main_bg" />
+    </LinearLayout>
+</cc.huoyan.receipt.common.ui.BoundedDialogLayout>

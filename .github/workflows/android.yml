@@ -1,0 +1,28 @@
+name: Android 手动检查
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: 安装构建 SDK
+        run: sdkmanager 'platforms;android-33' 'build-tools;30.0.3' 'build-tools;34.0.0'
+      - name: 测试与打包
+        run: |
+          bash gradlew :huoyanReceiptClient:testDebugUnitTest :huoyanReceiptClient:updateAppSdkJar :huoyanReceiptClient:clientDistribution --console=plain
+          bash gradlew :huoyanReceiptClient:verifyAppSdkJar :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug :huoyanReceiptClient:lintDebug --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: huoyan-receipt-2.0.0
+          path: |
+            app/build/outputs/apk/**/*.apk
+            huoyanReceiptClient/build/distributions/*.zip

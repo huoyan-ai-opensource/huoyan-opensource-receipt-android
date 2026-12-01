@@ -1,0 +1,38 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/dp_64"
+    android:layout_margin="@dimen/dp_2"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_8"
+    android:background="@drawable/goods_choice_background"
+    android:gravity="center_vertical"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?android:attr/selectableItemBackground">
+
+    <TextView
+        android:id="@+id/materialPickerItemName"
+        style="@style/ReceiptText"
+        android:textSize="@dimen/sp_9"
+        android:textStyle="bold"
+        android:maxLines="2"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/materialPickerItemCode"
+        style="@style/ReceiptText"
+        android:layout_marginTop="@dimen/dp_4"
+        android:textColor="#637187"
+        android:textSize="@dimen/sp_7"
+        android:singleLine="true"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/materialPickerItemUnit"
+        style="@style/ReceiptText"
+        android:layout_marginTop="@dimen/dp_2"
+        android:textColor="#637187"
+        android:textSize="@dimen/sp_7"
+        android:singleLine="true"
+        android:ellipsize="end" />
+</LinearLayout>

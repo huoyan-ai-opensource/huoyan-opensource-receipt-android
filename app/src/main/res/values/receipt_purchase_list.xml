@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="purchase_receive_from_order">按此单收菜</string>
+    <dimen name="purchase_receive_min_width">128dp</dimen>
+    <dimen name="purchase_receive_min_height">48dp</dimen>
+    <dimen name="purchase_receive_horizontal_padding">12dp</dimen>
+    <dimen name="purchase_receive_text_size">16sp</dimen>
+</resources>

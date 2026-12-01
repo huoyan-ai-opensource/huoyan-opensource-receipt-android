@@ -1,0 +1,110 @@
+import com.android.build.api.instrumentation.*
+import org.objectweb.asm.*
+
+plugins { id 'com.android.application' }
+
+def appVersionName = '2.0.0'
+
+// 正式签名仅从未入库的本机配置读取；不接受部分配置后静默退回 Demo 签名。
+def signingProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) localPropertiesFile.withInputStream { signingProperties.load(it) }
+def signingKeys = ['signing.storeFile', 'signing.storePassword', 'signing.keyAlias', 'signing.keyPassword']
+def configuredSigningKeys = signingKeys.count { signingProperties.getProperty(it)?.trim() }
+if (configuredSigningKeys != 0 && configuredSigningKeys != signingKeys.size())
+    throw new GradleException('正式签名必须完整配置 storeFile、storePassword、keyAlias、keyPassword 四项。')
+
+android {
+    namespace 'cc.huoyan.receipt'
+    compileSdk 33
+    defaultConfig {
+        applicationId 'cc.huoyan.opensource.receipt'
+        minSdk 24
+        targetSdk 28
+        versionCode 1
+        versionName appVersionName
+        resValue 'string', 'app_name', "火眼收菜客户端v${appVersionName}"
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    signingConfigs {
+        demo {
+            storeFile file('../signing/huoyan-receipt-demo.jks')
+            storePassword 'huoyan-demo'
+            keyAlias 'huoyan-receipt-demo'
+            keyPassword 'huoyan-demo'
+        }
+        if (configuredSigningKeys == signingKeys.size()) {
+            production {
+                storeFile rootProject.file(signingProperties.getProperty('signing.storeFile'))
+                storePassword signingProperties.getProperty('signing.storePassword')
+                keyAlias signingProperties.getProperty('signing.keyAlias')
+                keyPassword signingProperties.getProperty('signing.keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.demo }
+        release {
+            signingConfig configuredSigningKeys == signingKeys.size() ? signingConfigs.production : signingConfigs.demo
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+        coreLibraryDesugaringEnabled true
+    }
+    applicationVariants.all { variant ->
+        variant.outputs.all { outputFileName = "huoyan-receipt-${variant.versionName}-${variant.buildType.name}.apk" }
+    }
+    lint { abortOnError true; disable 'MissingTranslation', 'ExtraTranslation', 'UnusedResources' }
+}
+
+dependencies {
+    implementation files('src/main/libs/AclasDriverSdk.jar')
+    // 客户端源码更新后显式执行 :huoyanReceiptClient:updateAppSdkJar。
+    implementation files('src/main/libs/huoyan-receipt-client-2.1.0.jar')
+    implementation libs.appcompat
+    implementation libs.material
+    implementation libs.constraintlayout
+    implementation libs.recyclerview
+    implementation libs.gson
+    implementation libs.java.websocket
+    implementation libs.core
+    implementation 'com.herohan:UVCAndroid:1.0.6'
+    implementation 'com.github.mik3y:usb-serial-for-android:3.8.0'
+    implementation 'com.licheedev:android-serialport:2.1.4'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
+    testImplementation libs.junit
+    androidTestImplementation libs.ext.junit
+    androidTestImplementation libs.espresso.core
+}
+
+// 保留参考 App 对 USBMonitor 的四处枚举修复，避免后台枚举设备异常。
+abstract class UsbMonitorCompatVisitor implements AsmClassVisitorFactory<InstrumentationParameters.None> {
+    boolean isInstrumentable(ClassData data) { data.className == 'com.serenegiant.usb.USBMonitor' }
+    ClassVisitor createClassVisitor(ClassContext context, ClassVisitor next) {
+        new ClassVisitor(Opcodes.ASM9, next) {
+            int replacements
+            MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+                new MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+                    void visitMethodInsn(int opcode, String owner, String method, String desc, boolean isInterface) {
+                        if (opcode == Opcodes.INVOKEVIRTUAL && owner == 'android/hardware/usb/UsbManager' && method == 'getDeviceList' && desc == '()Ljava/util/HashMap;') {
+                            replacements++
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, 'cc/huoyan/receipt/device/camera/UsbDeviceEnumerator', method, '(Landroid/hardware/usb/UsbManager;)Ljava/util/HashMap;', false)
+                        } else super.visitMethodInsn(opcode, owner, method, desc, isInterface)
+                    }
+                }
+            }
+            void visitEnd() {
+                if (replacements != 4) throw new GradleException("USBMonitor 枚举补丁预期 4 处，实际 ${replacements}")
+                super.visitEnd()
+            }
+        }
+    }
+}
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.instrumentation.transformClassesWith(UsbMonitorCompatVisitor, InstrumentationScope.ALL) {}
+    }
+}

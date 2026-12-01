@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#FFFFFF"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/dp_16"
+    android:paddingVertical="@dimen/dp_6">
+
+    <TextView
+        android:id="@+id/documentTotal"
+        style="@style/ReceiptText"
+        android:layout_marginBottom="@dimen/dp_6"
+        android:text="¥0.00"
+        android:textColor="#FA6400"
+        android:textSize="@dimen/sp_12"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false">
+
+        <TextView
+            android:id="@+id/documentDanger"
+            style="@style/ReceiptAction.Warning"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="@dimen/dp_28"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:layout_weight="1"
+            android:text="@string/receiving_delete_draft"
+            android:textSize="@dimen/sp_7" />
+
+        <TextView
+            android:id="@+id/documentComplete"
+            style="@style/ReceiptAction.Primary"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="@dimen/dp_28"
+            android:layout_marginStart="@dimen/dp_4"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:layout_weight="1"
+            android:text="完成收菜"
+            android:textSize="@dimen/sp_7" />
+    </LinearLayout>
+</LinearLayout>

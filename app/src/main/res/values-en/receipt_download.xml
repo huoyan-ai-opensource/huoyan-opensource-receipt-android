@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_client_download_confirm">Download and install the latest Huoyan Receiving Client?\n%1$s</string>
+    <string name="receipt_client_downloading">Downloading Huoyan Receiving Client</string>
+    <string name="receipt_client_download_error">Client download failed. Check your connection and try again.</string>
+    <string name="receipt_client_invalid_apk">This package is not a valid Huoyan Receiving Client</string>
+</resources>

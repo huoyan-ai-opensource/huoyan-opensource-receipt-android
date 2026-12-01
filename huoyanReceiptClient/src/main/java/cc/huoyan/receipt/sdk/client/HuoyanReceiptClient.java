@@ -1,0 +1,589 @@
+package cc.huoyan.receipt.sdk.client;
+
+import android.content.Context;
+import android.os.Looper;
+
+import com.google.gson.*;
+
+import cc.huoyan.receipt.sdk.client.internal.AidlChannel;
+import cc.huoyan.receipt.sdk.client.internal.WsChannel;
+
+/**
+ * 收菜 SDK 的单一业务入口。一个实例的全部方法及 close 必须在同一个后台线程串行调用。
+ * 不持有 Activity、不操作 UI；宿主负责把结果投递给仍在前台的页面。不会自动重发写请求。
+ */
+public final class HuoyanReceiptClient implements AutoCloseable {
+    private final Context context;
+    private final AidlChannel aidl;
+    private final WsChannel websocket;
+    private final Domain object;
+    private final Domain face;
+    private boolean closed;
+
+    /**
+     * 连接已运行的 WS 服务，不自动启动本机 SDK，适合远端或独立协议测试。
+     */
+    public HuoyanReceiptClient(SdkConfig config) {
+        this(null, config);
+    }
+
+    /**
+     * 按配置选择 AIDL 或 WS。选择 AIDL 时须传入 Application Context。
+     */
+    public HuoyanReceiptClient(Context context, SdkConfig config) {
+        if (config == null) throw new IllegalArgumentException("SDK 配置不能为空");
+        this.context = context == null ? null : context.getApplicationContext();
+        if (config.isAidl() && this.context == null)
+            throw new IllegalArgumentException("AIDL 连接需要 Application Context");
+        aidl = config.isAidl() ? new AidlChannel(this.context) : null;
+        websocket = config.isAidl() ? null : new WsChannel(config.getEndpoint());
+        object = new Domain(false);
+        face = config.isAidl() ? new Domain(true) : object;
+    }
+
+    /**
+     * 通过所选连接读取物料及人脸状态和能力。
+     */
+    public SdkSnapshot inspect() throws Exception {
+        requireWorker();
+        SdkSnapshot.Domain snapshot = object.inspect();
+        return new SdkSnapshot(snapshot, face == object ? snapshot : face.inspect());
+    }
+
+    /**
+     * 只读连接检查。AIDL 按需绑定；WS 连接配置的地址。
+     */
+    public SdkConnectionResult connect() throws Exception {
+        requireWorker();
+        SdkConnectionResult connected = object.checkConnection();
+        if (face == object) return connected;
+        return new SdkConnectionResult(connected.objectConnected, face.checkConnection().faceConnected);
+    }
+
+    /**
+     * 共用一次初始化；code=0 不代表已激活，须继续读取 inspect 的 modelReady。
+     */
+    public void initialize() throws Exception {
+        requireWorker();
+        object.initialize();
+    }
+
+    /**
+     * 兼容领域参数；两个领域共用公共初始化。
+     */
+    public void initialize(SdkDomain domain) throws Exception {
+        requireWorker();
+        domain(domain).initialize();
+    }
+
+    /**
+     * 按指定领域查询激活码实际可用的模型；不激活、不替用户选择模型。
+     */
+    public java.util.List<SdkLicenseModel> queryLicenseModels(SdkDomain domain, String activationCode) throws Exception {
+        requireWorker();
+        Domain target = domain(domain);
+        String code = requiredText(activationCode, "激活码");
+        target.initialize();
+        JsonObject params = new JsonObject();
+        params.addProperty("activation_code", code);
+        JsonArray models = array(target.call("queryLicenseModels", params, null), "models");
+        java.util.List<SdkLicenseModel> result = new java.util.ArrayList<>();
+        java.util.Set<String> codes = new java.util.HashSet<>();
+        for (JsonElement entry : models) {
+            if (!entry.isJsonObject()) throw new IllegalStateException("SDK 模型列表格式不完整");
+            JsonObject model = entry.getAsJsonObject();
+            String modelCode = requiredText(WsChannel.text(model, "model_code"), "模型编码");
+            if (!codes.add(modelCode)) throw new IllegalStateException("SDK 模型列表含重复编码");
+            String name = WsChannel.text(model, "model_name");
+            result.add(new SdkLicenseModel(modelCode, name.isEmpty() ? modelCode : name,
+                    WsChannel.text(model, "chip")));
+        }
+        return java.util.Collections.unmodifiableList(result);
+    }
+
+    /**
+     * 显式提交一次指定领域的激活；超时后由调用方核对，不自动重放写请求。
+     */
+    public void activate(SdkDomain domain, String activationCode, String modelCode) throws Exception {
+        requireWorker();
+        Domain target = domain(domain);
+        JsonObject params = new JsonObject();
+        params.addProperty("activation_code", requiredText(activationCode, "激活码"));
+        params.addProperty("model_code", requiredText(modelCode, "模型编码"));
+        target.initialize();
+        target.call("activate", params, null);
+    }
+
+    /**
+     * 兼容业务领域选择，公共授权始终提交到同一 Core。
+     */
+    private Domain domain(SdkDomain domain) {
+        if (domain == null) throw new IllegalArgumentException("SDK 领域不能为空");
+        return object;
+    }
+
+    private static String requiredText(String value, String label) {
+        if (value == null || value.trim().isEmpty())
+            throw new IllegalArgumentException(label + "不能为空");
+        return value.trim();
+    }
+
+    /**
+     * JPEG 识别单件物料，返回原始 clazz 字符串；多物料或空结果由宿主人工确认。
+     */
+    public String recognize(byte[] jpeg) throws Exception {
+        requireWorker();
+        validateImage(jpeg);
+        object.prepare("recognize");
+        JsonObject result = object.call("recognize", jpegParams(), jpeg);
+        JsonArray items = array(result, "items");
+        if (items.size() != 1) throw new IllegalStateException(items.size() == 0
+                ? "未识别到物料，请人工确认" : "检测到多件物料，请分开称重并人工确认");
+        String clazz = WsChannel.text(items.get(0).getAsJsonObject(), "clazz");
+        validateClazz(clazz);
+        return clazz;
+    }
+
+    /**
+     * 学习 JPEG 样本并返回正数 UID；超时或断线可能已经执行，须核对后再提交。
+     */
+    public long learn(String clazz, byte[] jpeg) throws Exception {
+        requireWorker();
+        validateClazz(clazz);
+        validateImage(jpeg);
+        object.prepare("item_learn");
+        JsonObject params = jpegParams();
+        params.addProperty("clazz", clazz);
+        JsonObject result = object.call("itemLearn", params, jpeg);
+        try {
+            String text = WsChannel.text(result, "uid");
+            if (!text.matches("[0-9]+")) throw new IllegalArgumentException();
+            long uid = Long.parseLong(text);
+            if (uid > 0) return uid;
+        } catch (RuntimeException ignored) { /* 不把缺失、零、负值或溢出 UID 当成学习成功。 */ }
+        throw new SdkException("SDK 未返回有效样本编号，请核对学习结果后再操作", null, true, null);
+    }
+
+    /**
+     * 检测冻结凭证的 RGB888；只有恰好一张有效人脸时正常返回，失败不允许人工跳过。
+     */
+    public void detectSingleFace(byte[] rgb, int width, int height) throws Exception {
+        detectSingleFaceBounds(rgb, width, height);
+    }
+
+    /**
+     * 返回已校验的单人脸归一化框 x、y、w、h，边缘跨界时仅返回画内部分。
+     */
+    public float[] detectSingleFaceBounds(byte[] rgb, int width, int height) throws Exception {
+        requireWorker();
+        long pixels = (long) width * height;
+        if (width <= 0 || height <= 0 || pixels > (32 * 1024 * 1024) / 3
+                || rgb == null || pixels * 3 != rgb.length)
+            throw new IllegalArgumentException("人脸图像尺寸不一致");
+        validateImage(rgb);
+        face.prepare("detect_face");
+        JsonObject params = new JsonObject();
+        params.addProperty("format", "rgb");
+        params.addProperty("width", width);
+        params.addProperty("height", height);
+        params.addProperty("max_faces", 8);
+        JsonArray faces = array(face.call("detectFace", params, rgb), "faces");
+        if (faces.size() != 1) throw new IllegalStateException(faces.size() == 0
+                ? "未检测到人脸，请重新拍照" : "检测到多张人脸，请仅保留收菜人员");
+        JsonElement entry = faces.get(0);
+        if (!entry.isJsonObject()) throw new IllegalStateException("SDK 人脸结果不完整");
+        JsonObject result = entry.getAsJsonObject();
+        double x = normalizedFaceValue(result, "x");
+        double y = normalizedFaceValue(result, "y");
+        double boxWidth = normalizedFaceValue(result, "w");
+        double boxHeight = normalizedFaceValue(result, "h");
+        normalizedFaceValue(result, "score");
+        if (boxWidth <= 0 || boxHeight <= 0)
+            throw new IllegalStateException("SDK 人脸坐标无效");
+
+        // AIDL 和 WS 都保留 SDK 原始归一化框，框的右边或下边可能超出画面。
+        float left = (float) x;
+        float top = (float) y;
+        float visibleWidth = Math.min((float) boxWidth, 1f - left);
+        float visibleHeight = Math.min((float) boxHeight, 1f - top);
+        if (visibleWidth <= 0 || visibleHeight <= 0)
+            throw new IllegalStateException("SDK 人脸框超出照片范围");
+        return new float[]{left, top, visibleWidth, visibleHeight};
+    }
+
+    private static double normalizedFaceValue(JsonObject result, String key) {
+        JsonElement field = result.get(key);
+        if (field == null || !field.isJsonPrimitive() || !field.getAsJsonPrimitive().isNumber())
+            throw new IllegalStateException("SDK 人脸结果不完整");
+        double value = field.getAsDouble();
+        if (!Double.isFinite(value) || value < 0 || value > 1)
+            throw new IllegalStateException("SDK 人脸坐标无效");
+        return value;
+    }
+
+    /**
+     * 读取实际 SDK 样本，页码从 1 开始。
+     */
+    public SdkLearningPage learningImages(String clazz, int page, int size) throws Exception {
+        requireWorker();
+        validateClazz(clazz);
+        if (page < 1 || size < 1 || size > 100)
+            throw new IllegalArgumentException("样本分页参数无效");
+        object.prepare("item_query");
+        JsonObject params = new JsonObject();
+        params.addProperty("clazz", clazz);
+        params.addProperty("page", page);
+        params.addProperty("size", size);
+        JsonObject data = object.call("getItemClazzImages", params, null);
+        long total = positiveInteger(data, "total", true);
+        int current = Math.toIntExact(positiveInteger(data, "current", false));
+        int pages = Math.toIntExact(positiveInteger(data, "pages", true));
+        if (current != page) throw new IllegalStateException("SDK 样本页码不一致");
+        java.util.List<SdkLearningPage.Image> images = new java.util.ArrayList<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (JsonElement entry : array(data, "items")) {
+            JsonObject image = entry.getAsJsonObject();
+            long uid = positiveInteger(image, "uid", false);
+            Boolean available = bool(image, "image_available");
+            String url = WsChannel.text(image, "image_url");
+            if (!seen.add(uid) || available == null)
+                throw new IllegalStateException("SDK 样本格式无效");
+            if (available) {
+                java.net.URI address = java.net.URI.create(url);
+                if (!("http".equalsIgnoreCase(address.getScheme()) || "https".equalsIgnoreCase(address.getScheme()))
+                        || address.getHost() == null)
+                    throw new IllegalStateException("SDK 样本图片地址无效");
+            }
+            images.add(new SdkLearningPage.Image(uid, available, url));
+        }
+        if (images.size() > size || images.size() > total || (total > 0 && pages < current))
+            throw new IllegalStateException("SDK 样本分页信息无效");
+        return new SdkLearningPage(total, current, pages, images);
+    }
+
+    /**
+     * 显式遗忘当前物料，不自动重发写请求。
+     */
+    public void forget(String clazz) throws Exception {
+        requireWorker();
+        validateClazz(clazz);
+        object.prepare("item_forget");
+        JsonObject params = new JsonObject();
+        params.addProperty("clazz", clazz);
+        object.call("itemForget", params, null);
+    }
+
+    /**
+     * 仅删除指定真实样本 UID。
+     */
+    public void forgetImage(long uid) throws Exception {
+        requireWorker();
+        if (uid <= 0) throw new IllegalArgumentException("样本编号无效");
+        object.prepare("item_forget");
+        JsonObject params = new JsonObject();
+        params.addProperty("uid", uid);
+        object.call("itemForgetByUid", params, null);
+    }
+
+    /**
+     * 检测预览 JPEG，返回经图像范围校验的归一化框。
+     */
+    public java.util.List<float[]> detect(byte[] jpeg, int width, int height) throws Exception {
+        requireWorker();
+        validateImage(jpeg);
+        if (width <= 0 || height <= 0) throw new IllegalArgumentException("预览尺寸无效");
+        object.prepare("detect");
+        java.util.List<float[]> boxes = new java.util.ArrayList<>();
+        for (JsonElement entry : array(object.call("detect", jpegParams(), jpeg), "boxes")) {
+            JsonObject box = entry.getAsJsonObject();
+            float[] values = new float[4];
+            String[] keys = {"x", "y", "w", "h"};
+            for (int i = 0; i < 4; i++) {
+                JsonElement value = box.get(keys[i]);
+                if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
+                    throw new IllegalStateException("SDK 检测框不完整");
+                values[i] = value.getAsFloat();
+                if (!Float.isFinite(values[i]) || values[i] < 0 || (i >= 2 && values[i] == 0))
+                    throw new IllegalStateException("SDK 检测框无效");
+            }
+            if (values[0] + values[2] > width || values[1] + values[3] > height)
+                throw new IllegalStateException("SDK 检测框超出照片范围");
+            values[0] /= width;
+            values[2] /= width;
+            values[1] /= height;
+            values[3] /= height;
+            boxes.add(values);
+        }
+        return boxes;
+    }
+
+    private static long positiveInteger(JsonObject object, String key, boolean allowZero) {
+        String text = WsChannel.text(object, key);
+        if (!text.matches("[0-9]+")) throw new IllegalStateException("SDK 样本字段无效：" + key);
+        long value = Long.parseLong(text);
+        if (value == 0 && !allowZero) throw new IllegalStateException("SDK 样本字段无效：" + key);
+        return value;
+    }
+
+    private static JsonObject jpegParams() {
+        JsonObject params = new JsonObject();
+        params.addProperty("format", "jpeg");
+        return params;
+    }
+
+    private static JsonArray array(JsonObject object, String key) {
+        if (!object.has(key) || !object.get(key).isJsonArray())
+            throw new IllegalStateException("SDK 回执缺少 " + key);
+        return object.getAsJsonArray(key);
+    }
+
+    private static void validateImage(byte[] image) {
+        if (image == null || image.length == 0 || image.length > 32 * 1024 * 1024)
+            throw new IllegalArgumentException("SDK 图片须为非空且不超过 32MiB");
+    }
+
+    private static void validateClazz(String clazz) {
+        if (clazz == null || !clazz.matches("[A-Za-z0-9]{1,50}"))
+            throw new IllegalArgumentException("物料编码须为 1 至 50 位英文字母或数字");
+    }
+
+    private static Boolean bool(JsonObject object, String key) {
+        return object.has(key) && object.get(key).isJsonPrimitive() && object.getAsJsonPrimitive(key).isBoolean()
+                ? object.get(key).getAsBoolean() : null;
+    }
+
+    private void requireWorker() {
+        if (closed) throw new IllegalStateException("SDK 客户端已关闭");
+        if (context != null && Looper.myLooper() == Looper.getMainLooper())
+            throw new IllegalStateException("SDK 操作必须在后台线程调用");
+    }
+
+    /**
+     * 操作结束后在所属工作线程释放公共连接及绑定，不能跨线程关闭在途写请求。
+     */
+    @Override
+    public void close() {
+        closed = true;
+        if (websocket != null) websocket.close();
+        if (aidl != null) aidl.close();
+    }
+
+    // ---------- 员工人脸底库（#1：先识人再开单） ----------
+
+    /**
+     * 员工人脸注册：底库按 personId 建组，返回底库 uid。
+     *
+     * <p>uid 必须持久化——删除单条、重录回滚都按 uid 调用
+     * {@link #faceForgetByUid(long)}；{@code personId} 是业务员工 ID。</p>
+     */
+    public long faceRegister(byte[] rgb, int width, int height, long personId) throws Exception {
+        requireWorker();
+        requireRgbFrame(rgb, width, height);
+        if (personId <= 0) throw new IllegalArgumentException("员工标识必须为正整数");
+        face.prepare("register");
+        JsonObject params = rgbParams(width, height);
+        params.addProperty("person_id", personId);
+        JsonObject data = face.call("register", params, rgb);
+        if (!data.has("uid") || !data.get("uid").isJsonPrimitive())
+            throw new IllegalStateException("SDK 人脸注册结果缺少 uid");
+        long uid = data.get("uid").getAsLong();
+        if (uid <= 0) throw new IllegalStateException("SDK 人脸注册返回无效 uid");
+        return uid;
+    }
+
+    /**
+     * 员工人脸 1:N 识别：{@code matched=false}（personId 0）是正常结果，不是异常。
+     */
+    public SdkFaceIdentity faceIdentify(byte[] rgb, int width, int height) throws Exception {
+        requireWorker();
+        requireRgbFrame(rgb, width, height);
+        face.prepare("identify");
+        JsonObject data = face.call("identify", rgbParams(width, height), rgb);
+        boolean matched = data.has("matched") && data.get("matched").isJsonPrimitive()
+                && data.get("matched").getAsBoolean();
+        long personId = data.has("person_id") && data.get("person_id").isJsonPrimitive()
+                ? data.get("person_id").getAsLong() : 0L;
+        float similarity = data.has("similarity") && data.get("similarity").isJsonPrimitive()
+                ? data.get("similarity").getAsFloat() : 0f;
+        return new SdkFaceIdentity(personId, similarity, matched);
+    }
+
+    /** 按员工删除整组人脸（人走/重录前先删旧组）。 */
+    public void faceForget(long personId) throws Exception {
+        requireWorker();
+        if (personId <= 0) throw new IllegalArgumentException("员工标识必须为正整数");
+        face.prepare("forget");
+        JsonObject params = new JsonObject();
+        params.addProperty("person_id", personId);
+        face.call("forget", params, null);
+    }
+
+    /** 按 uid 删除单条人脸（注册失败回滚）。 */
+    public void faceForgetByUid(long uid) throws Exception {
+        requireWorker();
+        if (uid <= 0) throw new IllegalArgumentException("uid 必须为正整数");
+        face.prepare("forget");
+        JsonObject params = new JsonObject();
+        params.addProperty("uid", uid);
+        face.call("forgetByUid", params, null);
+    }
+
+    /** 底库人数（管理页展示/诊断）。 */
+    public int faceUserCount() throws Exception {
+        requireWorker();
+        face.prepare("user_query");
+        JsonObject data = face.call("userCount", new JsonObject(), null);
+        return data.has("count") && data.get("count").isJsonPrimitive()
+                ? data.get("count").getAsInt() : 0;
+    }
+
+    /**
+     * 查询员工在当前 SDK 中的实际样本及原图；明确未找到返回空列表，查询失败不能视为无样本。
+     * 返回列表按 SDK 顺序去重且不可修改，缺少原图仍保留正整数 UID。
+     */
+    public java.util.List<SdkLearningPage.Image> faceUserSamples(long personId) throws Exception {
+        requireWorker();
+        if (personId <= 0) throw new IllegalArgumentException("员工标识必须为正整数");
+        face.prepare("user_query");
+        JsonObject params = new JsonObject();
+        params.addProperty("person_id", personId);
+        final JsonObject data;
+        try {
+            data = face.call("userDetail", params, null);
+        } catch (SdkException error) {
+            if (Integer.valueOf(-7).equals(error.getCode()))
+                return java.util.Collections.emptyList();
+            throw error;
+        }
+        // 新壳以同一项中的 UID 和原图为准；items 损坏时不能退回旧投影掩盖错误。
+        boolean items = data.has("items");
+        JsonElement source = data.get(items ? "items" : "uids");
+        if (source == null || !source.isJsonArray())
+            throw new IllegalStateException("SDK 人脸明细缺少有效样本列表");
+        java.util.Map<Long, SdkLearningPage.Image> unique = new java.util.LinkedHashMap<>();
+        for (JsonElement entry : source.getAsJsonArray()) {
+            if (items && !entry.isJsonObject())
+                throw new IllegalStateException("SDK 人脸样本条目无效");
+            JsonElement uid = items ? entry.getAsJsonObject().get("uid") : entry;
+            if (uid == null || !uid.isJsonPrimitive() || !uid.getAsJsonPrimitive().isNumber())
+                throw new IllegalStateException("SDK 人脸样本 UID 无效");
+            final long value;
+            try {
+                value = uid.getAsBigDecimal().longValueExact();
+            } catch (NumberFormatException | ArithmeticException invalid) {
+                throw new IllegalStateException("SDK 人脸样本 UID 无效", invalid);
+            }
+            if (value <= 0) throw new IllegalStateException("SDK 人脸样本 UID 无效");
+            boolean available = false;
+            String url = "";
+            if (items) {
+                JsonObject image = entry.getAsJsonObject();
+                Boolean imageAvailable = bool(image, "image_available");
+                if (image.has("image_available") && imageAvailable == null)
+                    throw new IllegalStateException("SDK 人脸原图状态无效");
+                JsonElement address = image.get("image_url");
+                if (Boolean.TRUE.equals(imageAvailable) && address != null && !address.isJsonNull()) {
+                    if (!address.isJsonPrimitive() || !address.getAsJsonPrimitive().isString())
+                        throw new IllegalStateException("SDK 人脸原图地址无效");
+                    url = address.getAsString().trim();
+                    if (!url.isEmpty()) {
+                        final java.net.URI parsed;
+                        try {
+                            parsed = java.net.URI.create(url);
+                        } catch (IllegalArgumentException invalid) {
+                            throw new IllegalStateException("SDK 人脸原图地址无效", invalid);
+                        }
+                        if (!("http".equalsIgnoreCase(parsed.getScheme()) || "https".equalsIgnoreCase(parsed.getScheme()))
+                                || parsed.getHost() == null)
+                            throw new IllegalStateException("SDK 人脸原图地址无效");
+                        available = true;
+                    }
+                }
+            }
+            unique.putIfAbsent(value, new SdkLearningPage.Image(value, available, url));
+        }
+        return java.util.Collections.unmodifiableList(new java.util.ArrayList<>(unique.values()));
+    }
+
+    private static JsonObject rgbParams(int width, int height) {
+        JsonObject params = new JsonObject();
+        params.addProperty("format", "rgb");
+        params.addProperty("width", width);
+        params.addProperty("height", height);
+        return params;
+    }
+
+    private static void requireRgbFrame(byte[] rgb, int width, int height) {
+        long pixels = (long) width * height;
+        if (width <= 0 || height <= 0 || rgb == null || pixels * 3 != rgb.length)
+            throw new IllegalArgumentException("人脸图像尺寸不一致");
+        validateImage(rgb);
+    }
+
+    private final class Domain {
+        private final boolean faceDomain;
+        private final String label;
+        private Object initializedConnection;
+
+        Domain(boolean faceDomain) {
+            this.faceDomain = faceDomain;
+            label = faceDomain ? "人脸服务" : "识别服务";
+        }
+
+        JsonObject call(String command, JsonObject params, byte[] image) throws Exception {
+            return aidl == null ? websocket.request(command, params, image)
+                    : aidl.request(faceDomain, command, params, image);
+        }
+
+        SdkConnectionResult checkConnection() throws Exception {
+            try {
+                JsonObject caps = call("getCapabilities", null, null);
+                return SdkDiscovery.connection(caps, call("getStatus", null, null));
+            } catch (Exception error) {
+                if (Thread.currentThread().isInterrupted()) throw error;
+                return new SdkConnectionResult(false, false);
+            }
+        }
+
+        void initialize() throws Exception {
+            Object connection = aidl == null ? websocket.connect() : aidl.connectObject();
+            if (connection.equals(initializedConnection)) return;
+            requireUnified(call("getCapabilities", null, null));
+            JsonObject params = new JsonObject();
+            params.addProperty("app_version", "receipt-2.1.0");
+            call("init", params, null);
+            initializedConnection = connection;
+        }
+
+        void prepare(String capability) throws Exception {
+            JsonObject caps = call("getCapabilities", null, null);
+            requireUnified(caps);
+            if (!Boolean.TRUE.equals(bool(caps, capability)))
+                throw new IllegalStateException("当前 SDK 未提供" + label + "所需能力：" + capability);
+            object.initialize();
+        }
+
+        SdkSnapshot.Domain inspect() throws Exception {
+            JsonObject caps = new JsonObject(), state = new JsonObject();
+            String errorText = "";
+            try {
+                caps = call("getCapabilities", null, null);
+                requireUnified(caps);
+                state = call("getStatus", null, null);
+            } catch (Exception error) {
+                if (Thread.currentThread().isInterrupted()) throw error;
+                errorText = label + "：" + error.getMessage();
+            }
+            return new SdkSnapshot.Domain(Boolean.TRUE.equals(bool(caps, "recognize")),
+                    Boolean.TRUE.equals(bool(caps, "item_learn")), Boolean.TRUE.equals(bool(caps, "detect_face")),
+                    WsChannel.text(caps, "sdk_version"), WsChannel.text(state, "sdk_state"),
+                    bool(state, "model_ready"), bool(state, "certificate_valid"), bool(state, "key_lost"), errorText);
+        }
+
+        private void requireUnified(JsonObject caps) {
+            // 复合壳上报 receipt_unified=true；纯识物壳没有该字段，允许接入。
+            if (caps.has("receipt_unified") && !Boolean.TRUE.equals(bool(caps, "receipt_unified")))
+                throw new IllegalStateException("当前地址不是统一收菜 SDK 服务");
+        }
+    }
+}

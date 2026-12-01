@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receiving_auto_save_failed">Automatic saving failed. Check device storage and retry before leaving this receipt</string>
+    <string name="receiving_auto_saving">Saving Receipt</string>
+    <string name="receiving_delete_current">Delete Receipt and Photos</string>
+    <string name="receiving_record_delete_title">Delete Receiving Record</string>
+    <string name="receiving_record_delete_message">Delete “%1$s”? This will delete the record and its photos.</string>
+    <string name="receiving_record_delete_description">Delete receiving record %1$s</string>
+    <string name="receiving_record_deleted">Receiving record deleted</string>
+    <string name="receiving_record_delete_completed">Completed receiving records can only be voided</string>
+</resources>

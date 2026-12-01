@@ -1,0 +1,19 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#283342">
+
+    <ImageView
+        android:id="@+id/proofImage"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0"
+        android:layout_weight="1"
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/receipt_photo" />
+
+    <TextView
+        android:id="@+id/proofClose"
+        style="@style/ReceiptAction.Secondary"
+        android:text="@string/receipt_close_photo" />
+</LinearLayout>

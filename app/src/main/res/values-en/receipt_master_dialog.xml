@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_master_save">Save details</string>
+    <string name="receipt_master_unit">Pricing unit</string>
+    <string name="receipt_master_status">Status</string>
+    <string name="receipt_master_enabled">Enabled</string>
+</resources>

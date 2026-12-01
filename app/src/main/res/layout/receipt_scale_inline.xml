@@ -1,0 +1,5 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/ReceiptText"
+    android:layout_marginBottom="@dimen/dp_6"
+    android:textSize="@dimen/sp_8"
+    android:textColor="#637187" />

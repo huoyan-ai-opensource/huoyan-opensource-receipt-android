@@ -1,0 +1,1648 @@
+<resources>
+    <string-array name="goods_management_pricing_options">
+        <item>全部</item>
+        <item>称重</item>
+        <item>计数</item>
+    </string-array>
+
+    <string-array name="goods_management_sort_options">
+        <item>最近新增</item>
+        <item>名称 A–Z</item>
+        <item>PLU A–Z</item>
+        <item>价格从低到高</item>
+        <item>价格从高到低</item>
+        <item>已学图片从少到多</item>
+        <item>已学图片从多到少</item>
+    </string-array>
+
+    <string-array name="recognition_sensitivity_names">
+        <item>很低</item>
+        <item>较低</item>
+        <item>标准</item>
+        <item>较高</item>
+        <item>很高</item>
+    </string-array>
+
+    <plurals name="activation_expiry_days">
+        <item quantity="other">您的激活码将在 %1$d 天后到期。</item>
+    </plurals>
+
+    <string name="activate_code_desc">激活码为长度16位的数字字母组成的串号</string>
+
+    <string name="activate_code_hint">请输入你的激活码</string>
+
+    <string name="activate_scan_code">扫码激活</string>
+
+    <string name="activation_backspace">退格，长按连续删除</string>
+
+    <string name="activation_clear">清空</string>
+
+    <string name="activation_expiry_advice">请及时联系服务商续期，以免影响使用。</string>
+
+    <string name="activation_expiry_later">稍后提醒</string>
+
+    <string name="activation_expiry_less_than_day">激活码有效期已不足 1 天。</string>
+
+    <string name="activation_expiry_message">%1$s\n到期时间：%2$s\n\n%3$s</string>
+
+    <string name="activation_expiry_renew">去续期</string>
+
+    <string name="activation_expiry_title">激活码即将到期</string>
+
+    <string name="activation_expiry_urgent">请尽快联系服务商续期，以免影响使用。</string>
+
+    <string name="activation_input_description">请输入 16 位激活码，每 4 位自动分组</string>
+
+    <string name="activation_input_title">输入激活码</string>
+
+    <string name="activation_keyboard_hint">仅大写字母与数字，不含 0、I、O</string>
+
+    <string name="adapter_goods_sample_name">牛角包牛角包牛角包牛角包牛角包牛角包牛角包牛角包牛角包牛角包牛角包牛角包</string>
+
+    <string name="amount_currency_format">¥ %1$s</string>
+
+    <string name="amount_currency_initial">¥ 0.00</string>
+
+    <string name="apk_install_confirm">是否下载并安装%1$s？</string>
+
+    <string name="apk_install_download_failed">%1$s下载失败，请检查网络和存储空间后重试。</string>
+
+    <string name="apk_install_downloading">正在下载%1$s…</string>
+
+    <string name="apk_install_pending">%1$s安装包已下载，可继续安装。</string>
+
+    <string name="apk_install_permission_required">未获得安装权限，请允许此应用安装未知应用后重试。</string>
+
+    <string name="apk_install_title">安装%1$s</string>
+
+    <string name="apk_name_client">火眼客户端</string>
+
+    <string name="apk_name_sdk">火眼 SDK</string>
+
+    <string name="bind_failed">绑定失败：%1$s</string>
+
+    <string name="bind_id_required">门店或账号唯一标识不能为空</string>
+
+    <string name="bind_in_progress">已有绑定在途，请稍后重试</string>
+
+    <string name="bind_incomplete">绑定回执不完整，请核对 SDK 绑定状态</string>
+
+    <string name="bind_no_result">SDK 未返回绑定结果</string>
+
+    <string name="bind_success">绑定成功</string>
+
+    <string name="button_back">退出</string>
+
+    <string name="button_cancel">取消</string>
+
+    <string name="button_clear">清空</string>
+
+    <string name="button_close">关闭</string>
+
+    <string name="button_close_test">关闭测试</string>
+
+    <string name="button_confirm">确认</string>
+
+    <string name="button_confirm_results">确认结果</string>
+
+    <string name="button_delete">删除</string>
+
+    <string name="button_dot">.</string>
+
+    <string name="button_forget">遗忘</string>
+
+    <string name="button_modify_goods">修改商品(%1$s)</string>
+
+    <string name="button_modify_goods_initial">修改商品(0)</string>
+
+    <string name="button_ok">确定</string>
+
+    <string name="button_price_conflict">价位不一致</string>
+
+    <string name="button_print_ticket">打印小票</string>
+
+    <string name="button_retry_recognition">重新识别</string>
+
+    <string name="button_save_config">保存配置</string>
+
+    <string name="button_save_learning">保存学习</string>
+
+    <string name="camera_type_native">原生相机</string>
+
+    <string name="camera_type_uvc">USB 相机</string>
+
+    <string name="checkout_backspace">退格</string>
+
+    <string name="checkout_clear">清空</string>
+
+    <string name="checkout_close">关闭</string>
+
+    <string name="checkout_confirm_password">确认密码</string>
+
+    <string name="checkout_confirm_tare">确认去皮</string>
+
+    <string name="checkout_confirming_results">正在确认识别结果…</string>
+
+    <string name="checkout_connected">已连接</string>
+
+    <string name="checkout_count">数量</string>
+
+    <string name="checkout_count_value">%1$d 件</string>
+
+    <string name="checkout_dialog_gross">总重量 %1$s kg</string>
+
+    <string name="checkout_dialog_tare">皮重 %1$s kg</string>
+
+    <string name="checkout_disconnected">未连接</string>
+
+    <string name="checkout_exit_guard">退出识别页需要密码</string>
+
+    <string name="checkout_exit_guard_hint">关闭时，连续点击版本号 3 次直接返回首页。开启后需要验证本地密码。</string>
+
+    <string name="checkout_exit_guard_title">识别页退出保护</string>
+
+    <string name="checkout_gross">总重量</string>
+
+    <string name="checkout_kind_value">%1$d 种</string>
+
+    <string name="checkout_kinds">种类</string>
+
+    <string name="checkout_loading">正在检测…</string>
+
+    <string name="checkout_local_password">本地密码</string>
+
+    <string name="checkout_net">净重</string>
+
+    <string name="checkout_new_password">新密码</string>
+
+    <string name="checkout_no">否</string>
+
+    <string name="checkout_no_match">未识别到商品</string>
+
+    <string name="checkout_no_match_hint">调整商品位置后，点击「重新识别」</string>
+
+    <string name="checkout_password">输入数字密码</string>
+
+    <string name="checkout_password_mismatch">两次密码须相同且非空</string>
+
+    <string name="checkout_password_purpose">用于验证从识别页返回首页</string>
+
+    <string name="checkout_password_repeat">再次输入数字密码</string>
+
+    <string name="checkout_password_save_failed">密码保存失败，请重试</string>
+
+    <string name="checkout_password_saved">本地密码已保存</string>
+
+    <string name="checkout_password_setting">设置 / 修改本地密码</string>
+
+    <string name="checkout_password_setup_title">设置本地退出密码</string>
+
+    <string name="checkout_password_verify_hint">请输入本机设置的数字密码</string>
+
+    <string name="checkout_password_verify_title">返回首页</string>
+
+    <string name="checkout_password_wrong">密码不正确</string>
+
+    <string name="checkout_place_tray">请将托盘放到识别区域</string>
+
+    <string name="checkout_price_required">商品价格不能为空</string>
+
+    <string name="checkout_readings">净重 %1$s kg    皮重 %2$s kg    总重量 %3$s kg</string>
+
+    <string name="checkout_save_password">保存密码</string>
+
+    <string name="checkout_scale_busy">设备正在处理上一条操作</string>
+
+    <string name="checkout_scale_disconnected">称重设备已断开</string>
+
+    <string name="checkout_scale_not_ready">设备未连接或读数不稳定，请稍后重试</string>
+
+    <string name="checkout_scale_timeout">设备未确认操作，请检查设备是否支持后重试</string>
+
+    <string name="checkout_scale_title">称重操作</string>
+
+    <string name="checkout_scale_working">正在等待称重设备确认…</string>
+
+    <string name="checkout_sdk_abnormal">SDK 异常 · 请检查详情</string>
+
+    <string name="checkout_sdk_active">已激活</string>
+
+    <string name="checkout_sdk_authorization">设备授权</string>
+
+    <string name="checkout_sdk_checked_at">最近检测</string>
+
+    <string name="checkout_sdk_connection">连接方式</string>
+
+    <string name="checkout_sdk_errors">错误详情</string>
+
+    <string name="checkout_sdk_healthy">SDK 正常 · 可以识别</string>
+
+    <string name="checkout_sdk_inactive">未激活</string>
+
+    <string name="checkout_sdk_initialization">初始化 / 识别模型</string>
+
+    <string name="checkout_sdk_local_connection">本机 · %1$s</string>
+
+    <string name="checkout_sdk_no_error">当前未检测到 SDK 报错</string>
+
+    <string name="checkout_sdk_not_ready">SDK 尚未就绪</string>
+
+    <string name="checkout_sdk_raw_error">原始错误码：%1$s\n错误信息：%2$s\n最近错误：%3$s</string>
+
+    <string name="checkout_sdk_ready">已就绪</string>
+
+    <string name="checkout_sdk_refresh">重新检测</string>
+
+    <string name="checkout_sdk_title">SDK 状态自检</string>
+
+    <string name="checkout_sdk_unavailable">未获取到 SDK 状态</string>
+
+    <string name="checkout_sdk_waiting">未就绪</string>
+
+    <string name="checkout_tare">皮重</string>
+
+    <string name="checkout_tare_done">去皮成功</string>
+
+    <string name="checkout_tare_grams">预置皮重（g）</string>
+
+    <string name="checkout_tare_hint">输入容器重量，确认后去皮</string>
+
+    <string name="checkout_tare_invalid">皮重请输入非负整数克</string>
+
+    <string name="checkout_total">总价</string>
+
+    <string name="checkout_verify_exit">验证并返回</string>
+
+    <string name="checkout_wait_hint">放稳后松手，等待商品识别</string>
+
+    <string name="checkout_yes">是</string>
+
+    <string name="checkout_zero">置零</string>
+
+    <string name="checkout_zero_done">置零成功</string>
+
+    <string name="checkout_zero_hint">置零前请移空识别区域，放稳后操作</string>
+
+    <string name="cloud_benefit_body_1">汇聚门店经营信息，帮助把握销售机会。</string>
+
+    <string name="cloud_benefit_body_2">统一管理商品资料，让门店协作更高效。</string>
+
+    <string name="cloud_benefit_body_3">了解云端运营工具，探索更多营销方式。</string>
+
+    <string name="cloud_benefit_title_1">经营动态，随时掌握</string>
+
+    <string name="cloud_benefit_title_2">多店协同，省时省心</string>
+
+    <string name="cloud_benefit_title_3">营销运营，多一份助力</string>
+
+    <string name="cloud_benefits">经营动态，随时掌握\n汇聚门店经营信息，帮助把握销售机会。\n\n多店协同，省时省心\n统一管理商品资料，让门店协作更高效。\n\n营销运营，多一份助力\n了解云端运营工具，探索更多营销方式。</string>
+
+    <string name="cloud_bind_shop_first">设备尚未绑定门店。请前往首页「店铺信息」扫码绑定门店后，再开启云端服务</string>
+
+    <string name="cloud_disabled">云端服务未开启</string>
+
+    <string name="cloud_enable">开启云端服务</string>
+
+    <string name="cloud_enable_hint">开启后可同步云端商品与识别库。</string>
+
+    <string name="cloud_enabled">云端服务已开启</string>
+
+    <string name="cloud_error">云端连接异常</string>
+
+    <string name="cloud_loading">云端状态读取中</string>
+
+    <string name="cloud_not_filled">未填写</string>
+
+    <string name="cloud_qr_caption">扫码了解开通方式\n服务详情 · 开通咨询</string>
+
+    <string name="cloud_qr_placeholder">二维码占位</string>
+
+    <string name="cloud_retry">重新获取</string>
+
+    <string name="cloud_scope_changed">连接或店铺已变更，请重新同步</string>
+
+    <string name="cloud_shop_address">地址：%1$s</string>
+
+    <string name="cloud_shop_phone">电话：%1$s</string>
+
+    <string name="cloud_state_retry">云端状态暂不可用，请重新获取</string>
+
+    <string name="cloud_sync_bind_shop_first">设备尚未绑定门店，无法同步商品或识别库。请前往首页「店铺信息」扫码绑定门店后重试。</string>
+
+    <string name="cloud_sync_complete">同步完成</string>
+
+    <string name="cloud_sync_goods">同步商品</string>
+
+    <string name="cloud_sync_hint">下载云端商品与学习图片，同步到当前设备。</string>
+
+    <string name="cloud_sync_images">同步识别库</string>
+
+    <string name="cloud_sync_images_confirm">将下载云端学习图片并更新当前设备的识别库，是否继续？</string>
+
+    <string name="cloud_sync_incomplete">商品分页结果不完整，本地商品未更新</string>
+
+    <string name="cloud_sync_partial">已同步 %1$d 项，%2$d 项失败或跳过，请检查后重试</string>
+
+    <string name="cloud_title">云端服务</string>
+
+    <string name="cloud_working">正在处理，请稍候。关闭弹窗后操作仍会继续。</string>
+
+    <string name="count_keyboard_title">修改数量</string>
+
+    <string name="current_model_label">当前模型</string>
+
+    <string name="default_shop_address_value">超市地址</string>
+
+    <string name="default_shop_name">演示店铺</string>
+
+    <string name="delete_recognition_result_description">删除%1$s的识别结果</string>
+
+    <string name="delete_recognition_result_hint">开启后可删除单条识别结果</string>
+
+    <string name="dialog_binding_shop">正在绑定门店…</string>
+
+    <string name="dialog_forgetting">遗忘中...</string>
+
+    <string name="dialog_saving_study">保存学习中...</string>
+
+    <string name="dialog_taking_photo">拍照中...</string>
+
+    <string name="dialog_tare_title">设置去皮值（克）</string>
+
+    <string name="dialog_testing_print">测试打印中...</string>
+
+    <string name="dialog_title_hint">提示</string>
+
+    <string name="dialog_title_modify_count">修改数量</string>
+
+    <string name="dialog_title_modify_weight">修改重量</string>
+
+    <string name="display_unit_count">个</string>
+
+    <string name="display_unit_weight">kg</string>
+
+    <string name="empty_no_data">无数据</string>
+
+    <string name="goods_add_title">新增商品</string>
+
+    <string name="goods_choice_price">￥%1$s/%2$s</string>
+
+    <string name="goods_clear">清空</string>
+
+    <string name="goods_columns_actions">操作</string>
+
+    <string name="goods_columns_learned">已学图片数</string>
+
+    <string name="goods_columns_name">商品名称</string>
+
+    <string name="goods_columns_price">价格 / 单位</string>
+
+    <string name="goods_count_hint">注释：本地已经同步的商品数量</string>
+
+    <string name="goods_count_label">商品数量</string>
+
+    <string name="goods_current">当前</string>
+
+    <string name="goods_delete_named">删除「%1$s」？\nPLU %2$s\n\n将删除商品资料及关联学习记录，删除后无法恢复。</string>
+
+    <string name="goods_done">完成</string>
+
+    <string name="goods_enter_learning">学习管理</string>
+
+    <string name="goods_input_chinese">切换系统输入法</string>
+
+    <string name="goods_input_letters">字母数字</string>
+
+    <string name="goods_input_too_long">商品名称最多 64 字，价格最多 11 位</string>
+
+    <string name="goods_learn_short">学习管理</string>
+
+    <string name="goods_learned_hint">注释：本机识别库中已学习的商品数量</string>
+
+    <string name="goods_learned_label">已学商品</string>
+
+    <string name="goods_loading">正在读取商品…</string>
+
+    <string name="goods_management_filter">筛选</string>
+
+    <string name="goods_management_hint">维护商品资料，选择商品后进入学习。</string>
+
+    <string name="goods_management_open">进入商品管理</string>
+
+    <string name="goods_management_pricing">计价方式</string>
+
+    <string name="goods_management_pricing_value">计价 · %1$s</string>
+
+    <string name="goods_management_search_hint">名称 / 首字母 / PLU</string>
+
+    <string name="goods_management_sort">排序</string>
+
+    <string name="goods_management_sort_value">排序 · %1$s</string>
+
+    <string name="goods_management_subtitle">商品资料与学习</string>
+
+    <string name="goods_management_title">商品管理</string>
+
+    <string name="goods_name_hint">请输入商品名称</string>
+
+    <string name="goods_no_items">暂无商品，请先新增商品</string>
+
+    <string name="goods_operation_failed">操作失败：%1$s</string>
+
+    <string name="goods_operation_running">正在处理商品…</string>
+
+    <string name="goods_plu_hint">请输入 PLU</string>
+
+    <string name="goods_plu_prefix">PLU：</string>
+
+    <string name="goods_price_count">商品单价（元/个）</string>
+
+    <string name="goods_price_hint">请输入商品单价</string>
+
+    <string name="goods_price_weight">商品单价（元/kg）</string>
+
+    <string name="goods_pricing_type_count">计数</string>
+
+    <string name="goods_pricing_type_weight">称重</string>
+
+    <string name="goods_search_empty">未找到商品，试试其他首字母或编号</string>
+
+    <string name="goods_search_hint">输入商品名称或 PLU 编码查询</string>
+
+    <string name="goods_search_instruction">首字母或数字模糊搜索 · 点商品即可切换</string>
+
+    <string name="goods_search_title">切换学习商品</string>
+
+    <string name="goods_similar_badge">相似</string>
+
+    <string name="goods_similar_description">相似商品</string>
+
+    <string name="goods_space">空格</string>
+
+    <string name="goods_tab_library">识别库</string>
+
+    <string name="goods_tab_record">商品档案</string>
+
+    <string name="goods_tare_invalid">皮重请输入非负整数克</string>
+
+    <string name="goods_tare_label">皮重（g）</string>
+
+    <string name="goods_unnamed">未命名商品</string>
+
+    <string name="home_about_device">关于设备</string>
+
+    <string name="home_activate_now">立即激活</string>
+
+    <string name="home_activation_required">设备未激活，激活后才能使用</string>
+
+    <string name="home_back">返回首页</string>
+
+    <string name="home_camera_subtitle">物料相机 · 人脸相机</string>
+
+    <string name="home_camera_title">相机设置</string>
+
+    <string name="home_checkout">开始收菜</string>
+
+    <string name="home_checkout_starting">SDK 启动中…</string>
+
+    <string name="home_checkout_starting_hint">正在连接识别服务，请稍候</string>
+
+    <string name="home_checkout_subtitle">物料识别、称重与收菜记录</string>
+
+    <string name="home_checkout_unavailable">暂不可用</string>
+
+    <string name="home_client_version">客户端：v%1$s</string>
+
+    <string name="home_connection">SDK 连接方式：%1$s</string>
+
+    <string name="home_copyright">广州芯海智控科技有限公司</string>
+
+    <string name="home_enter_checkout">开始收菜</string>
+
+    <string name="home_install_now">立即安装</string>
+
+    <string name="home_learning_subtitle">物料资料 · 拍照学习</string>
+
+    <string name="home_learning_title">物料管理</string>
+
+    <string name="home_maintenance_subtitle">授权信息 · 获取 SDK · 语言</string>
+
+    <string name="home_maintenance_title">系统维护</string>
+
+    <string name="home_more_features">↑  上拉查看更多功能</string>
+
+    <string name="home_print_subtitle">草稿 · 已完成 · 已作废</string>
+
+    <string name="home_print_title">收菜记录</string>
+
+    <string name="home_recognition_subtitle">计划采购 · 分批收菜</string>
+
+    <string name="home_recognition_title">采购单</string>
+
+    <string name="home_restoring_service">正在恢复</string>
+
+    <string name="home_rotation_pending">等待密钥轮换审核</string>
+
+    <string name="home_scale_subtitle">设备连接 · 稳定重量</string>
+
+    <string name="home_scale_title">电子秤</string>
+
+    <string name="home_sdk_missing">SDK 未安装，安装后即可激活</string>
+
+    <string name="home_sdk_starting">正在启动 SDK，请稍候…</string>
+
+    <string name="home_sdk_subtitle">统一识别能力</string>
+
+    <string name="home_sdk_title">SDK 连接</string>
+
+    <string name="home_sdk_version">SDK：%1$s</string>
+
+    <string name="home_serial">SN：%1$s</string>
+
+    <string name="home_service_unavailable">识别服务暂不可用</string>
+
+    <string name="home_title">火眼收菜</string>
+
+    <string name="home_waiting_review">等待审核</string>
+
+    <string name="label_delete_recognition">删</string>
+
+    <string name="label_modify">改</string>
+
+    <string name="label_similar">相似</string>
+
+    <string name="land_activate_device">激活设备</string>
+
+    <string name="land_camera_connected">● 已连接</string>
+
+    <string name="land_camera_coordinates_hint">预览等比显示，检测框与画面使用同一坐标变换。</string>
+
+    <string name="land_camera_display_settings">画面配置</string>
+
+    <string name="land_camera_setup_hint">选择相机后，先预览检查方向与取景范围。</string>
+
+    <string name="land_chevron">›</string>
+
+    <string name="land_confidence_hint">越高越严格，可能减少识别结果</string>
+
+    <string name="land_connection_type">连接方式</string>
+
+    <string name="land_connection_untested">尚未测试连接</string>
+
+    <string name="land_device_information">设备信息</string>
+
+    <string name="land_device_preview">设备画面预览</string>
+
+    <string name="land_disconnected">未连接</string>
+
+    <string name="land_discovered_devices">发现的设备</string>
+
+    <string name="land_discovery_select_hint">点击选择 IP · 向下滚动查看更多</string>
+
+    <string name="land_download_client">下载最新版本</string>
+
+    <string name="land_download_sdk">下载并安装</string>
+
+    <string name="land_file_content">文件内容</string>
+
+    <string name="land_goods_name">商品名称</string>
+
+    <string name="land_goods_plu">商品 PLU</string>
+
+    <string name="land_goods_pricing">计价方式</string>
+
+    <string name="land_guide_step_1">1. 切换商品：按名称、首字母或 PLU 搜索选择。</string>
+
+    <string name="land_guide_step_2">2. 拍照学习：拍照即生效，新图片排在最前。</string>
+
+    <string name="land_guide_step_3">3. 管理图片：点 × 删单张；「遗忘」清空当前商品图片。</string>
+
+    <string name="land_guide_step_4">4. 保存学习：提交学习反馈并刷新图片。</string>
+
+    <string name="land_install_client">获取客户端</string>
+
+    <string name="land_install_sdk">获取 SDK</string>
+
+    <string name="land_iou_hint">调整重叠检测框的保留方式</string>
+
+    <string name="land_latest_backup">最近备份</string>
+
+    <string name="land_license_status">授权状态</string>
+
+    <string name="land_local_goods">本地商品</string>
+
+    <string name="land_log_content">日志内容</string>
+
+    <string name="land_log_files">日志文件</string>
+
+    <string name="land_log_select_hint">选择左侧文件查看日志</string>
+
+    <string name="land_log_truncated">\n仅展示前 256 KB，可从设备存储读取完整文件。</string>
+
+    <string name="land_mirror_hint">调整图像显示方向</string>
+
+    <string name="land_net_weight">实时净重</string>
+
+    <string name="land_placeholder">—</string>
+
+    <string name="land_plu_read_only">商品 PLU（不可修改）</string>
+
+    <string name="land_printing_hint">开启后可打印小票；请先选择设备并完成连接测试</string>
+
+    <string name="land_recognition_parameters">识别参数</string>
+
+    <string name="land_refresh_ports">刷新串口</string>
+
+    <string name="land_restore_warning">恢复前需确认，避免覆盖当前识别库</string>
+
+    <string name="land_runtime_logs">运行日志</string>
+
+    <string name="land_save_connection">保存连接</string>
+
+    <string name="land_save_shop">保存店铺信息</string>
+
+    <string name="land_scale_aclas">顶尖 Aclas</string>
+
+    <string name="land_scale_connected">秤已连接 · 正在读取重量</string>
+
+    <string name="land_scale_not_started">尚未启动称重测试</string>
+
+    <string name="land_scale_stable">● 读数稳定</string>
+
+    <string name="land_scale_test_hint">启动测试后可检查读数，并执行置零或去皮。</string>
+
+    <string name="land_scale_unstable">● 等待读数稳定</string>
+
+    <string name="land_sdk_aidl">本机 AIDL</string>
+
+    <string name="land_sdk_connected">SDK 已连接</string>
+
+    <string name="land_sdk_device_ip">SDK 设备 IP</string>
+
+    <string name="land_sdk_ip_help">输入 IP，或从右侧列表选择设备。</string>
+
+    <string name="land_sdk_ip_hint">192.168.1.100</string>
+
+    <string name="land_sdk_version">SDK 版本号</string>
+
+    <string name="land_sdk_ws">局域网 WS</string>
+
+    <string name="land_serial_copied">序列号已复制</string>
+
+    <string name="land_shop_phone_hint">请输入联系电话</string>
+
+    <string name="land_shop_receipt_details">收银与小票信息</string>
+
+    <string name="land_stable_recognition_hint">仅关闭称重时可用；画面变化超过阈值时识别</string>
+
+    <string name="land_start_learning">开始学习</string>
+
+    <string name="land_start_scale_test">启动称重测试</string>
+
+    <string name="land_title_authorization">设备授权</string>
+
+    <string name="land_title_camera">相机设置</string>
+
+    <string name="land_title_goods">学习与识别库</string>
+
+    <string name="land_title_logs">日志</string>
+
+    <string name="land_title_maintenance">系统维护</string>
+
+    <string name="land_title_print">打印设置</string>
+
+    <string name="land_title_recognition">识别配置</string>
+
+    <string name="land_title_scale">称重设置</string>
+
+    <string name="land_title_sdk">SDK 连接</string>
+
+    <string name="land_title_shop">店铺信息</string>
+
+    <string name="land_usb">USB</string>
+
+    <string name="land_view_license">查看设备与授权状态</string>
+
+    <string name="land_view_logs">查看日志文件</string>
+
+    <string name="land_waiting_weight">等待称重读数</string>
+
+    <string name="land_weighing_hint">启用称重商品计价</string>
+
+    <string name="language_english">English</string>
+
+    <string name="language_setting">语言</string>
+
+    <string name="language_simplified_chinese">简体中文</string>
+
+    <string name="language_system">跟随系统</string>
+
+    <string name="learning_add_goods">新增商品</string>
+
+    <string name="learning_bind_shop_first">设备尚未绑定门店，无法学习小图包。请前往首页「店铺信息」扫码绑定门店后重试。</string>
+
+    <string name="learning_busy">正在处理学习，请稍候</string>
+
+    <string name="learning_capture">拍照学习</string>
+
+    <string name="learning_current_goods">当前商品</string>
+
+    <string name="learning_delete">删除</string>
+
+    <string name="learning_edit">编辑</string>
+
+    <string name="learning_empty">暂无学习图片，点击「拍照学习」添加</string>
+
+    <string name="learning_guide_dont_show_again">下次不再自动弹出</string>
+
+    <string name="learning_help">操作指导</string>
+
+    <string name="learning_images">已学图片</string>
+
+    <string name="learning_load_more">上拉加载更多图片</string>
+
+    <string name="learning_loading">正在读取学习图片…</string>
+
+    <string name="learning_loading_more">正在加载更多图片…</string>
+
+    <string name="learning_more_retry">图片加载失败，点击重试</string>
+
+    <string name="learning_new">本次拍照</string>
+
+    <string name="learning_remove_image">删除这张学习图片</string>
+
+    <string name="learning_retry">图片读取失败，点击重试</string>
+
+    <string name="learning_select">请先选择商品</string>
+
+    <string name="learning_switch_goods">切换商品</string>
+
+    <string name="learning_title">学习管理</string>
+
+    <string name="learning_understood">知道了</string>
+
+    <string name="library_backing_up">正在备份识别库…</string>
+
+    <string name="library_backup">备份识别库</string>
+
+    <string name="library_backup_failed">识别库备份失败：%1$s</string>
+
+    <string name="library_backup_success">识别库备份成功</string>
+
+    <string name="library_backup_time_hint">注释：最近一次成功备份识别库的时间</string>
+
+    <string name="library_backup_time_label">备份时间</string>
+
+    <string name="library_image_downloading_stage">正在下载小图：%1$d/%2$d</string>
+
+    <string name="library_image_learning">学习小图包</string>
+
+    <string name="library_image_learning_failed">小图包学习失败：%1$s</string>
+
+    <string name="library_image_learning_finished">小图包学习完成</string>
+
+    <string name="library_image_learning_partial">小图包学习完成（部分失败）</string>
+
+    <string name="library_image_learning_running">正在学习小图包</string>
+
+    <string name="library_image_learning_stage">正在学习小图：%1$d/%2$d</string>
+
+    <string name="library_image_result_unknown">连接中断或请求超时，执行结果未知</string>
+
+    <string name="library_never_backed_up">未备份</string>
+
+    <string name="library_restore">恢复识别库</string>
+
+    <string name="library_restore_confirm">恢复将用本机备份替换当前识别库，备份后的学习记录将不再保留。是否继续？</string>
+
+    <string name="library_restore_failed">识别库恢复失败：%1$s</string>
+
+    <string name="library_restore_success">识别库恢复成功</string>
+
+    <string name="library_restoring">正在恢复识别库…</string>
+
+    <string name="log_file_missing">文件不存在</string>
+
+    <string name="log_file_name">文件名</string>
+
+    <string name="model_version">模型版本：%1$s</string>
+
+    <string name="model_version_unknown">模型版本：—</string>
+
+    <string name="modify_goods_search_hint">支持搜索，且相似商品始终置顶</string>
+
+    <string name="modify_goods_title">修改识别商品</string>
+
+    <string name="panel_activation_button">激活</string>
+
+    <string name="panel_activation_expire">过期时间</string>
+
+    <string name="panel_activation_info">激活信息</string>
+
+    <string name="panel_activation_serial_type">授权版本</string>
+
+    <string name="panel_activation_status">激活状态</string>
+
+    <string name="panel_activation_status_active">已激活</string>
+
+    <string name="panel_activation_status_inactive">未激活</string>
+
+    <string name="panel_activation_time">激活时间</string>
+
+    <string name="panel_basic_info">基本信息</string>
+
+    <string name="panel_client_version">客户端版本</string>
+
+    <string name="panel_cloud_enable_confirm">开启后将由云端托管商品，且不可关闭。是否开启云端服务？</string>
+
+    <string name="panel_cloud_failed">云端服务操作失败：%1$s</string>
+
+    <string name="panel_cloud_service">云端服务</string>
+
+    <string name="panel_device_model">设备型号</string>
+
+    <string name="panel_hardware_serial">硬件序列号</string>
+
+    <string name="panel_sdk_version">SDK版本号</string>
+
+    <string name="password_processing">正在处理…</string>
+
+    <string name="price_conflict_message">不同价位商品不能一起售卖，请点击重新识别</string>
+
+    <string name="price_yuan_format">价格：￥%1$s</string>
+
+    <string name="printer_connect_timeout">连接超时，请检查打印机类型和设备后重试</string>
+
+    <string name="printer_connecting">正在连接打印机，请稍候</string>
+
+    <string name="printer_error_barcode_failed">生成小票条形码失败</string>
+
+    <string name="printer_error_no_sale_result">没有可打印的售卖结果</string>
+
+    <string name="printer_error_not_connected">打印机未连接</string>
+
+    <string name="printer_error_print_failed">小票打印失败: %1$s</string>
+
+    <string name="printer_error_status_query_failed">打印机状态查询失败: %1$d</string>
+
+    <string name="printer_escpos">ESC/POS 通用小票（USB）</string>
+
+    <string name="printer_not_connected">请连接打印机</string>
+
+    <string name="printer_paper_58">58mm</string>
+
+    <string name="printer_paper_80">80mm</string>
+
+    <string name="printer_paper_width">纸张宽度</string>
+
+    <string name="printer_select_device">请连接 USB 打印机，并在打印设置中选择设备</string>
+
+    <string name="printer_selection_saved">已更换打印机配置，请测试连接</string>
+
+    <string name="printer_send_uncertain">打印传输中断，可能已部分出纸。请检查小票；需要补打时先重启打印机清空缓冲，再重试</string>
+
+    <string name="printer_status_auto_feed_error">自动上纸错</string>
+
+    <string name="printer_status_black_mark_missing">找不到黑标</string>
+
+    <string name="printer_status_buffer_full">缓冲区满</string>
+
+    <string name="printer_status_carriage_error">字车错误</string>
+
+    <string name="printer_status_cover_open">上盖打开</string>
+
+    <string name="printer_status_cutter_error">切刀错误</string>
+
+    <string name="printer_status_drawer_open">钱箱打开</string>
+
+    <string name="printer_status_error">打印机出错</string>
+
+    <string name="printer_status_feed_key_pressed">按下进纸键</string>
+
+    <string name="printer_status_feed_not_pressed">未按下进纸键</string>
+
+    <string name="printer_status_feed_sensor_empty">上纸传感器无纸</string>
+
+    <string name="printer_status_head_overheated">打印头过热</string>
+
+    <string name="printer_status_offline">打印机脱机</string>
+
+    <string name="printer_status_paper_empty">纸用尽</string>
+
+    <string name="printer_status_paper_exhausted">纸已用尽</string>
+
+    <string name="printer_status_paper_jam">卡纸</string>
+
+    <string name="printer_status_paper_key_pressed">按下走纸键</string>
+
+    <string name="printer_status_paper_pull_error">拉纸错</string>
+
+    <string name="printer_status_presenter_has_paper">PRST 有纸</string>
+
+    <string name="printer_status_presenter_jam">PRST 塞纸</string>
+
+    <string name="printer_status_print_jam">打印处塞纸</string>
+
+    <string name="printer_status_printing">正在打印</string>
+
+    <string name="printer_status_receipt_not_taken">未拿走小票，请先取走小票</string>
+
+    <string name="printer_status_voltage_error">有不可恢复错误（电压异常）</string>
+
+    <string name="printer_test_item">测试商品</string>
+
+    <string name="printer_type_bk">BK系列单元类打印机</string>
+
+    <string name="printer_type_bt">BT系列单元类打印机</string>
+
+    <string name="printer_type_default">ESC/POS 通用小票（USB）</string>
+
+    <string name="printer_type_impact">针打打印机</string>
+
+    <string name="printer_type_receipt">收据类打印机</string>
+
+    <string name="printer_usb_claim_failed">无法打开打印接口，请检查设备是否被其他应用占用</string>
+
+    <string name="printer_usb_permission_denied">未获得打印机 USB 访问权限，请重试并允许访问</string>
+
+    <string name="printer_usb_permission_timeout">USB 授权等待超时，请重试并允许访问打印机</string>
+
+    <string name="printer_working">正在连接并处理打印请求；如出现 USB 授权，请允许访问</string>
+
+    <string name="receipt_activation_back">取消</string>
+
+    <string name="receipt_activation_code">请输入激活码</string>
+
+    <string name="receipt_activation_confirm">确认激活</string>
+
+    <string name="receipt_activation_empty">此激活码没有可用模型</string>
+
+    <string name="receipt_activation_hint">输入激活码，读取可用模型后确认激活。识别能力就绪后即可进入收菜。</string>
+
+    <string name="receipt_activation_models">读取可用模型</string>
+
+    <string name="receipt_activation_reading">正在读取可用模型…</string>
+
+    <string name="receipt_activation_select">选择激活模型</string>
+
+    <string name="receipt_activation_submitted">激活请求已完成，开始收菜卡片将更新识别状态</string>
+
+    <string name="receipt_activation_title">激活%1$s</string>
+
+    <string name="receipt_activation_warning">将为%1$s激活模型“%2$s”。切换模型可能清空该能力的学习库，请确认后继续。</string>
+
+    <string name="receipt_activation_working">正在激活，请稍候…</string>
+
+    <string name="receipt_auth_device">客户端版本：%1$s\n设备型号：%2$s\n本机 SDK 版本：%3$s</string>
+
+    <string name="receipt_auth_domain">%1$s\nSDK 版本：%2$s\n运行状态：%3$s\n证书有效：%4$s\n模型就绪：%5$s\n私钥丢失：%6$s\n%7$s</string>
+
+    <string name="receipt_auth_loading">请刷新以读取 SDK 实际授权状态</string>
+
+    <string name="receipt_auth_reading">正在读取授权信息</string>
+
+    <string name="receipt_authorization">授权信息</string>
+
+    <string name="receipt_cancel">取消</string>
+
+    <string name="receipt_close_photo">关闭凭证</string>
+
+    <string name="receipt_domain_face">人脸能力</string>
+
+    <string name="receipt_domain_object">识物能力</string>
+
+    <string name="receipt_face_authorization">人脸检测授权</string>
+
+    <string name="receipt_get_sdk">获取 SDK</string>
+
+    <string name="receipt_home_domain_hint">%1$s：%2$s</string>
+
+    <string name="receipt_home_enter">进入收菜</string>
+
+    <string name="receipt_home_master_title">基础资料</string>
+    <string name="receipt_home_master_subtitle">供应商 · 仓库</string>
+    <string name="receipt_home_supplier_management">供应商管理</string>
+    <string name="receipt_home_warehouse_management">仓库管理</string>
+    <string name="receipt_home_staff_title">人员管理</string>
+    <string name="receipt_home_staff_subtitle">人员资料 · 人脸学习</string>
+
+    <string name="receipt_home_ready_hint">拍照识物 · 称重留证</string>
+
+    <string name="receipt_item_header">商品编码 商品名称</string>
+
+    <string name="receipt_language">语言</string>
+
+    <string name="receipt_language_en">English</string>
+
+    <string name="receipt_language_system">跟随系统</string>
+
+    <string name="receipt_language_zh">简体中文</string>
+
+    <string name="receipt_learning_current">当前物料</string>
+
+    <string name="receipt_learning_data_loading">正在读取学习数据…</string>
+
+    <string name="receipt_learning_data_unavailable">学习数据暂不可用</string>
+
+    <string name="receipt_learning_data_unavailable_hint">请检查识别服务后重新加载</string>
+
+    <string name="receipt_learning_management">物料管理</string>
+
+    <string name="receipt_learning_no_data">暂无学习数据</string>
+
+    <string name="receipt_learning_no_data_hint">点击下方「拍照学习」，添加物料样本</string>
+
+    <string name="receipt_learning_reload">重新加载</string>
+
+    <string name="receipt_learning_select">请先选择物料</string>
+
+    <string name="receipt_learning_selected">编码：%1$s   物料名称：%2$s</string>
+
+    <string name="receipt_learning_switch">切换物料</string>
+
+    <string name="receipt_maintenance">系统维护</string>
+
+    <string name="receipt_material_category_hint">分类（选填，如蔬菜、肉类）</string>
+
+    <string name="receipt_material_no_selection">尚未选择物料</string>
+
+    <string name="receipt_material_result_count">%1$d 种物料</string>
+
+    <string name="receipt_material_search_hint">搜索物料名称 / 编码 / 拼音首字母</string>
+
+    <string name="receipt_material_selected">已选择：%1$s</string>
+
+    <string name="receipt_no">否</string>
+
+    <string name="receipt_not_installed">未安装</string>
+
+    <string name="receipt_object_authorization">物料识别授权</string>
+
+    <string name="receipt_photo">收菜拍照凭证</string>
+
+    <string name="receipt_pieces">%1$d个</string>
+
+    <string name="receipt_price">单价: %1$s元/kg</string>
+
+    <string name="receipt_purchase_line_add">添加采购物料</string>
+
+    <string name="receipt_purchase_line_code">编码：%1$s</string>
+
+    <string name="receipt_purchase_line_count_invalid">计件数量须为正整数</string>
+
+    <string name="receipt_purchase_line_edit">编辑采购物料</string>
+
+    <string name="receipt_purchase_line_price">计划单价（元） *</string>
+
+    <string name="receipt_purchase_line_price_hint">请输入单价，最多两位小数</string>
+
+    <string name="receipt_purchase_line_price_invalid">请输入非负单价，最多两位小数</string>
+
+    <string name="receipt_purchase_line_quantity">计划数量 *</string>
+
+    <string name="receipt_purchase_line_quantity_hint">请输入计划数量（%1$s）</string>
+
+    <string name="receipt_purchase_line_remove">移除明细</string>
+
+    <string name="receipt_purchase_line_save">保存明细</string>
+
+    <string name="receipt_purchase_line_spec">规格：%1$s</string>
+
+    <string name="receipt_purchase_line_weight_invalid">重量须大于 0，最多三位小数</string>
+
+    <string name="receipt_quantity">数量</string>
+
+    <string name="receipt_quit">退出应用</string>
+
+    <string name="receipt_recognition_capability">识别能力</string>
+
+    <string name="receipt_record_columns">名称 / 单号                         详细信息（点击查看）</string>
+
+    <string name="receipt_refresh_authorization">刷新授权信息</string>
+
+    <string name="receipt_sdk_available">已连接</string>
+
+    <string name="receipt_sdk_download_confirm">下载并安装收菜 SDK？\n%1$s</string>
+
+    <string name="receipt_sdk_download_error">SDK 下载失败，请检查网络后重试</string>
+
+    <string name="receipt_sdk_downloading">正在下载收菜 SDK</string>
+
+    <string name="receipt_sdk_install_error">无法打开系统安装器</string>
+
+    <string name="receipt_sdk_invalid_apk">安装包不是有效的收菜 SDK</string>
+
+    <string name="receipt_sdk_local_partial">物料服务%1$s，人脸服务%2$s。请检查 SDK 是否启动。</string>
+
+    <string name="receipt_sdk_partial">连接未完成（%1$s）：物料服务%2$s，人脸服务%3$s。请检查 SDK 是否启动。</string>
+
+    <string name="receipt_sdk_permission">请允许安装未知来源应用后重试</string>
+
+    <string name="receipt_sdk_unavailable">未连接</string>
+
+    <string name="receipt_shared_weight">合并称重</string>
+
+    <string name="receipt_summary">种类: %1$d种  总数: %2$d个</string>
+
+    <string name="receipt_thanks">谢谢惠顾</string>
+
+    <string name="receipt_time">交易时间: %1$s</string>
+
+    <string name="receipt_title">购物小票</string>
+
+    <string name="receipt_total">应收: %1$s元</string>
+
+    <string name="receipt_unknown">未知</string>
+
+    <string name="receipt_weight">重量: %1$s kg</string>
+
+    <string name="receipt_yes">是</string>
+
+    <string name="receiving_camera_title">物料取景</string>
+
+    <string name="receiving_delete_draft">删除草稿及照片</string>
+
+    <string name="receiving_line_count">%1$d 笔</string>
+
+    <string name="receiving_lines_title">收菜明细</string>
+
+    <string name="receiving_live_hint">请放置物料，重量稳定后自动添加</string>
+
+    <string name="receiving_proof_hint">每笔需拍摄物料，每单需拍摄单人脸。</string>
+
+    <string name="receiving_reconnect">重连设备</string>
+
+    <string name="receiving_weight_title">当前重量</string>
+
+    <string name="recognition_model_title">识别模型</string>
+
+    <string name="recognition_restore_confirm">恢复默认</string>
+
+    <string name="recognition_restore_defaults">恢复默认参数</string>
+
+    <string name="recognition_restore_message">将置信度、交并比和灵敏度恢复为默认值。点击保存配置后生效，已自动保存的开关不受影响。</string>
+
+    <string name="recognition_restore_title">恢复默认参数？</string>
+
+    <string name="recognition_sensitivity_hint">灵敏度越高，越小的画面变化也会触发识别</string>
+
+    <string name="recognition_sensitivity_title">画面变化识别灵敏度</string>
+
+    <string name="scale_cmd_failed">%1$s失败: %2$s</string>
+
+    <string name="scale_cmd_sent">%1$s指令已发送</string>
+
+    <string name="scale_cmd_tare">去皮</string>
+
+    <string name="scale_cmd_zero">置零</string>
+
+    <string name="scale_error_connect_failed">秤连接异常(%1$s)</string>
+
+    <string name="scale_error_no_port_configured">未配置秤串口，请进入称重设置选择串口</string>
+
+    <string name="scale_error_no_ports">未发现可用秤串口</string>
+
+    <string name="scale_error_open_failed">打开秤体失败: %1$s</string>
+
+    <string name="scale_error_port_unavailable">已配置串口不可用，请进入称重设置刷新并重新选择</string>
+
+    <string name="scale_error_read_failed">秤读数异常</string>
+
+    <string name="scan_qrcode_activate_hint">请将激活码置于摄像头前扫描</string>
+
+    <string name="scan_qrcode_hint">请将登录码置于摄像头前扫描</string>
+
+    <string name="scan_switch_camera">切换摄像头</string>
+
+    <string name="sdk_channel_error">SDK 通道异常</string>
+
+    <string name="sdk_connection_saved">SDK 连接已保存（%1$s）</string>
+
+    <string name="sdk_discovery_empty">点击局域网探测，查找可用设备</string>
+
+    <string name="sdk_error_not_connected">未连接到SDK</string>
+
+    <string name="sdk_install_continue">继续安装</string>
+
+    <string name="sdk_install_download">下载安装</string>
+
+    <string name="sdk_install_later">稍后</string>
+
+    <string name="sdk_install_missing">尚未安装火眼 SDK 应用，商品识别和学习需要此应用。是否现在下载安装？</string>
+
+    <string name="sdk_install_open_failed">无法打开系统安装或授权页面，请检查设备安装权限后重试。</string>
+
+    <string name="sdk_local_aidl_help">通过 Android AIDL 调用已安装的 SDK。</string>
+    <string name="sdk_local_aidl_requires_android">使用本机 AIDL 需要 Android 8.1 或更高版本。</string>
+    <string name="sdk_local_unavailable">连接失败，请检查当前连接方式和 SDK 服务。</string>
+
+    <string name="sdk_no_response">SDK 未回执（通道断开）</string>
+
+    <string name="sdk_result_unknown">操作结果暂不确定，请核对状态，勿重复提交</string>
+
+    <string name="select_option_empty">暂无可选项，请返回页面刷新</string>
+
+    <string name="select_option_unavailable">选项已不可用，请重新打开选择</string>
+
+    <string name="settings_camera_mirror">镜像反转</string>
+
+    <string name="settings_camera_mirror_hint">注释：设置反转角度</string>
+
+    <string name="settings_camera_preview">相机预览</string>
+
+    <string name="settings_camera_preview_hint">开启预览页面测试配置</string>
+
+    <string name="settings_camera_resolution_hint">注释：请选择摄像头支持的最低分辨率</string>
+
+    <string name="settings_camera_resolution_label">分辨率</string>
+
+    <string name="settings_camera_resolution_pick">选择分辨率</string>
+
+    <string name="settings_camera_select">选择相机</string>
+
+    <string name="settings_camera_select_hint">注释：请选择用于识别的摄像头</string>
+
+    <string name="settings_camera_title">相机设置</string>
+
+    <string name="settings_camera_type">相机类型</string>
+
+    <string name="settings_delete_recognition_result">允许删除识别结果</string>
+
+    <string name="settings_discard_exit">放弃修改并退出</string>
+
+    <string name="settings_scale_action">秤体操作</string>
+
+    <string name="settings_scale_action_hint">请先启动称重测试，再执行秤体操作</string>
+
+    <string name="settings_scale_brand">秤体品牌</string>
+
+    <string name="settings_scale_brand_aclas">顶尖秤体 (Aclas)</string>
+
+    <string name="settings_scale_refresh">刷新</string>
+
+    <string name="settings_scale_select_port">选择串口</string>
+
+    <string name="settings_scale_select_port_hint">注释：请选择秤体串口</string>
+
+    <string name="settings_scale_tare">去皮</string>
+
+    <string name="settings_scale_test_btn">称重测试</string>
+
+    <string name="settings_scale_test_status_init">请刷新串口并选择</string>
+
+    <string name="settings_scale_title">称重设置</string>
+
+    <string name="settings_scale_zero">置零</string>
+
+    <string name="settings_system_confidence">置信度</string>
+
+    <string name="settings_system_confidence_hint">注释：调整置信度来控制识别返回的数据，置信度越大越准</string>
+
+    <string name="settings_system_install_sdk">获取 SDK</string>
+
+    <string name="settings_system_iou">交并比</string>
+
+    <string name="settings_system_iou_hint">注释：调整iou来控制识别的框距离，越小则框越多，越大则框不会重合</string>
+
+    <string name="settings_system_log">日志</string>
+
+    <string name="settings_system_other">其他</string>
+
+    <string name="settings_system_print_module">打印模块</string>
+
+    <string name="settings_system_printer_model">USB 打印设备</string>
+
+    <string name="settings_system_printer_model_pick">选择 USB 设备</string>
+
+    <string name="settings_system_printer_test_connection">连接测试</string>
+
+    <string name="settings_system_printer_test_print">打印测试</string>
+
+    <string name="settings_system_printer_type">打印机类型</string>
+
+    <string name="settings_system_printer_type_pick">选择类型</string>
+
+    <string name="settings_system_quit_app">退出应用</string>
+
+    <string name="settings_system_recognition">识别配置</string>
+
+    <string name="settings_system_sdk_channel">SDK 对接方式</string>
+
+    <string name="settings_system_sdk_channel_aidl">本机</string>
+
+    <string name="settings_system_sdk_channel_ws">WebSocket</string>
+
+    <string name="settings_system_shop">店铺配置</string>
+
+    <string name="settings_system_shop_address">店铺地址</string>
+
+    <string name="settings_system_shop_address_hint">注释：打印纸店铺地址</string>
+
+    <string name="settings_system_shop_address_input_hint">请输入店铺地址</string>
+
+    <string name="settings_system_shop_login">店铺登录</string>
+
+    <string name="settings_system_shop_name">店铺名称</string>
+
+    <string name="settings_system_shop_name_hint">注释：主页面及打印纸的店铺名称</string>
+
+    <string name="settings_system_shop_name_input_hint">请输入店铺名称</string>
+
+    <string name="settings_system_shop_phone">联系电话</string>
+
+    <string name="settings_system_shop_phone_hint">注释：打印纸联系电话</string>
+
+    <string name="settings_system_shop_phone_input_hint">请输入店铺联系电话</string>
+
+    <string name="settings_system_stable_recognition">画面稳定后识别</string>
+
+    <string name="settings_system_weighing_module">称重模块</string>
+
+    <string name="settings_tab_panel">控制面板</string>
+
+    <string name="settings_tab_print">打印设置</string>
+
+    <string name="settings_unsaved_message">配置已修改但尚未保存。请选择放弃修改并退出，或保存配置后退出。</string>
+
+    <string name="settings_unsaved_title">配置尚未保存</string>
+
+    <string name="share_chooser_title">选择分享</string>
+
+    <string name="share_subject_format">分享：%1$s</string>
+
+    <string name="shop_binding_open">去绑定门店</string>
+
+    <string name="shop_binding_required_title">请先绑定门店</string>
+
+    <string name="status_confirmed_auto_resume">已确认，10 秒后恢复识别</string>
+
+    <string name="status_confirmed_wait_remove">已确认，请移走商品</string>
+
+    <string name="status_connected_waiting">已连接串口: %1$s，等待秤读数…</string>
+
+    <string name="status_connecting">正在连接 %1$s…</string>
+
+    <string name="status_no_detection">无识别内容</string>
+
+    <string name="status_no_port_selected">未选择串口</string>
+
+    <string name="status_no_ports">未发现可用串口</string>
+
+    <string name="status_port_saved">已保存串口: %1$s；返回主界面后自动使用此串口</string>
+
+    <string name="status_ports_discovered">已发现 %1$d 个可用串口</string>
+
+    <string name="status_price_conflict_retry">价位不一致，请重新识别</string>
+
+    <string name="status_print_done_auto_resume">打印完成，10 秒后恢复识别</string>
+
+    <string name="status_print_done_wait_remove">小票已发送，等待取走</string>
+
+    <string name="status_read_ports_failed">读取串口失败: %1$s</string>
+
+    <string name="status_reading_ports">正在读取顶尖秤可用串口…</string>
+
+    <string name="status_recognition_failed">识别失败</string>
+
+    <string name="status_recognition_stable">识别稳定</string>
+
+    <string name="status_recognition_timeout_continuing">识别超时，继续识别中</string>
+
+    <string name="status_recognition_unstable">识别不稳定</string>
+
+    <string name="status_recognition_unstable_wait">识别不稳定，等待稳定结果</string>
+
+    <string name="status_saved_port_unavailable">已保存串口当前不可用，请重新选择</string>
+
+    <string name="status_scale_connect_timeout">秤连接超时</string>
+
+    <string name="status_scale_disconnected">秤未连接</string>
+
+    <string name="status_scale_error">秤连接异常</string>
+
+    <string name="status_sdk_backend_unavailable">SDK后端暂不可用</string>
+
+    <string name="status_sdk_certificate_expired">SDK证书已过期</string>
+
+    <string name="status_sdk_certificate_invalid">SDK证书无效</string>
+
+    <string name="status_sdk_cleanup_pending">SDK数据清理待完成</string>
+
+    <string name="status_sdk_connected">已连接SDK</string>
+
+    <string name="status_sdk_disabled">SDK已禁用</string>
+
+    <string name="status_sdk_disconnected">未连接到SDK</string>
+
+    <string name="status_sdk_initializing">SDK初始化中</string>
+
+    <string name="status_sdk_key_rotation_pending">密钥轮换待审核</string>
+
+    <string name="status_sdk_key_rotation_rate_limited">密钥轮换请求受限，请稍后重试</string>
+
+    <string name="status_sdk_key_rotation_rejected">密钥轮换审核未通过</string>
+
+    <string name="status_sdk_key_rotation_restoring">密钥轮换恢复中</string>
+
+    <string name="status_sdk_model_not_ready">模型未就绪</string>
+
+    <string name="status_sdk_model_preparing">模型准备中</string>
+
+    <string name="status_sdk_not_activated">未激活</string>
+
+    <string name="status_sdk_not_started">SDK未启动</string>
+
+    <string name="status_sdk_startup_failed">SDK初始化失败</string>
+
+    <string name="status_sdk_status_unavailable">SDK状态暂不可用</string>
+
+    <string name="status_sdk_stopped">SDK已停止</string>
+
+    <string name="status_sdk_uninitialized">SDK未初始化</string>
+
+    <string name="status_test_failed">称重测试失败: %1$s</string>
+
+    <string name="status_test_stopped">称重测试已停止</string>
+
+    <string name="status_wait_weighing">等待称重</string>
+
+    <string name="status_weight_error">秤重量异常</string>
+
+    <string name="status_weight_read">已连接串口: %1$s\n当前重量: %2$s kg\n读数状态: %3$s</string>
+
+    <string name="study_edit_goods">编辑商品</string>
+
+    <string name="study_frame_invalid">拍照帧无效，请等待相机预览后重试</string>
+
+    <string name="study_image_failed">无法处理拍照图片，请重试</string>
+
+    <string name="study_invalid_plu">PLU 须为 1–50 位英文字母或数字（当前：%1$s）</string>
+
+    <string name="study_no_detection">未检测到商品，请对准后重拍</string>
+
+    <string name="study_no_learnable_detection">未检测到可学习商品，请对准后重拍</string>
+
+    <string name="study_plu_name_format">PLU：%1$s   商品名称：%2$s</string>
+
+    <string name="study_select_goods_prompt">未选择商品，请先选择学习商品</string>
+
+    <string name="study_selected_mark">已选中</string>
+
+    <string name="switch_model">切换模型</string>
+
+    <string name="text_empty_panel">暂无可售卖商品</string>
+
+    <string name="text_stable">稳定</string>
+
+    <string name="text_unavailable">暂无</string>
+
+    <string name="text_unstable">不稳定</string>
+
+    <string name="text_weight_initial">0.000</string>
+
+    <string name="tip_no_goods_selected">未选中商品</string>
+
+    <string name="title_recognize_result">识别结果</string>
+
+    <string name="toast_activate_code_length">激活码长度应为15位或16位</string>
+
+    <string name="toast_activate_failed">激活失败：%1$s</string>
+
+    <string name="toast_activate_success">激活成功！</string>
+
+    <string name="toast_clear_failed">清除失败：%1$s</string>
+
+    <string name="toast_clear_records_failed">清除记录失败：%1$s</string>
+
+    <string name="toast_clear_records_success">清除记录成功</string>
+
+    <string name="toast_clear_study_failed">清除学习记录失败:%1$s</string>
+
+    <string name="toast_clear_success">清除成功</string>
+
+    <string name="toast_confirm_results_failed">确认失败：%1$s</string>
+
+    <string name="toast_count_empty">数量不能为空</string>
+
+    <string name="toast_count_min">数量不能小于1</string>
+
+    <string name="toast_ftp_start_failed">开启FTP服务失败:%1$s</string>
+
+    <string name="toast_get_version_failed">获取版本失败：%1$s</string>
+
+    <string name="toast_goods_removed_please_reweigh">商品已取走，请重新称重识别</string>
+
+    <string name="toast_invalid_qrcode">不是有效二维码：%1$s</string>
+
+    <string name="toast_local_config_saved">本地配置已保存</string>
+
+    <string name="toast_modify_result_expired">识别结果已变化，请取消后重新选择要修改的商品</string>
+
+    <string name="toast_modify_split_count">当前数量不足以拆分商品，请先调整数量或选中整行改品</string>
+
+    <string name="toast_modify_weighing_disabled">该商品为称重计价，未开启称重模块。请选择计件商品，或在设置中开启称重模块</string>
+
+    <string name="toast_name_empty">商品名不得为空</string>
+
+    <string name="toast_no_modifiable_goods">未找到可修改商品</string>
+
+    <string name="toast_no_printer_connected">未有打印机连接</string>
+
+    <string name="toast_plu_empty">商品Plu不得为空</string>
+
+    <string name="toast_plu_exists">商品Plu已存在</string>
+
+    <string name="toast_plu_invalid">商品 PLU 只允许英文和数字，最多 32 位</string>
+
+    <string name="toast_price_empty">价格不得为空</string>
+
+    <string name="toast_price_format">价格格式异常</string>
+
+    <string name="toast_price_two_decimals">价格只支持到小数点后两位</string>
+
+    <string name="toast_print_done">小票数据已发送，请检查出纸</string>
+
+    <string name="toast_print_failed">小票打印失败: %1$s</string>
+
+    <string name="toast_printer_connected">已连接</string>
+
+    <string name="toast_recognition_done">识别完成</string>
+
+    <string name="toast_recognition_or_weight_unstable">识别结果或称重未稳定</string>
+
+    <string name="toast_recognition_result_deleted">已删除该条识别结果</string>
+
+    <string name="toast_results_confirmed">识别结果已确认</string>
+
+    <string name="toast_save_config_success">保存配置成功！</string>
+
+    <string name="toast_save_success">保存成功</string>
+
+    <string name="toast_scale_config_saved">称重配置已保存</string>
+
+    <string name="toast_sdk_channel_saved">SDK 对接方式已切换为%1$s</string>
+
+    <string name="toast_select_goods">请选择商品</string>
+
+    <string name="toast_select_modify_box_first">请先选择要修改的识别框</string>
+
+    <string name="toast_select_port_first">请先选择串口</string>
+
+    <string name="toast_selected_port_unavailable">所选串口当前不可用，请刷新后重新选择</string>
+
+    <string name="toast_start_test_first">请先启动称重测试</string>
+
+    <string name="toast_study_failed">学习失败：%1$s</string>
+
+    <string name="toast_tare_sent">去皮指令已发送</string>
+
+    <string name="toast_test_print_done">测试小票已发送，请检查出纸</string>
+
+    <string name="toast_test_print_failed">测试打印失败：%1$s</string>
+
+    <string name="toast_weight_empty">重量不得为空</string>
+
+    <string name="toast_weight_format">重量格式异常</string>
+
+    <string name="toast_weight_min">重量必须大于0</string>
+
+    <string name="toast_weight_three_decimals">重量只支持到小数点后三位</string>
+
+    <string name="toast_zero_sent">置零指令已发送</string>
+
+    <string name="unit_g">g</string>
+
+    <string name="version_format">v%1$s</string>
+
+    <string name="version_placeholder">v2.0.0</string>
+
+    <string name="warning_forget_goods_msg">遗忘商品后将会无法识别到该商品，需要重新进行学习流程，是否遗忘该商品?</string>
+
+    <string name="weight_unit_paren">(kg)</string>
+
+    <string name="ws_address_help">请输入 SDK 所在设备的 IP，例如 192.168.1.100，也可点击探测结果选择。</string>
+
+    <string name="ws_address_hint">SDK IP 地址</string>
+
+    <string name="ws_discover">局域网探测</string>
+
+    <string name="ws_found">发现 %1$d 个 SDK，点击地址选择</string>
+
+    <string name="ws_invalid">请输入有效的 IP 地址，例如 192.168.1.100</string>
+
+    <string name="ws_not_found">未发现可用 SDK，请检查地址、网络和 SDK 服务</string>
+
+    <string name="ws_saved">局域网地址已保存</string>
+
+    <string name="ws_scanning">正在探测局域网（最多 20 秒）…</string>
+
+    <string name="ws_settings">局域网连接设置</string>
+
+    <string name="ws_test">测试连接</string>
+
+    <string name="ws_test_failed">连接失败：无法访问 %1$s 的 SDK 服务，请检查 IP、网络和 SDK 服务</string>
+
+    <string name="ws_test_success">连接成功：%1$s 的 SDK 服务可用</string>
+
+    <string name="ws_testing">正在测试 %1$s 的 SDK 连接…</string>
+</resources>

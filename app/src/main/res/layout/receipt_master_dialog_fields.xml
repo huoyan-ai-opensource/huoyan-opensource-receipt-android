@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <include
+        android:id="@+id/masterCode"
+        layout="@layout/receipt_form_field" />
+
+    <include
+        android:id="@+id/masterName"
+        layout="@layout/receipt_form_field" />
+
+    <LinearLayout
+        android:id="@+id/materialFields"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <include
+            android:id="@+id/masterSpec"
+            layout="@layout/receipt_form_field" />
+
+        <include
+            android:id="@+id/masterCategory"
+            layout="@layout/receipt_form_field" />
+
+        <include
+            android:id="@+id/masterBarcode"
+            layout="@layout/receipt_form_field" />
+
+        <include
+            android:id="@+id/masterPrice"
+            layout="@layout/receipt_form_field" />
+
+    </LinearLayout>
+</LinearLayout>

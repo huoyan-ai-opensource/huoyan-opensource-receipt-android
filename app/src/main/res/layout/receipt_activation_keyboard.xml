@@ -1,0 +1,205 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_26"
+        android:gravity="center">
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="1"
+            android:tag="activation-key-1" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="2"
+            android:tag="activation-key-2" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="3"
+            android:tag="activation-key-3" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="4"
+            android:tag="activation-key-4" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="5"
+            android:tag="activation-key-5" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="6"
+            android:tag="activation-key-6" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="7"
+            android:tag="activation-key-7" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="8"
+            android:tag="activation-key-8" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="9"
+            android:tag="activation-key-9" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_26"
+        android:gravity="center"
+        android:layout_marginTop="@dimen/dp_3">
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="Q"
+            android:tag="activation-key-Q" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="W"
+            android:tag="activation-key-W" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="E"
+            android:tag="activation-key-E" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="R"
+            android:tag="activation-key-R" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="T"
+            android:tag="activation-key-T" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="Y"
+            android:tag="activation-key-Y" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="U"
+            android:tag="activation-key-U" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="P"
+            android:tag="activation-key-P" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_26"
+        android:gravity="center"
+        android:layout_marginTop="@dimen/dp_3">
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="A"
+            android:tag="activation-key-A" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="S"
+            android:tag="activation-key-S" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="D"
+            android:tag="activation-key-D" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="F"
+            android:tag="activation-key-F" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="G"
+            android:tag="activation-key-G" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="H"
+            android:tag="activation-key-H" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="J"
+            android:tag="activation-key-J" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="K"
+            android:tag="activation-key-K" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="L"
+            android:tag="activation-key-L" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_26"
+        android:gravity="center"
+        android:layout_marginTop="@dimen/dp_3">
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="Z"
+            android:tag="activation-key-Z" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="X"
+            android:tag="activation-key-X" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="C"
+            android:tag="activation-key-C" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="V"
+            android:tag="activation-key-V" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="B"
+            android:tag="activation-key-B" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="N"
+            android:tag="activation-key-N" />
+
+        <TextView
+            style="@style/ReceiptActivationKey"
+            android:text="M"
+            android:tag="activation-key-M" />
+
+        <ImageButton
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="@dimen/dp_26"
+            android:src="@drawable/activation_backspace"
+            android:background="@drawable/keypad_backspace"
+            android:contentDescription="@string/activation_backspace"
+            android:tag="activation-backspace" />
+    </LinearLayout>
+</LinearLayout>

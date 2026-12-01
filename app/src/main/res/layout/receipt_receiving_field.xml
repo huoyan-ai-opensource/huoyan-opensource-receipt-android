@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/dp_6"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/fieldLabel"
+        style="@style/ReceiptReceivingLabel" />
+
+    <EditText
+        android:id="@+id/fieldInput"
+        style="@style/ReceiptText"
+        android:layout_height="@dimen/dp_20"
+        android:background="@drawable/receiving_field"
+        android:hint="选填"
+        android:inputType="text"
+        android:paddingHorizontal="@dimen/dp_6"
+        android:paddingVertical="@dimen/dp_0"
+        android:singleLine="true"
+        android:textColorHint="#99A3B3"
+        android:textSize="@dimen/sp_8" />
+</LinearLayout>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 圆角按用途集中定义，引用现有 dp 尺寸以继承所有屏幕限定符。 -->
+    <dimen name="receipt_corner_control">@dimen/dp_4</dimen>
+    <dimen name="receipt_corner_card">@dimen/dp_6</dimen>
+    <dimen name="receipt_corner_dialog">@dimen/dp_8</dimen>
+    <!-- 开关、进度条使用胶囊形状，实际圆角由控件高度限制。 -->
+    <dimen name="receipt_corner_capsule">@dimen/dp_25</dimen>
+</resources>

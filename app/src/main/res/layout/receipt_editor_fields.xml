@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/editorFields"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/land_card"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_12">
+
+    <TextView
+        android:id="@+id/editorTitle"
+        style="@style/ReceiptText"
+        android:visibility="gone"
+        android:textSize="@dimen/sp_12"
+        android:textStyle="bold"
+        android:layout_marginBottom="@dimen/dp_10" />
+
+    <include
+        android:id="@+id/editorCode"
+        layout="@layout/receipt_form_field" />
+
+    <include
+        android:id="@+id/editorName"
+        layout="@layout/receipt_form_field" />
+
+    <include
+        android:id="@+id/editorSpec"
+        layout="@layout/receipt_form_field" />
+
+    <include
+        android:id="@+id/editorCategory"
+        layout="@layout/receipt_form_field" />
+
+    <include
+        android:id="@+id/editorBarcode"
+        layout="@layout/receipt_form_field" />
+
+    <TextView
+        android:id="@+id/editorMaterial"
+        style="@style/ReceiptAction.Secondary"
+        android:text="选择物料" />
+
+    <TextView
+        android:id="@+id/editorUnit"
+        style="@style/ReceiptAction.Secondary"
+        android:text="计价单位" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <include
+            android:id="@+id/editorQuantity"
+            layout="@layout/receipt_form_field"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/editorPrice"
+            layout="@layout/receipt_form_field"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/dp_8" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/editorProduction"
+        layout="@layout/receipt_form_field" />
+
+    <include
+        android:id="@+id/editorShelf"
+        layout="@layout/receipt_form_field" />
+
+    <include layout="@layout/receipt_master_status" />
+
+</LinearLayout>

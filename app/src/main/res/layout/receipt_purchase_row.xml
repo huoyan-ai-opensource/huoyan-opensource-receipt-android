@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/dp_16"
+    android:paddingVertical="@dimen/dp_8">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/dp_8"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/recordTitle"
+                style="@style/ReceiptText"
+                android:layout_marginBottom="@dimen/dp_4"
+                android:textSize="@dimen/sp_9" />
+
+            <TextView
+                android:id="@+id/recordDetail"
+                style="@style/ReceiptText"
+                android:textColor="#637187"
+                android:textSize="@dimen/sp_7" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/purchaseReceive"
+            style="@style/ReceiptAction.Primary"
+            android:layout_width="wrap_content"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:minWidth="@dimen/purchase_receive_min_width"
+            android:minHeight="@dimen/purchase_receive_min_height"
+            android:paddingHorizontal="@dimen/purchase_receive_horizontal_padding"
+            android:singleLine="true"
+            android:text="@string/purchase_receive_from_order"
+            android:textSize="@dimen/purchase_receive_text_size" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0_5"
+        android:layout_marginTop="@dimen/dp_6"
+        android:background="#E7EBF1" />
+</LinearLayout>

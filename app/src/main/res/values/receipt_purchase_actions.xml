@@ -1,0 +1,4 @@
+<resources>
+    <color name="receipt_action_danger">#D83A42</color>
+    <color name="receipt_action_warning_text">#5D3B00</color>
+</resources>

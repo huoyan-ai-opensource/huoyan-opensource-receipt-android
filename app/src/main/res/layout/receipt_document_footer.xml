@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/dp_16"
+    android:paddingVertical="@dimen/dp_6"
+    android:background="#FFFFFF">
+
+    <TextView
+        android:id="@+id/documentTotal"
+        style="@style/ReceiptText"
+        android:text="¥0.00"
+        android:textSize="@dimen/sp_12"
+        android:textStyle="bold"
+        android:textColor="#FA6400"
+        android:layout_marginBottom="@dimen/dp_6" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <TextView
+            android:id="@+id/documentSave"
+            style="@style/ReceiptAction.Secondary"
+            android:text="保存草稿"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:layout_marginBottom="@dimen/dp_0" />
+
+        <TextView
+            android:id="@+id/documentComplete"
+            style="@style/ReceiptAction.Primary"
+            android:text="完成收菜"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_marginBottom="@dimen/dp_0" />
+    </LinearLayout>
+</LinearLayout>

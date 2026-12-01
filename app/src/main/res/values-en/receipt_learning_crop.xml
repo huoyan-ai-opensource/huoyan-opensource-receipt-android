@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_learning_crop_no_material">No item detected. Place an item in view and try learning again.</string>
+    <string name="receipt_learning_crop_success">Learning complete. Cropped images saved: %1$d.</string>
+    <string name="receipt_learning_crop_failed">Learned images saved: %1$d/%2$d. Failed image: %3$d. Remaining images were not learned: %4$s</string>
+    <string name="receipt_learning_crop_unknown">Confirmed images saved: %1$d/%2$d. The result for image %3$d is unknown; remaining images were not learned. Check the learned images before retrying to avoid duplicates.</string>
+</resources>

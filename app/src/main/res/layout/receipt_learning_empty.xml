@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/learningEmpty"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingHorizontal="@dimen/dp_16">
+
+    <FrameLayout
+        android:id="@+id/learningEmptyIcon"
+        android:layout_width="@dimen/dp_44"
+        android:layout_height="@dimen/dp_44"
+        android:background="@drawable/receipt_learning_empty_icon_bg"
+        android:importantForAccessibility="no">
+
+        <ImageView
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
+            android:layout_gravity="center"
+            android:src="@drawable/study_empty_image"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/learningEmptyText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dp_8"
+        android:gravity="center"
+        android:text="@string/receipt_learning_no_data"
+        android:textColor="#293A51"
+        android:textSize="@dimen/sp_9"
+        android:textStyle="bold"
+        android:fontFamily="@font/retail_sans"
+        android:includeFontPadding="false" />
+
+    <TextView
+        android:id="@+id/learningEmptyDescription"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dp_4"
+        android:gravity="center"
+        android:text="@string/receipt_learning_no_data_hint"
+        android:textColor="#6B79A8"
+        android:textSize="@dimen/sp_6_5"
+        android:fontFamily="@font/retail_sans"
+        android:includeFontPadding="false" />
+
+    <TextView
+        android:id="@+id/learningEmptyRetry"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/dp_24"
+        android:minWidth="@dimen/dp_56"
+        android:layout_marginTop="@dimen/dp_8"
+        android:paddingHorizontal="@dimen/dp_8"
+        android:gravity="center"
+        android:text="@string/receipt_learning_reload"
+        android:textColor="#3F3EED"
+        android:textSize="@dimen/sp_8"
+        android:background="@drawable/land_soft"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        android:fontFamily="@font/retail_sans"
+        android:includeFontPadding="false" />
+</LinearLayout>

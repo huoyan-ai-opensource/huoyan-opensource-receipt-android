@@ -1,0 +1,5 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/ReceiptText"
+    android:textSize="@dimen/sp_7"
+    android:textColor="#637187"
+    android:text="@string/receipt_staff_columns" />

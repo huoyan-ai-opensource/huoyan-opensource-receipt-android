@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<cc.huoyan.receipt.common.ui.BoundedDialogLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/receipt_dialog_surface"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_12"
+    android:clipToOutline="true">
+
+    <TextView
+        android:id="@+id/dialogLineTitle"
+        style="@style/ReceiptText"
+        android:layout_marginBottom="@dimen/dp_12"
+        android:accessibilityHeading="true"
+        android:gravity="center"
+        android:textColor="@color/black"
+        android:textSize="@dimen/sp_10"
+        android:textStyle="bold" />
+
+    <cc.huoyan.receipt.common.ui.FormScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <include layout="@layout/receipt_line_dialog_content" />
+    </cc.huoyan.receipt.common.ui.FormScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dp_12"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/dialogLineRemove"
+            style="@style/ReceiptLineDialogAction"
+            android:layout_marginEnd="@dimen/dp_5"
+            android:text="移除本笔" />
+
+        <TextView
+            android:id="@+id/dialogLineCancel"
+            style="@style/ReceiptLineDialogAction"
+            android:text="取消" />
+
+        <TextView
+            android:id="@+id/dialogLineConfirm"
+            style="@style/ReceiptLineDialogAction"
+            android:layout_marginStart="@dimen/dp_5"
+            android:background="@drawable/btn_main_bg"
+            android:text="确认添加"
+            android:textColor="@color/white" />
+    </LinearLayout>
+</cc.huoyan.receipt.common.ui.BoundedDialogLayout>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_staff_title">人员管理</string>
+    <string name="receipt_staff_add">新增人员</string>
+    <string name="receipt_staff_edit">编辑人员</string>
+    <string name="receipt_staff_delete">删除人员</string>
+    <string name="receipt_staff_delete_message">删除后该人员无法再使用人脸登录，历史单据仍保留收菜人记录。</string>
+    <string name="receipt_staff_deleted">人员已删除</string>
+    <string name="receipt_staff_added">人员已新增</string>
+    <string name="receipt_staff_updated">人员已保存</string>
+    <string name="receipt_staff_learn">人脸学习</string>
+    <string name="receipt_staff_filter">筛选人员状态</string>
+    <string name="receipt_staff_filter_all">全部</string>
+    <string name="receipt_staff_status">人员状态</string>
+    <string name="receipt_staff_active">在职</string>
+    <string name="receipt_staff_inactive">离职</string>
+    <string name="receipt_staff_enrolled">人脸已录入</string>
+    <string name="receipt_staff_not_enrolled">人脸未录入</string>
+    <string name="receipt_staff_row_status">%1$s · %2$s</string>
+    <string name="receipt_staff_columns">姓名 · 人员状态与人脸录入</string>
+    <string name="receipt_staff_search">搜索人员姓名</string>
+    <string name="receipt_staff_empty">暂无人员，点击新增人员建档</string>
+    <string name="receipt_staff_no_match">没有符合条件的人员</string>
+    <string name="receipt_staff_name_hint">请输入人员姓名</string>
+    <string name="receipt_staff_name_required">请填写人员姓名</string>
+    <string name="receipt_staff_save">保存</string>
+</resources>

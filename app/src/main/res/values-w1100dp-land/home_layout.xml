@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 可用宽度达到 1100dp 时恢复宽横屏样式。 -->
+    <style name="HomeFeatureCard" parent="HomeFeatureCardWide" />
+
+    <style name="HomeFeatureText" parent="HomeFeatureTextWide" />
+
+    <integer name="home_feature_text_gravity">16</integer>
+</resources>

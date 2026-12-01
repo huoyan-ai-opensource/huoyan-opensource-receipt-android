@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_line_saving">保存收菜明细</string>
+    <string name="receipt_correction_learning_work">保存并学习纠正小图</string>
+    <string name="receipt_correction_learning_hint">确认后将此小图学习到“%1$s”。</string>
+    <string name="receipt_correction_learning_success">已保存，小图已学习到“%1$s”</string>
+    <string name="receipt_correction_learning_failed">明细已保存，学习失败：%1$s</string>
+    <string name="receipt_correction_learning_failed_hint">小图未学习成功，请到学习管理补充。</string>
+    <string name="receipt_correction_learning_unknown">明细已保存，学习结果待核对，请查看学习管理。</string>
+    <string name="receipt_correction_learning_material_changed">物料已变化或停用，未学习</string>
+    <string name="receipt_correction_learning_missing_bounds">缺少本次检测框，无法学习小图</string>
+    <string name="receipt_correction_learning_state_failed">学习状态保存失败，请核对学习管理</string>
+</resources>

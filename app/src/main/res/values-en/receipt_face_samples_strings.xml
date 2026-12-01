@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_face_learning">Face enrollment</string>
+    <string name="receipt_face_learning_for">Face enrollment · %1$s</string>
+    <string name="receipt_face_learn_photo">Capture and enroll</string>
+    <string name="receipt_face_learned">Face sample saved</string>
+    <string name="receipt_face_learning_expired">The camera frame changed. Take another photo.</string>
+    <string name="receipt_face_samples_loading">Loading face samples</string>
+    <string name="receipt_face_samples_empty">No face samples</string>
+    <string name="receipt_face_samples_title">Enrolled samples</string>
+    <string name="receipt_face_samples_empty_hint">Face the camera and tap “Capture and enroll” to add a sample.</string>
+    <string name="receipt_face_samples_unavailable">Samples unavailable</string>
+    <string name="receipt_face_samples_retry_hint">Retrying automatically. Please wait.</string>
+    <string name="receipt_face_switch_camera">Switch camera</string>
+    <string name="receipt_face_close">Close</string>
+    <string name="receipt_face_camera_disconnected">Current camera: disconnected</string>
+    <string name="receipt_face_waiting">Waiting for one clear face</string>
+    <string name="receipt_face_samples_check">Verifying face samples</string>
+    <string name="receipt_face_sample_delete">Delete sample</string>
+    <string name="receipt_face_sample_delete_confirm">Delete this face sample?</string>
+    <plurals name="receipt_face_sample_count">
+        <item quantity="one">%d sample</item>
+        <item quantity="other">%d samples</item>
+    </plurals>
+</resources>

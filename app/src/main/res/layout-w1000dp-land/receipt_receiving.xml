@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F2F4F8"
+    android:orientation="vertical">
+
+    <include layout="@layout/land_page_navigation" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/dp_16"
+        android:paddingVertical="@dimen/dp_8">
+
+        <include
+            layout="@layout/receipt_receiving_live"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="match_parent"
+            android:layout_weight="5" />
+
+        <include
+            layout="@layout/receipt_receiving_lines"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/dp_8"
+            android:layout_weight="6" />
+
+        <include
+            layout="@layout/receipt_receiving_details"
+            android:layout_width="@dimen/dp_168"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/dp_8" />
+    </LinearLayout>
+
+    <include layout="@layout/receipt_receiving_footer" />
+</LinearLayout>

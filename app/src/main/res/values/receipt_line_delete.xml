@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receiving_line_delete_title">删除收菜明细</string>
+    <string name="receiving_line_delete_message">确认删除“%1$s”这一笔收菜明细？</string>
+    <string name="receiving_line_delete_description">删除%1$s这一笔明细</string>
+    <string name="receiving_line_delete_show">显示删除按钮</string>
+    <string name="receiving_line_delete_hide">收起删除按钮</string>
+</resources>

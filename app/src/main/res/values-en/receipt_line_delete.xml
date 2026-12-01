@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receiving_line_delete_title">Delete Receipt Line</string>
+    <string name="receiving_line_delete_message">Delete this receipt line for “%1$s”?</string>
+    <string name="receiving_line_delete_description">Delete this receipt line for %1$s</string>
+    <string name="receiving_line_delete_show">Show delete button</string>
+    <string name="receiving_line_delete_hide">Hide delete button</string>
+</resources>

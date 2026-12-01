@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_face_learning">人脸学习</string>
+    <string name="receipt_face_learning_for">人脸学习 · %1$s</string>
+    <string name="receipt_face_learn_photo">拍照学习</string>
+    <string name="receipt_face_learned">人脸样本已保存</string>
+    <string name="receipt_face_learning_expired">画面已变化，请重新拍摄</string>
+    <string name="receipt_face_samples_loading">正在读取人脸样本</string>
+    <string name="receipt_face_samples_empty">暂无人脸样本</string>
+    <string name="receipt_face_samples_title">已学习样本</string>
+    <string name="receipt_face_samples_empty_hint">请正对镜头，点击“拍照学习”录入人脸</string>
+    <string name="receipt_face_samples_unavailable">暂时无法读取样本</string>
+    <string name="receipt_face_samples_retry_hint">正在自动重试，请稍候</string>
+    <string name="receipt_face_switch_camera">切换相机</string>
+    <string name="receipt_face_close">关闭</string>
+    <string name="receipt_face_camera_disconnected">当前相机：未连接</string>
+    <string name="receipt_face_waiting">等待检测到一张清晰人脸</string>
+    <string name="receipt_face_samples_check">正在自动核对人脸样本</string>
+    <string name="receipt_face_sample_delete">删除样本</string>
+    <string name="receipt_face_sample_delete_confirm">删除这张人脸样本？</string>
+    <plurals name="receipt_face_sample_count">
+        <item quantity="other">已学习 %d 张</item>
+    </plurals>
+</resources>

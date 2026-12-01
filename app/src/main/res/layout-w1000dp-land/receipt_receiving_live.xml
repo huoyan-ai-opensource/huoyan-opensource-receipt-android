@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/receiptLive"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/land_card"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_8">
+
+    <TextView
+        style="@style/ReceiptText"
+        android:layout_marginBottom="@dimen/dp_6"
+        android:text="@string/receiving_camera_title"
+        android:textSize="@dimen/sp_9"
+        android:textStyle="bold" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0"
+        android:layout_weight="1"
+        android:background="@drawable/land_preview"
+        android:clipToOutline="true">
+
+        <cc.huoyan.receipt.device.camera.AutoFitTextureView
+            android:id="@+id/receiptPreview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center" />
+
+        <ImageView
+            android:id="@+id/receiptPreviewSnapshot"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/land_preview"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <cc.huoyan.receipt.ui.MaterialBoundsView
+            android:id="@+id/receiptMaterialBounds"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no" />
+
+    </FrameLayout>
+
+    <include layout="@layout/receipt_receiving_weight" />
+</LinearLayout>

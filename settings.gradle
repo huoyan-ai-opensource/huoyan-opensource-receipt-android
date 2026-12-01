@@ -1,0 +1,4 @@
+rootProject.name = 'HuoyanReceipt'
+include ':app'
+// 源码用于独立测试和打包；App 仅依赖发布 JAR。
+include ':huoyanReceiptClient'

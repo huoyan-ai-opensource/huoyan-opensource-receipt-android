@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingVertical="@dimen/dp_6"
+    android:background="#F2F4F8">
+
+    <TextView
+        android:id="@+id/columnMaterial"
+        style="@style/ReceiptText"
+        android:text="物料 / 数量 / 单价"
+        android:layout_width="@dimen/dp_0"
+        android:layout_weight="1"
+        android:paddingStart="@dimen/dp_6"
+        android:textSize="@dimen/sp_7"
+        android:textColor="#637187" />
+
+    <TextView
+        android:id="@+id/columnAmount"
+        style="@style/ReceiptText"
+        android:text="金额"
+        android:layout_width="@dimen/dp_72"
+        android:gravity="end"
+        android:paddingEnd="@dimen/dp_6"
+        android:textSize="@dimen/sp_7"
+        android:textColor="#637187" />
+</LinearLayout>

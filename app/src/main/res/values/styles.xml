@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="PageNavigationTitle">
+        <item name="android:textSize">@dimen/sp_12</item>
+        <item name="android:textColor">#293A51</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/retail_sans</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+
+    <style name="AppTheme.Fullscreen" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:windowAnimationStyle">@style/NoPageAnimation</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+
+    <declare-styleable name="RoundMaskFrameLayout">
+        <!-- 定义一个名为 customSize 的属性，类型为 dimension -->
+        <attr name="radiusSize" format="dimension" />
+    </declare-styleable>
+
+
+    <style name="NoPageAnimation" parent="android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@null</item>
+        <item name="android:activityOpenExitAnimation">@null</item>
+        <item name="android:activityCloseEnterAnimation">@null</item>
+        <item name="android:activityCloseExitAnimation">@null</item>
+    </style>
+</resources>

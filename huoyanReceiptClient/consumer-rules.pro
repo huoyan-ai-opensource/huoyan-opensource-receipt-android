@@ -1,0 +1,1 @@
+-keep class cc.huoyan.receipt.sdk.client.** { *; }

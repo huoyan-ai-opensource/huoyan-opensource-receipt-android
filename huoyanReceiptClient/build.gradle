@@ -1,0 +1,88 @@
+plugins { id 'com.android.library' }
+
+def clientVersion = '2.1.0'
+android {
+    namespace 'cc.huoyan.receipt.sdk.client'
+    compileSdk 33
+    // AIDL 使用 @Descriptor 保持既有 SDK 描述符，客户端类型保留独立包名。
+    buildToolsVersion '34.0.0'
+    defaultConfig { minSdk 24 }
+    buildFeatures {
+        aidl true
+        buildConfig false
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+dependencies {
+    implementation libs.gson
+    implementation libs.java.websocket
+    testImplementation libs.junit
+}
+
+// 客户端只封装外部 SDK 契约，不携带页面、相机、业务数据库或 SDK 引擎。
+def verifySdkBoundary = tasks.register('verifySdkBoundary') {
+    def sources = fileTree('src/main/java') { include '**/*.java' }
+    inputs.files(sources)
+    doLast {
+        sources.each { source ->
+            def text = source.getText('UTF-8')
+            if (text =~ /import\s+(android\.app\.Activity|android\.widget\.|androidx\.fragment\.)/ ||
+                    text =~ /import\s+[^;]*\.R;/ || text.contains('cc.huoyan.receipt.ReceiptApplication')) {
+                throw new GradleException("客户端不得依赖宿主业务或 UI：${source}")
+            }
+        }
+    }
+}
+def clientJar = tasks.register('clientJar', Jar) {
+    dependsOn 'compileReleaseJavaWithJavac', verifySdkBoundary
+    archiveFileName = "huoyan-receipt-client-${clientVersion}.jar"
+    destinationDirectory = layout.buildDirectory.dir('outputs/jar')
+    from layout.buildDirectory.dir('intermediates/javac/release/classes')
+    from('consumer-rules.pro') { into 'META-INF/proguard' }
+    manifest { attributes 'Implementation-Version': clientVersion }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.register('packageReleaseJar') { dependsOn clientJar }
+tasks.register('updateAppSdkJar', Copy) {
+    group = 'distribution'
+    description = '打包收菜客户端并更新 App 使用的本地 JAR。'
+    from clientJar
+    into rootProject.file('app/src/main/libs')
+}
+tasks.register('verifyAppSdkJar') {
+    dependsOn clientJar
+    inputs.file(clientJar.flatMap { it.archiveFile })
+    inputs.file(rootProject.file("app/src/main/libs/huoyan-receipt-client-${clientVersion}.jar"))
+    doLast {
+        def built = clientJar.get().archiveFile.get().asFile
+        def used = rootProject.file("app/src/main/libs/huoyan-receipt-client-${clientVersion}.jar")
+        if (!used.isFile() || !Arrays.equals(built.bytes, used.bytes))
+            throw new GradleException('App 的客户端 JAR 与源码不一致，请执行 :huoyanReceiptClient:updateAppSdkJar。')
+    }
+}
+def compileExample = tasks.register('compileExample', JavaCompile) {
+    dependsOn clientJar
+    source fileTree('samples') { include '**/*.java' }
+    classpath = files(clientJar.flatMap { it.archiveFile }) + files(android.bootClasspath)
+    destinationDirectory = layout.buildDirectory.dir('example-classes')
+    sourceCompatibility = '11'
+    targetCompatibility = '11'
+    options.encoding = 'UTF-8'
+}
+tasks.register('clientDistribution', Zip) {
+    dependsOn compileExample
+    archiveFileName = "huoyan-receipt-client-${clientVersion}.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(clientJar) { into 'libs' }
+    from(configurations.releaseRuntimeClasspath) { into 'libs'; include '*.jar' }
+    from 'README.md', 'consumer-rules.pro'
+    from(rootProject.file('LICENSE'), rootProject.file('THIRD_PARTY_NOTICES.md'))
+    from(rootProject.file('docs/licenses')) { into 'docs/licenses' }
+    from('samples') { into 'samples' }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

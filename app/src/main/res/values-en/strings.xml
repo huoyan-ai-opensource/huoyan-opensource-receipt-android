@@ -1,0 +1,1649 @@
+<resources>
+    <string-array name="goods_management_pricing_options">
+        <item>All</item>
+        <item>Weight</item>
+        <item>Count</item>
+    </string-array>
+
+    <string-array name="goods_management_sort_options">
+        <item>Newest</item>
+        <item>Name A–Z</item>
+        <item>PLU A–Z</item>
+        <item>Price: low to high</item>
+        <item>Price: high to low</item>
+        <item>Images: low to high</item>
+        <item>Images: high to low</item>
+    </string-array>
+
+    <string-array name="recognition_sensitivity_names">
+        <item>Very low</item>
+        <item>Low</item>
+        <item>Standard</item>
+        <item>High</item>
+        <item>Very high</item>
+    </string-array>
+
+    <plurals name="activation_expiry_days">
+        <item quantity="one">Your activation expires in %1$d day.</item>
+        <item quantity="other">Your activation expires in %1$d days.</item>
+    </plurals>
+
+    <string name="activate_code_desc">The activation code is a 16-character alphanumeric serial</string>
+
+    <string name="activate_code_hint">Enter your activation code</string>
+
+    <string name="activate_scan_code">Scan to Activate</string>
+
+    <string name="activation_backspace">Delete; hold to repeat</string>
+
+    <string name="activation_clear">Clear</string>
+
+    <string name="activation_expiry_advice">Please contact your service provider to renew before expiry.</string>
+
+    <string name="activation_expiry_later">Remind me later</string>
+
+    <string name="activation_expiry_less_than_day">Your activation expires in less than 1 day.</string>
+
+    <string name="activation_expiry_message">%1$s\nExpires at: %2$s\n\n%3$s</string>
+
+    <string name="activation_expiry_renew">Renew</string>
+
+    <string name="activation_expiry_title">Activation expires soon</string>
+
+    <string name="activation_expiry_urgent">Please contact your service provider as soon as possible to renew.</string>
+
+    <string name="activation_input_description">Enter 16 characters, grouped in fours</string>
+
+    <string name="activation_input_title">Activation code</string>
+
+    <string name="activation_keyboard_hint">Uppercase and digits; no 0, I or O</string>
+
+    <string name="adapter_goods_sample_name">Croissant Croissant Croissant Croissant Croissant Croissant</string>
+
+    <string name="amount_currency_format">$ %1$s</string>
+
+    <string name="amount_currency_initial">$ 0.00</string>
+
+    <string name="apk_install_confirm">Download and install %1$s?</string>
+
+    <string name="apk_install_download_failed">Could not download %1$s. Check your connection and available storage, then try again.</string>
+
+    <string name="apk_install_downloading">Downloading %1$s…</string>
+
+    <string name="apk_install_pending">The %1$s download is ready to install.</string>
+
+    <string name="apk_install_permission_required">Installation permission was not granted. Allow this app to install unknown apps, then try again.</string>
+
+    <string name="apk_install_title">Install %1$s</string>
+
+    <string name="apk_name_client">fieryeyes client</string>
+
+    <string name="apk_name_sdk">fieryeyes SDK</string>
+
+    <string name="bind_failed">Binding failed: %1$s</string>
+
+    <string name="bind_id_required">Enter a shop or account identifier</string>
+
+    <string name="bind_in_progress">Binding is in progress. Please wait.</string>
+
+    <string name="bind_incomplete">Incomplete binding response. Check the SDK binding status.</string>
+
+    <string name="bind_no_result">No binding result received from the SDK</string>
+
+    <string name="bind_success">Shop bound</string>
+
+    <string name="button_back">Exit</string>
+
+    <string name="button_cancel">Cancel</string>
+
+    <string name="button_clear">Clear</string>
+
+    <string name="button_close">Close</string>
+
+    <string name="button_close_test">Stop test</string>
+
+    <string name="button_confirm">Confirm</string>
+
+    <string name="button_confirm_results">Confirm Results</string>
+
+    <string name="button_delete">Delete</string>
+
+    <string name="button_dot">.</string>
+
+    <string name="button_forget">Forget</string>
+
+    <string name="button_modify_goods">Modify Items (%1$s)</string>
+
+    <string name="button_modify_goods_initial">Modify Items (0)</string>
+
+    <string name="button_ok">OK</string>
+
+    <string name="button_price_conflict">Price Mismatch</string>
+
+    <string name="button_print_ticket">Print Receipt</string>
+
+    <string name="button_retry_recognition">Re-recognize</string>
+
+    <string name="button_save_config">Save Settings</string>
+
+    <string name="button_save_learning">Save</string>
+
+    <string name="camera_type_native">Native camera</string>
+
+    <string name="camera_type_uvc">USB camera</string>
+
+    <string name="checkout_backspace">Backspace</string>
+
+    <string name="checkout_clear">Clear</string>
+
+    <string name="checkout_close">Close</string>
+
+    <string name="checkout_confirm_password">Confirm password</string>
+
+    <string name="checkout_confirm_tare">Set tare</string>
+
+    <string name="checkout_confirming_results">Confirming recognition results…</string>
+
+    <string name="checkout_connected">Connected</string>
+
+    <string name="checkout_count">Quantity</string>
+
+    <string name="checkout_count_value">%1$d items</string>
+
+    <string name="checkout_dialog_gross">Gross %1$s kg</string>
+
+    <string name="checkout_dialog_tare">Tare %1$s kg</string>
+
+    <string name="checkout_disconnected">Disconnected</string>
+
+    <string name="checkout_exit_guard">Require password to exit checkout</string>
+
+    <string name="checkout_exit_guard_hint">When disabled, tap the version three times to return home. When enabled, the local password is required.</string>
+
+    <string name="checkout_exit_guard_title">Recognition exit protection</string>
+
+    <string name="checkout_gross">Gross weight</string>
+
+    <string name="checkout_kind_value">%1$d types</string>
+
+    <string name="checkout_kinds">Types</string>
+
+    <string name="checkout_loading">Checking…</string>
+
+    <string name="checkout_local_password">Local password</string>
+
+    <string name="checkout_net">Net weight</string>
+
+    <string name="checkout_new_password">New password</string>
+
+    <string name="checkout_no">No</string>
+
+    <string name="checkout_no_match">No products recognized</string>
+
+    <string name="checkout_no_match_hint">Reposition the products and tap Recognize again</string>
+
+    <string name="checkout_password">Enter password</string>
+
+    <string name="checkout_password_mismatch">Enter matching, nonempty passwords</string>
+
+    <string name="checkout_password_purpose">Verify returning home from recognition</string>
+
+    <string name="checkout_password_repeat">Repeat password</string>
+
+    <string name="checkout_password_save_failed">Could not save password. Try again.</string>
+
+    <string name="checkout_password_saved">Local password saved</string>
+
+    <string name="checkout_password_setting">Set / change local password</string>
+
+    <string name="checkout_password_setup_title">Set local exit password</string>
+
+    <string name="checkout_password_verify_hint">Enter the numeric password set on this device</string>
+
+    <string name="checkout_password_verify_title">Return home</string>
+
+    <string name="checkout_password_wrong">Incorrect password</string>
+
+    <string name="checkout_place_tray">Place the tray in the recognition area</string>
+
+    <string name="checkout_price_required">Product price is required</string>
+
+    <string name="checkout_readings">Net %1$s kg    Tare %2$s kg    Gross %3$s kg</string>
+
+    <string name="checkout_save_password">Save password</string>
+
+    <string name="checkout_scale_busy">The scale is processing another command</string>
+
+    <string name="checkout_scale_disconnected">Scale disconnected</string>
+
+    <string name="checkout_scale_not_ready">Scale disconnected or unstable. Try again when stable.</string>
+
+    <string name="checkout_scale_timeout">The scale did not confirm. Check device support and try again.</string>
+
+    <string name="checkout_scale_title">Scale controls</string>
+
+    <string name="checkout_scale_working">Waiting for the scale to confirm…</string>
+
+    <string name="checkout_sdk_abnormal">SDK error · Check details</string>
+
+    <string name="checkout_sdk_active">Activated</string>
+
+    <string name="checkout_sdk_authorization">Authorization</string>
+
+    <string name="checkout_sdk_checked_at">Last checked</string>
+
+    <string name="checkout_sdk_connection">Connection</string>
+
+    <string name="checkout_sdk_errors">Error details</string>
+
+    <string name="checkout_sdk_healthy">SDK ready · Recognition available</string>
+
+    <string name="checkout_sdk_inactive">Not activated</string>
+
+    <string name="checkout_sdk_initialization">Initialization / model</string>
+
+    <string name="checkout_sdk_local_connection">Local · %1$s</string>
+
+    <string name="checkout_sdk_no_error">No SDK errors reported</string>
+
+    <string name="checkout_sdk_not_ready">SDK not ready</string>
+
+    <string name="checkout_sdk_raw_error">Raw error code: %1$s\nReason: %2$s\nRecent error: %3$s</string>
+
+    <string name="checkout_sdk_ready">Ready</string>
+
+    <string name="checkout_sdk_refresh">Check again</string>
+
+    <string name="checkout_sdk_title">SDK self-check</string>
+
+    <string name="checkout_sdk_unavailable">SDK status unavailable</string>
+
+    <string name="checkout_sdk_waiting">Not ready</string>
+
+    <string name="checkout_tare">Tare</string>
+
+    <string name="checkout_tare_done">Tare set</string>
+
+    <string name="checkout_tare_grams">Preset tare (g)</string>
+
+    <string name="checkout_tare_hint">Enter the container weight, then confirm tare</string>
+
+    <string name="checkout_tare_invalid">Enter a non-negative whole number of grams</string>
+
+    <string name="checkout_total">Total</string>
+
+    <string name="checkout_verify_exit">Verify and return</string>
+
+    <string name="checkout_wait_hint">Release the tray and wait for recognition</string>
+
+    <string name="checkout_yes">Yes</string>
+
+    <string name="checkout_zero">Zero</string>
+
+    <string name="checkout_zero_done">Scale zeroed</string>
+
+    <string name="checkout_zero_hint">Clear the recognition area before zeroing. Wait for a stable reading.</string>
+
+    <string name="cloud_benefit_body_1">Bring store information together to explore sales opportunities.</string>
+
+    <string name="cloud_benefit_body_2">Manage product details centrally for smoother collaboration.</string>
+
+    <string name="cloud_benefit_body_3">Discover cloud tools and new ways to reach customers.</string>
+
+    <string name="cloud_benefit_title_1">Keep track of business</string>
+
+    <string name="cloud_benefit_title_2">Coordinate your stores</string>
+
+    <string name="cloud_benefit_title_3">Explore marketing tools</string>
+
+    <string name="cloud_benefits">Keep track of your business\nBring store information together to explore sales opportunities.\n\nCoordinate your stores\nManage product details centrally for smoother collaboration.\n\nExplore marketing tools\nDiscover cloud tools and new ways to reach customers.</string>
+
+    <string name="cloud_bind_shop_first">Open Shop information on the home screen and scan the shop code before enabling cloud services.</string>
+
+    <string name="cloud_disabled">Cloud disabled</string>
+
+    <string name="cloud_enable">Enable cloud service</string>
+
+    <string name="cloud_enable_hint">Enable the service to sync cloud products and recognition data.</string>
+
+    <string name="cloud_enabled">Cloud enabled</string>
+
+    <string name="cloud_error">Cloud unavailable</string>
+
+    <string name="cloud_loading">Checking cloud status</string>
+
+    <string name="cloud_not_filled">Not provided</string>
+
+    <string name="cloud_qr_caption">Scan to learn more\nService details · Activation</string>
+
+    <string name="cloud_qr_placeholder">QR placeholder</string>
+
+    <string name="cloud_retry">Retry</string>
+
+    <string name="cloud_scope_changed">Connection or shop changed. Please sync again.</string>
+
+    <string name="cloud_shop_address">Address: %1$s</string>
+
+    <string name="cloud_shop_phone">Phone: %1$s</string>
+
+    <string name="cloud_state_retry">Cloud status unavailable. Please retry.</string>
+
+    <string name="cloud_sync_bind_shop_first">This device is not bound to a shop. Open Shop information on the home screen and scan the shop code before syncing products or the recognition library.</string>
+
+    <string name="cloud_sync_complete">Sync complete</string>
+
+    <string name="cloud_sync_goods">Sync products</string>
+
+    <string name="cloud_sync_hint">Download cloud products and learning images to this device.</string>
+
+    <string name="cloud_sync_images">Sync recognition library</string>
+
+    <string name="cloud_sync_images_confirm">Download cloud learning images and update the recognition library on this device?</string>
+
+    <string name="cloud_sync_incomplete">Incomplete product pages. Local products were not updated.</string>
+
+    <string name="cloud_sync_partial">Synced %1$d items; %2$d failed or skipped. Check and retry.</string>
+
+    <string name="cloud_title">Cloud services</string>
+
+    <string name="cloud_working">Working. The operation continues if you close this dialog.</string>
+
+    <string name="count_keyboard_title">Modify Quantity</string>
+
+    <string name="current_model_label">Current model</string>
+
+    <string name="default_shop_address_value">Shop address</string>
+
+    <string name="default_shop_name">Demo Store</string>
+
+    <string name="delete_recognition_result_description">Delete recognition result for %1$s</string>
+
+    <string name="delete_recognition_result_hint">Allow deleting individual recognition results</string>
+
+    <string name="dialog_binding_shop">Binding shop…</string>
+
+    <string name="dialog_forgetting">Forgetting…</string>
+
+    <string name="dialog_saving_study">Saving study…</string>
+
+    <string name="dialog_taking_photo">Taking photo…</string>
+
+    <string name="dialog_tare_title">Set tare value (grams)</string>
+
+    <string name="dialog_testing_print">Printing test page…</string>
+
+    <string name="dialog_title_hint">Notice</string>
+
+    <string name="dialog_title_modify_count">Modify Quantity</string>
+
+    <string name="dialog_title_modify_weight">Modify Weight</string>
+
+    <string name="display_unit_count">pcs</string>
+
+    <string name="display_unit_weight">kg</string>
+
+    <string name="empty_no_data">No Data</string>
+
+    <string name="goods_add_title">Add Product</string>
+
+    <string name="goods_choice_price">$%1$s/%2$s</string>
+
+    <string name="goods_clear">Clear</string>
+
+    <string name="goods_columns_actions">Actions</string>
+
+    <string name="goods_columns_learned">Learned images</string>
+
+    <string name="goods_columns_name">Product name</string>
+
+    <string name="goods_columns_price">Price / Unit</string>
+
+    <string name="goods_count_hint">Number of products synced to this device</string>
+
+    <string name="goods_count_label">Product count</string>
+
+    <string name="goods_current">Current</string>
+
+    <string name="goods_delete_named">Delete “%1$s”?\nPLU %2$s\n\nProduct details and learned samples will be deleted. This cannot be undone.</string>
+
+    <string name="goods_done">Done</string>
+
+    <string name="goods_enter_learning">Learning</string>
+
+    <string name="goods_input_chinese">System keyboard</string>
+
+    <string name="goods_input_letters">Letters / digits</string>
+
+    <string name="goods_input_too_long">Name: up to 64 characters. Price: up to 11 characters.</string>
+
+    <string name="goods_learn_short">Learning</string>
+
+    <string name="goods_learned_hint">Number of products learned in the local recognition library</string>
+
+    <string name="goods_learned_label">Learned products</string>
+
+    <string name="goods_loading">Loading products…</string>
+
+    <string name="goods_management_filter">Filter</string>
+
+    <string name="goods_management_hint">Manage product details and select a product to learn.</string>
+
+    <string name="goods_management_open">Manage products</string>
+
+    <string name="goods_management_pricing">Pricing</string>
+
+    <string name="goods_management_pricing_value">Pricing · %1$s</string>
+
+    <string name="goods_management_search_hint">Name / Initials / PLU</string>
+
+    <string name="goods_management_sort">Sort</string>
+
+    <string name="goods_management_sort_value">Sort · %1$s</string>
+
+    <string name="goods_management_subtitle">Details and learning</string>
+
+    <string name="goods_management_title">Products</string>
+
+    <string name="goods_name_hint">Enter product name</string>
+
+    <string name="goods_no_items">No products yet. Add a product to get started.</string>
+
+    <string name="goods_operation_failed">Operation failed: %1$s</string>
+
+    <string name="goods_operation_running">Updating products…</string>
+
+    <string name="goods_plu_hint">Enter PLU</string>
+
+    <string name="goods_plu_prefix">PLU: </string>
+
+    <string name="goods_price_count">Unit price ($/item)</string>
+
+    <string name="goods_price_hint">Enter unit price</string>
+
+    <string name="goods_price_weight">Unit price ($/kg)</string>
+
+    <string name="goods_pricing_type_count">Count</string>
+
+    <string name="goods_pricing_type_weight">Weight</string>
+
+    <string name="goods_search_empty">No products found. Try other initials or a product code.</string>
+
+    <string name="goods_search_hint">Enter product name or PLU code to search</string>
+
+    <string name="goods_search_instruction">Search by initials or digits · Tap a product to switch</string>
+
+    <string name="goods_search_title">Switch learning product</string>
+
+    <string name="goods_similar_badge">Similar</string>
+
+    <string name="goods_similar_description">Similar product</string>
+
+    <string name="goods_space">Space</string>
+
+    <string name="goods_tab_library">Recognition library</string>
+
+    <string name="goods_tab_record">Product catalog</string>
+
+    <string name="goods_tare_invalid">Enter a non-negative whole number of grams</string>
+
+    <string name="goods_tare_label">Tare (g)</string>
+
+    <string name="goods_unnamed">Unnamed product</string>
+
+    <string name="home_about_device">About device</string>
+
+    <string name="home_activate_now">Activate now</string>
+
+    <string name="home_activation_required">Activate this device before use</string>
+
+    <string name="home_back">Home</string>
+
+    <string name="home_camera_subtitle">Image and resolution</string>
+
+    <string name="home_camera_title">Camera</string>
+
+    <string name="home_checkout">Checkout</string>
+
+    <string name="home_checkout_starting">Starting SDK…</string>
+
+    <string name="home_checkout_starting_hint">Connecting to recognition service, please wait</string>
+
+    <string name="home_checkout_subtitle">Recognize, weigh, count and print</string>
+
+    <string name="home_checkout_unavailable">Unavailable</string>
+
+    <string name="home_client_version">Client: v%1$s</string>
+
+    <string name="home_connection">SDK connection: %1$s</string>
+
+    <string name="home_copyright">广州芯海智控科技有限公司</string>
+
+    <string name="home_enter_checkout">Open checkout</string>
+
+    <string name="home_install_now">Install now</string>
+
+    <string name="home_maintenance_subtitle">License, updates and logs</string>
+
+    <string name="home_maintenance_title">Maintenance</string>
+
+    <string name="home_more_features">↑  Swipe up for more features</string>
+
+    <string name="home_print_subtitle">Connect and test</string>
+
+    <string name="home_print_title">Printer</string>
+
+    <string name="home_recognition_subtitle">Scene and parameters</string>
+
+    <string name="home_recognition_title">Recognition</string>
+
+    <string name="home_restoring_service">Restoring service</string>
+
+    <string name="home_rotation_pending">Waiting for key rotation approval</string>
+
+    <string name="home_scale_subtitle">Port and weight test</string>
+
+    <string name="home_scale_title">Scale</string>
+
+    <string name="home_sdk_missing">SDK not installed. Install it to activate this device.</string>
+
+    <string name="home_sdk_starting">Starting SDK, please wait…</string>
+
+    <string name="home_sdk_subtitle">Local and LAN</string>
+
+    <string name="home_sdk_title">SDK connection</string>
+
+    <string name="home_sdk_version">SDK: %1$s</string>
+
+    <string name="home_serial">SN: %1$s</string>
+
+    <string name="home_service_unavailable">Recognition service is unavailable</string>
+
+    <string name="home_title">fieryeyes Recognition</string>
+
+    <string name="home_waiting_review">Awaiting approval</string>
+
+    <string name="label_delete_recognition">Delete</string>
+
+    <string name="label_modify">Modify</string>
+
+    <string name="label_similar">Similar</string>
+
+    <string name="land_activate_device">Activate device</string>
+
+    <string name="land_camera_connected">● Connected</string>
+
+    <string name="land_camera_coordinates_hint">The preview and detection area stay aligned when scaled.</string>
+
+    <string name="land_camera_display_settings">Camera image</string>
+
+    <string name="land_camera_setup_hint">Preview the camera image to check direction and framing.</string>
+
+    <string name="land_chevron">›</string>
+
+    <string name="land_confidence_hint">Higher values may return fewer results</string>
+
+    <string name="land_connection_type">Connection</string>
+
+    <string name="land_connection_untested">Connection not tested</string>
+
+    <string name="land_device_information">Device information</string>
+
+    <string name="land_device_preview">Camera preview</string>
+
+    <string name="land_disconnected">Disconnected</string>
+
+    <string name="land_discovered_devices">Discovered devices</string>
+
+    <string name="land_discovery_select_hint">Tap an IP to select. Scroll for more.</string>
+
+    <string name="land_download_client">Download latest version</string>
+
+    <string name="land_download_sdk">Download and install</string>
+
+    <string name="land_file_content">File content</string>
+
+    <string name="land_goods_name">Product name</string>
+
+    <string name="land_goods_plu">Product PLU</string>
+
+    <string name="land_goods_pricing">Pricing mode</string>
+
+    <string name="land_guide_step_1">1. Switch product: search by name, initials or PLU.</string>
+
+    <string name="land_guide_step_2">2. Capture: learn immediately; new images appear first.</string>
+
+    <string name="land_guide_step_3">3. Manage images: × removes one; Forget clears this product’s images.</string>
+
+    <string name="land_guide_step_4">4. Save: submit feedback and refresh images.</string>
+
+    <string name="land_install_client">Get client</string>
+
+    <string name="land_install_sdk">Get SDK</string>
+
+    <string name="land_iou_hint">Control which overlapping boxes are retained</string>
+
+    <string name="land_latest_backup">Latest backup</string>
+
+    <string name="land_license_status">License status</string>
+
+    <string name="land_local_goods">Local products</string>
+
+    <string name="land_log_content">Log content</string>
+
+    <string name="land_log_files">Log files</string>
+
+    <string name="land_log_select_hint">Choose a file on the left to view its contents</string>
+
+    <string name="land_log_truncated">\nShowing the first 256 KB. Open device storage for the full file.</string>
+
+    <string name="land_mirror_hint">Change the image direction</string>
+
+    <string name="land_net_weight">Live net weight</string>
+
+    <string name="land_placeholder">—</string>
+
+    <string name="land_plu_read_only">Product PLU (read only)</string>
+
+    <string name="land_printing_hint">Enable receipt printing; select a printer and test its connection first</string>
+
+    <string name="land_recognition_parameters">Recognition parameters</string>
+
+    <string name="land_refresh_ports">Refresh ports</string>
+
+    <string name="land_restore_warning">Confirm before replacing the current recognition library</string>
+
+    <string name="land_runtime_logs">Runtime logs</string>
+
+    <string name="land_save_connection">Save connection</string>
+
+    <string name="land_save_shop">Save shop details</string>
+
+    <string name="land_scale_aclas">Aclas</string>
+
+    <string name="land_scale_connected">Scale connected · Reading weight</string>
+
+    <string name="land_scale_not_started">Scale test has not started</string>
+
+    <string name="land_scale_stable">● Stable reading</string>
+
+    <string name="land_scale_test_hint">Start the test to check weight, zero the scale or set tare.</string>
+
+    <string name="land_scale_unstable">● Waiting for a stable reading</string>
+
+    <string name="land_sdk_aidl">Local AIDL</string>
+
+    <string name="land_sdk_connected">SDK connected</string>
+
+    <string name="land_sdk_device_ip">SDK device IP</string>
+
+    <string name="land_sdk_ip_help">Enter an IP or choose a device from the list.</string>
+
+    <string name="land_sdk_ip_hint">192.168.1.100</string>
+
+    <string name="land_sdk_version">SDK version</string>
+
+    <string name="land_sdk_ws">LAN WS</string>
+
+    <string name="land_serial_copied">Serial number copied</string>
+
+    <string name="land_shop_phone_hint">Enter a phone number</string>
+
+    <string name="land_shop_receipt_details">Checkout and receipt details</string>
+
+    <string name="land_stable_recognition_hint">Available with weighing off; recognize when the image change exceeds the threshold</string>
+
+    <string name="land_start_learning">Start learning</string>
+
+    <string name="land_start_scale_test">Start scale test</string>
+
+    <string name="land_title_authorization">Device license</string>
+
+    <string name="land_title_camera">Camera settings</string>
+
+    <string name="land_title_goods">Learning and recognition library</string>
+
+    <string name="land_title_logs">Logs</string>
+
+    <string name="land_title_maintenance">System maintenance</string>
+
+    <string name="land_title_print">Printer settings</string>
+
+    <string name="land_title_recognition">Recognition settings</string>
+
+    <string name="land_title_scale">Scale settings</string>
+
+    <string name="land_title_sdk">SDK connection</string>
+
+    <string name="land_title_shop">Shop details</string>
+
+    <string name="land_usb">USB</string>
+
+    <string name="land_view_license">View device and license status</string>
+
+    <string name="land_view_logs">View log files</string>
+
+    <string name="land_waiting_weight">Waiting for scale readings</string>
+
+    <string name="land_weighing_hint">Enable pricing by weight</string>
+
+    <string name="language_english">English</string>
+
+    <string name="language_setting">Language</string>
+
+    <string name="language_simplified_chinese">Simplified Chinese</string>
+
+    <string name="language_system">Follow system</string>
+
+    <string name="learning_add_goods">Add product</string>
+
+    <string name="learning_bind_shop_first">This device is not bound to a shop. Open Shop information on the home screen and scan the shop code before learning the image package.</string>
+
+    <string name="learning_busy">Learning in progress. Please wait.</string>
+
+    <string name="learning_capture">Capture</string>
+
+    <string name="learning_current_goods">Current product</string>
+
+    <string name="learning_delete">Delete</string>
+
+    <string name="learning_edit">Edit</string>
+
+    <string name="learning_empty">No learned images. Tap Capture to add one.</string>
+
+    <string name="learning_guide_dont_show_again">Do not show automatically again</string>
+
+    <string name="learning_help">Help</string>
+
+    <string name="learning_images">Learned images</string>
+
+    <string name="learning_load_more">Swipe up for more images</string>
+
+    <string name="learning_loading">Loading learned images…</string>
+
+    <string name="learning_loading_more">Loading more images…</string>
+
+    <string name="learning_more_retry">Could not load images. Tap to retry.</string>
+
+    <string name="learning_new">New photo</string>
+
+    <string name="learning_remove_image">Delete this learned image</string>
+
+    <string name="learning_retry">Could not load images. Tap to retry.</string>
+
+    <string name="learning_select">Select a product first</string>
+
+    <string name="learning_switch_goods">Switch product</string>
+
+    <string name="learning_title">Learning management</string>
+
+    <string name="learning_understood">Got it</string>
+
+    <string name="library_backing_up">Backing up recognition library…</string>
+
+    <string name="library_backup">Back Up Library</string>
+
+    <string name="library_backup_failed">Recognition library backup failed: %1$s</string>
+
+    <string name="library_backup_success">Recognition library backed up</string>
+
+    <string name="library_backup_time_hint">Note: Time of the last successful recognition library backup</string>
+
+    <string name="library_backup_time_label">Backup Time</string>
+
+    <string name="library_image_downloading_stage">Downloading image: %1$d/%2$d</string>
+
+    <string name="library_image_learning">Learn Image Package</string>
+
+    <string name="library_image_learning_failed">Image package learning failed: %1$s</string>
+
+    <string name="library_image_learning_finished">Image package learning completed</string>
+
+    <string name="library_image_learning_partial">Learning completed with some failures</string>
+
+    <string name="library_image_learning_running">Learning image package</string>
+
+    <string name="library_image_learning_stage">Learning image: %1$d/%2$d</string>
+
+    <string name="library_image_result_unknown">Disconnected or timed out; result unknown</string>
+
+    <string name="library_never_backed_up">Not backed up</string>
+
+    <string name="library_restore">Restore Library</string>
+
+    <string name="library_restore_confirm">Restore will replace the current library with the local backup. Samples learned after the backup will be removed. Continue?</string>
+
+    <string name="library_restore_failed">Recognition library restore failed: %1$s</string>
+
+    <string name="library_restore_success">Recognition library restored</string>
+
+    <string name="library_restoring">Restoring recognition library…</string>
+
+    <string name="log_file_missing">File does not exist</string>
+
+    <string name="log_file_name">File Name</string>
+
+    <string name="model_version">Model version: %1$s</string>
+
+    <string name="model_version_unknown">Model version: —</string>
+
+    <string name="modify_goods_search_hint">Search supported; similar products always on top</string>
+
+    <string name="modify_goods_title">Modify Recognized Product</string>
+
+    <string name="panel_activation_button">Activate</string>
+
+    <string name="panel_activation_expire">Expiration time</string>
+
+    <string name="panel_activation_info">Activation Info</string>
+
+    <string name="panel_activation_serial_type">License type</string>
+
+    <string name="panel_activation_status">Activation status</string>
+
+    <string name="panel_activation_status_active">Activated</string>
+
+    <string name="panel_activation_status_inactive">Not activated</string>
+
+    <string name="panel_activation_time">Activation time</string>
+
+    <string name="panel_basic_info">Basic Information</string>
+
+    <string name="panel_client_version">Client version</string>
+
+    <string name="panel_cloud_enable_confirm">Cloud service will manage products and cannot be disabled once enabled. Enable it?</string>
+
+    <string name="panel_cloud_failed">Cloud service operation failed: %1$s</string>
+
+    <string name="panel_cloud_service">Cloud service</string>
+
+    <string name="panel_device_model">Device model</string>
+
+    <string name="panel_hardware_serial">Hardware serial</string>
+
+    <string name="panel_sdk_version">SDK version</string>
+
+    <string name="password_processing">Processing…</string>
+
+    <string name="price_conflict_message">Items with different unit prices cannot be sold together. Please re-recognize them.</string>
+
+    <string name="price_yuan_format">Price: $%1$s</string>
+
+    <string name="printer_connect_timeout">Connection timed out. Check the printer type and device, then retry.</string>
+
+    <string name="printer_connecting">Connecting to printer. Please wait.</string>
+
+    <string name="printer_error_barcode_failed">Failed to generate receipt barcode</string>
+
+    <string name="printer_error_no_sale_result">No sale result to print</string>
+
+    <string name="printer_error_not_connected">Printer not connected</string>
+
+    <string name="printer_error_print_failed">Receipt printing failed: %1$s</string>
+
+    <string name="printer_error_status_query_failed">Printer status query failed: %1$d</string>
+
+    <string name="printer_escpos">ESC/POS receipt (USB)</string>
+
+    <string name="printer_not_connected">Please connect a printer</string>
+
+    <string name="printer_paper_58">58mm</string>
+
+    <string name="printer_paper_80">80mm</string>
+
+    <string name="printer_paper_width">Paper width</string>
+
+    <string name="printer_select_device">Connect a USB printer and select it in printer settings.</string>
+
+    <string name="printer_selection_saved">Printer configuration changed. Test the connection.</string>
+
+    <string name="printer_send_uncertain">Print transfer interrupted; a partial receipt may have printed. Check the receipt. Before retrying, restart the printer to clear its buffer.</string>
+
+    <string name="printer_status_auto_feed_error">Automatic paper feed error</string>
+
+    <string name="printer_status_black_mark_missing">Black mark not found</string>
+
+    <string name="printer_status_buffer_full">Printer buffer full</string>
+
+    <string name="printer_status_carriage_error">Carriage error</string>
+
+    <string name="printer_status_cover_open">Printer cover open</string>
+
+    <string name="printer_status_cutter_error">Cutter error</string>
+
+    <string name="printer_status_drawer_open">Cash drawer open</string>
+
+    <string name="printer_status_error">Printer error</string>
+
+    <string name="printer_status_feed_key_pressed">Paper feed button pressed</string>
+
+    <string name="printer_status_feed_not_pressed">Paper feed button not pressed</string>
+
+    <string name="printer_status_feed_sensor_empty">No paper at feed sensor</string>
+
+    <string name="printer_status_head_overheated">Print head overheated</string>
+
+    <string name="printer_status_offline">Printer offline</string>
+
+    <string name="printer_status_paper_empty">Out of paper</string>
+
+    <string name="printer_status_paper_exhausted">Out of paper</string>
+
+    <string name="printer_status_paper_jam">Paper jam</string>
+
+    <string name="printer_status_paper_key_pressed">Paper feed button pressed</string>
+
+    <string name="printer_status_paper_pull_error">Paper feed error</string>
+
+    <string name="printer_status_presenter_has_paper">Paper in presenter</string>
+
+    <string name="printer_status_presenter_jam">Paper jam in presenter</string>
+
+    <string name="printer_status_print_jam">Paper jam at print outlet</string>
+
+    <string name="printer_status_printing">Printing</string>
+
+    <string name="printer_status_receipt_not_taken">Remove the printed receipt first</string>
+
+    <string name="printer_status_voltage_error">Unrecoverable printer error (voltage fault)</string>
+
+    <string name="printer_test_item">Test item</string>
+
+    <string name="printer_type_bk">BK-series unit printer</string>
+
+    <string name="printer_type_bt">BT-series unit printer</string>
+
+    <string name="printer_type_default">ESC/POS receipt (USB)</string>
+
+    <string name="printer_type_impact">Impact printer</string>
+
+    <string name="printer_type_receipt">Receipt printer</string>
+
+    <string name="printer_usb_claim_failed">Cannot open the printer interface. Check whether another app is using it.</string>
+
+    <string name="printer_usb_permission_denied">USB printer access was not granted. Retry and allow access.</string>
+
+    <string name="printer_usb_permission_timeout">USB permission timed out. Retry and allow printer access.</string>
+
+    <string name="printer_working">Connecting and processing the print request. Allow USB access if prompted.</string>
+
+    <string name="receipt_item_header">PLU / Product</string>
+
+    <string name="receipt_pieces">%1$d pcs</string>
+
+    <string name="receipt_price">Price: $%1$s/kg</string>
+
+    <string name="receipt_quantity">Qty</string>
+
+    <string name="receipt_sdk_available">connected</string>
+
+    <string name="receipt_sdk_local_partial">Object service %1$s, face service %2$s. Check that the SDK is running.</string>
+
+    <string name="receipt_sdk_partial">Incomplete connection (%1$s): object service %2$s, face service %3$s. Check that the SDK is running.</string>
+
+    <string name="receipt_sdk_unavailable">disconnected</string>
+
+    <string name="receipt_shared_weight">Shared weight</string>
+
+    <string name="receipt_summary">Products: %1$d  Items: %2$d</string>
+
+    <string name="receipt_thanks">Thank you</string>
+
+    <string name="receipt_time">Time: %1$s</string>
+
+    <string name="receipt_title">Sales receipt</string>
+
+    <string name="receipt_total">Total: $%1$s</string>
+
+    <string name="receipt_weight">Weight: %1$s kg</string>
+
+    <string name="recognition_model_title">Recognition model</string>
+
+    <string name="recognition_restore_confirm">Restore defaults</string>
+
+    <string name="recognition_restore_defaults">Restore defaults</string>
+
+    <string name="recognition_restore_message">Reset confidence, IoU and sensitivity to their defaults. Save the settings to apply them. Automatically saved switches are unchanged.</string>
+
+    <string name="recognition_restore_title">Restore default parameters?</string>
+
+    <string name="recognition_sensitivity_hint">Higher sensitivity triggers recognition with smaller changes in the image</string>
+
+    <string name="recognition_sensitivity_title">Image change recognition sensitivity</string>
+
+    <string name="scale_cmd_failed">%1$s failed: %2$s</string>
+
+    <string name="scale_cmd_sent">%1$s command sent</string>
+
+    <string name="scale_cmd_tare">Tare</string>
+
+    <string name="scale_cmd_zero">Zero</string>
+
+    <string name="scale_error_connect_failed">Scale connection error (%1$s)</string>
+
+    <string name="scale_error_no_port_configured">No scale port configured. Select one in Scale Settings</string>
+
+    <string name="scale_error_no_ports">No scale serial port found</string>
+
+    <string name="scale_error_open_failed">Failed to open the scale: %1$s</string>
+
+    <string name="scale_error_port_unavailable">The configured port is unavailable. Refresh and reselect it in Scale Settings</string>
+
+    <string name="scale_error_read_failed">Scale reading error</string>
+
+    <string name="scan_qrcode_activate_hint">Position the activation code in front of the camera to scan</string>
+
+    <string name="scan_qrcode_hint">Place the login code in front of the camera</string>
+
+    <string name="scan_switch_camera">Switch camera</string>
+
+    <string name="sdk_channel_error">SDK connection error</string>
+
+    <string name="sdk_connection_saved">SDK connection saved (%1$s)</string>
+
+    <string name="sdk_discovery_empty">Tap LAN discovery to find devices</string>
+
+    <string name="sdk_error_not_connected">Not connected to the SDK</string>
+
+    <string name="sdk_install_continue">Continue installation</string>
+
+    <string name="sdk_install_download">Download and install</string>
+
+    <string name="sdk_install_later">Later</string>
+
+    <string name="sdk_install_missing">The fieryeyes SDK app is not installed. It is required for product recognition and learning. Download and install it now?</string>
+
+    <string name="sdk_install_open_failed">Could not open the installer or permission settings. Check installation permissions and try again.</string>
+
+    <string name="sdk_local_aidl_help">Use Android AIDL to call the installed SDK.</string>
+    <string name="sdk_local_aidl_requires_android">Local AIDL requires Android 8.1 or later.</string>
+    <string name="sdk_local_unavailable">Connection failed. Check the selected connection method and the SDK service.</string>
+
+    <string name="sdk_no_response">No SDK response (connection lost)</string>
+
+    <string name="sdk_result_unknown">The result is uncertain. Check the status before submitting again.</string>
+
+    <string name="select_option_empty">No options available. Go back and refresh.</string>
+
+    <string name="select_option_unavailable">This option is no longer available. Please reopen the selection.</string>
+
+    <string name="settings_camera_mirror">Image rotation</string>
+
+    <string name="settings_camera_mirror_hint">Set the rotation angle</string>
+
+    <string name="settings_camera_preview">Camera preview</string>
+
+    <string name="settings_camera_preview_hint">Open the preview to test the configuration</string>
+
+    <string name="settings_camera_resolution_hint">Lowest resolution supported by the camera</string>
+
+    <string name="settings_camera_resolution_label">Resolution</string>
+
+    <string name="settings_camera_resolution_pick">Select resolution</string>
+
+    <string name="settings_camera_select">Select camera</string>
+
+    <string name="settings_camera_select_hint">Camera used for recognition</string>
+
+    <string name="settings_camera_title">Camera Settings</string>
+
+    <string name="settings_camera_type">Camera type</string>
+
+    <string name="settings_delete_recognition_result">Allow result deletion</string>
+
+    <string name="settings_discard_exit">Discard and leave</string>
+
+    <string name="settings_scale_action">Scale actions</string>
+
+    <string name="settings_scale_action_hint">Start the weighing test before running scale actions</string>
+
+    <string name="settings_scale_brand">Scale brand</string>
+
+    <string name="settings_scale_brand_aclas">Aclas scale</string>
+
+    <string name="settings_scale_refresh">Refresh</string>
+
+    <string name="settings_scale_select_port">Select serial port</string>
+
+    <string name="settings_scale_select_port_hint">Choose the serial port connected to the scale</string>
+
+    <string name="settings_scale_tare">Tare</string>
+
+    <string name="settings_scale_test_btn">Run weighing test</string>
+
+    <string name="settings_scale_test_status_init">Refresh and select a serial port</string>
+
+    <string name="settings_scale_title">Scale Settings</string>
+
+    <string name="settings_scale_zero">Zero</string>
+
+    <string name="settings_system_confidence">Confidence</string>
+
+    <string name="settings_system_confidence_hint">Adjust confidence to filter recognition results. Higher values are more accurate.</string>
+
+    <string name="settings_system_install_sdk">Get SDK</string>
+
+    <string name="settings_system_iou">IoU</string>
+
+    <string name="settings_system_iou_hint">Adjust IoU to control recognition box overlap. Lower values produce more boxes; higher values avoid overlap.</string>
+
+    <string name="settings_system_log">Logs</string>
+
+    <string name="settings_system_other">Other</string>
+
+    <string name="settings_system_print_module">Print module</string>
+
+    <string name="settings_system_printer_model">USB printer</string>
+
+    <string name="settings_system_printer_model_pick">Select USB device</string>
+
+    <string name="settings_system_printer_test_connection">Test connection</string>
+
+    <string name="settings_system_printer_test_print">Test print</string>
+
+    <string name="settings_system_printer_type">Printer type</string>
+
+    <string name="settings_system_printer_type_pick">Select type</string>
+
+    <string name="settings_system_quit_app">Quit app</string>
+
+    <string name="settings_system_recognition">Recognition</string>
+
+    <string name="settings_system_sdk_channel">SDK channel</string>
+
+    <string name="settings_system_sdk_channel_aidl">Local</string>
+
+    <string name="settings_system_sdk_channel_ws">WebSocket</string>
+
+    <string name="settings_system_shop">Shop</string>
+
+    <string name="settings_system_shop_address">Shop address</string>
+
+    <string name="settings_system_shop_address_hint">Shop address printed on receipts</string>
+
+    <string name="settings_system_shop_address_input_hint">Enter the shop address</string>
+
+    <string name="settings_system_shop_login">Shop login</string>
+
+    <string name="settings_system_shop_name">Shop name</string>
+
+    <string name="settings_system_shop_name_hint">Shop name shown on the main screen and receipts</string>
+
+    <string name="settings_system_shop_name_input_hint">Enter the shop name</string>
+
+    <string name="settings_system_shop_phone">Contact phone</string>
+
+    <string name="settings_system_shop_phone_hint">Contact phone printed on receipts</string>
+
+    <string name="settings_system_shop_phone_input_hint">Enter the shop contact phone</string>
+
+    <string name="settings_system_stable_recognition">Wait for\nstable frame</string>
+
+    <string name="settings_system_weighing_module">Weighing module</string>
+
+    <string name="settings_tab_panel">Control Panel</string>
+
+    <string name="settings_tab_print">Print Settings</string>
+
+    <string name="settings_unsaved_message">You have unsaved changes. Discard them and leave, or save the settings before leaving.</string>
+
+    <string name="settings_unsaved_title">Unsaved settings</string>
+
+    <string name="share_chooser_title">Share via</string>
+
+    <string name="share_subject_format">Share: %1$s</string>
+
+    <string name="shop_binding_open">Bind shop</string>
+
+    <string name="shop_binding_required_title">Bind a shop first</string>
+
+    <string name="status_confirmed_auto_resume">Confirmed. Recognition resumes in 10 seconds</string>
+
+    <string name="status_confirmed_wait_remove">Confirmed — please remove the items</string>
+
+    <string name="status_connected_waiting">Serial port connected: %1$s, waiting for readings…</string>
+
+    <string name="status_connecting">Connecting to %1$s…</string>
+
+    <string name="status_no_detection">No items recognized</string>
+
+    <string name="status_no_port_selected">No serial port selected</string>
+
+    <string name="status_no_ports">No serial ports found</string>
+
+    <string name="status_port_saved">Serial port saved: %1$s; it will be used after returning to the main screen</string>
+
+    <string name="status_ports_discovered">Number of serial ports found: %1$d</string>
+
+    <string name="status_price_conflict_retry">Price mismatch — please re-recognize the items</string>
+
+    <string name="status_print_done_auto_resume">Printed. Recognition resumes in 10 seconds</string>
+
+    <string name="status_print_done_wait_remove">Receipt sent — please remove the items</string>
+
+    <string name="status_read_ports_failed">Failed to read serial ports: %1$s</string>
+
+    <string name="status_reading_ports">Reading available Aclas scale serial ports…</string>
+
+    <string name="status_recognition_failed">Recognition failed</string>
+
+    <string name="status_recognition_stable">Recognition stable</string>
+
+    <string name="status_recognition_timeout_continuing">Recognition timed out, retrying</string>
+
+    <string name="status_recognition_unstable">Recognition unstable</string>
+
+    <string name="status_recognition_unstable_wait">Recognition unstable, waiting for a stable result</string>
+
+    <string name="status_saved_port_unavailable">Saved serial port unavailable — please reselect</string>
+
+    <string name="status_scale_connect_timeout">Scale connection timeout</string>
+
+    <string name="status_scale_disconnected">Scale disconnected</string>
+
+    <string name="status_scale_error">Scale connection error</string>
+
+    <string name="status_sdk_backend_unavailable">SDK backend unavailable</string>
+
+    <string name="status_sdk_certificate_expired">SDK certificate expired</string>
+
+    <string name="status_sdk_certificate_invalid">Invalid SDK certificate</string>
+
+    <string name="status_sdk_cleanup_pending">SDK cleanup pending</string>
+
+    <string name="status_sdk_connected">Connected to SDK</string>
+
+    <string name="status_sdk_disabled">SDK disabled</string>
+
+    <string name="status_sdk_disconnected">Not connected to SDK</string>
+
+    <string name="status_sdk_initializing">SDK initializing</string>
+
+    <string name="status_sdk_key_rotation_pending">Key rotation awaiting approval</string>
+
+    <string name="status_sdk_key_rotation_rate_limited">Key rotation rate limited. Try again later.</string>
+
+    <string name="status_sdk_key_rotation_rejected">Key rotation rejected</string>
+
+    <string name="status_sdk_key_rotation_restoring">Restoring keys</string>
+
+    <string name="status_sdk_model_not_ready">Model not ready</string>
+
+    <string name="status_sdk_model_preparing">Preparing model</string>
+
+    <string name="status_sdk_not_activated">Not activated</string>
+
+    <string name="status_sdk_not_started">SDK not started</string>
+
+    <string name="status_sdk_startup_failed">SDK initialization failed</string>
+
+    <string name="status_sdk_status_unavailable">SDK status unavailable</string>
+
+    <string name="status_sdk_stopped">SDK stopped</string>
+
+    <string name="status_sdk_uninitialized">SDK not initialized</string>
+
+    <string name="status_test_failed">Weighing test failed: %1$s</string>
+
+    <string name="status_test_stopped">Weighing test stopped</string>
+
+    <string name="status_wait_weighing">Waiting for weighing</string>
+
+    <string name="status_weight_error">Scale reading error</string>
+
+    <string name="status_weight_read">Serial port connected: %1$s\nCurrent weight: %2$s kg\nReading status: %3$s</string>
+
+    <string name="study_edit_goods">Edit Product</string>
+
+    <string name="study_frame_invalid">No valid camera frame. Wait for the preview and try again.</string>
+
+    <string name="study_image_failed">Could not process the photo. Please try again.</string>
+
+    <string name="study_invalid_plu">PLU must contain 1–50 English letters or digits (current: %1$s)</string>
+
+    <string name="study_no_detection">No product detected. Reposition it and take another photo.</string>
+
+    <string name="study_no_learnable_detection">No learnable product detected. Reposition it and take another photo.</string>
+
+    <string name="study_plu_name_format">PLU: %1$s   Product Name: %2$s</string>
+
+    <string name="study_select_goods_prompt">No product selected. Select a product to start learning.</string>
+
+    <string name="study_selected_mark">Selected</string>
+
+    <string name="switch_model">Switch model</string>
+
+    <string name="text_empty_panel">No sellable items</string>
+
+    <string name="text_stable">Stable</string>
+
+    <string name="text_unavailable">N/A</string>
+
+    <string name="text_unstable">Unstable</string>
+
+    <string name="text_weight_initial">0.000</string>
+
+    <string name="tip_no_goods_selected">No product selected</string>
+
+    <string name="title_recognize_result">Recognition Results</string>
+
+    <string name="toast_activate_code_length">Activation code must be 15 or 16 characters</string>
+
+    <string name="toast_activate_failed">Activation failed: %1$s</string>
+
+    <string name="toast_activate_success">Activation succeeded</string>
+
+    <string name="toast_clear_failed">Failed to clear: %1$s</string>
+
+    <string name="toast_clear_records_failed">Failed to clear records: %1$s</string>
+
+    <string name="toast_clear_records_success">Records cleared</string>
+
+    <string name="toast_clear_study_failed">Failed to clear study records: %1$s</string>
+
+    <string name="toast_clear_success">Cleared</string>
+
+    <string name="toast_confirm_results_failed">Confirmation failed: %1$s</string>
+
+    <string name="toast_count_empty">Quantity must not be empty</string>
+
+    <string name="toast_count_min">Quantity must be at least 1</string>
+
+    <string name="toast_ftp_start_failed">Failed to start FTP service: %1$s</string>
+
+    <string name="toast_get_version_failed">Failed to get version: %1$s</string>
+
+    <string name="toast_goods_removed_please_reweigh">Item removed — please re-weigh and re-recognize</string>
+
+    <string name="toast_invalid_qrcode">Invalid QR code: %1$s</string>
+
+    <string name="toast_local_config_saved">Local settings saved</string>
+
+    <string name="toast_modify_result_expired">Recognition results have changed. Cancel and select the items to edit again.</string>
+
+    <string name="toast_modify_split_count">Adjust the quantity before splitting, or select all boxes in the row</string>
+
+    <string name="toast_modify_weighing_disabled">This item is sold by weight, but weighing is disabled. Choose a per-item product or enable weighing in Settings.</string>
+
+    <string name="toast_name_empty">Product name must not be empty</string>
+
+    <string name="toast_no_modifiable_goods">No products available to edit</string>
+
+    <string name="toast_no_printer_connected">No printer connected</string>
+
+    <string name="toast_plu_empty">Product PLU must not be empty</string>
+
+    <string name="toast_plu_exists">Product PLU already exists</string>
+
+    <string name="toast_plu_invalid">PLU must contain only letters and digits, up to 32 characters</string>
+
+    <string name="toast_price_empty">Price must not be empty</string>
+
+    <string name="toast_price_format">Invalid price format</string>
+
+    <string name="toast_price_two_decimals">Price supports at most two decimal places</string>
+
+    <string name="toast_print_done">Receipt data sent. Please check the printout.</string>
+
+    <string name="toast_print_failed">Print failed: %1$s</string>
+
+    <string name="toast_printer_connected">Connected</string>
+
+    <string name="toast_recognition_done">Recognition complete</string>
+
+    <string name="toast_recognition_or_weight_unstable">Recognition or weight not stable</string>
+
+    <string name="toast_recognition_result_deleted">Recognition result deleted</string>
+
+    <string name="toast_results_confirmed">Recognition results confirmed</string>
+
+    <string name="toast_save_config_success">Configuration saved</string>
+
+    <string name="toast_save_success">Saved successfully</string>
+
+    <string name="toast_scale_config_saved">Scale configuration saved</string>
+
+    <string name="toast_sdk_channel_saved">SDK channel switched to %1$s</string>
+
+    <string name="toast_select_goods">Select a product</string>
+
+    <string name="toast_select_modify_box_first">Select a recognition box to modify first</string>
+
+    <string name="toast_select_port_first">Select a serial port first</string>
+
+    <string name="toast_selected_port_unavailable">Selected serial port unavailable — refresh and reselect</string>
+
+    <string name="toast_start_test_first">Start the weighing test first</string>
+
+    <string name="toast_study_failed">Study failed: %1$s</string>
+
+    <string name="toast_tare_sent">Tare command sent</string>
+
+    <string name="toast_test_print_done">Test receipt sent. Please check the printout.</string>
+
+    <string name="toast_test_print_failed">Test print failed: %1$s</string>
+
+    <string name="toast_weight_empty">Weight must not be empty</string>
+
+    <string name="toast_weight_format">Invalid weight format</string>
+
+    <string name="toast_weight_min">Weight must be greater than 0</string>
+
+    <string name="toast_weight_three_decimals">Weight supports up to three decimal places</string>
+
+    <string name="toast_zero_sent">Zero command sent</string>
+
+    <string name="unit_g">g</string>
+
+    <string name="version_format">v%1$s</string>
+
+    <string name="version_placeholder">v2.0.0</string>
+
+    <string name="warning_forget_goods_msg">Once forgotten, this item can no longer be recognized and must be re-learned. Forget it?</string>
+
+    <string name="weight_unit_paren">(kg)</string>
+
+    <string name="ws_address_help">Enter the SDK device IP, e.g. 192.168.1.100, or select a search result.</string>
+
+    <string name="ws_address_hint">SDK IP address</string>
+
+    <string name="ws_discover">Search LAN</string>
+
+    <string name="ws_found">SDK addresses found: %1$d. Select an address.</string>
+
+    <string name="ws_invalid">Enter a valid IP address, e.g. 192.168.1.100</string>
+
+    <string name="ws_not_found">No SDK found. Check the address, network and SDK service.</string>
+
+    <string name="ws_saved">LAN address saved</string>
+
+    <string name="ws_scanning">Searching the LAN (up to 20 seconds)…</string>
+
+    <string name="ws_settings">LAN connection</string>
+
+    <string name="ws_test">Test connection</string>
+
+    <string name="ws_test_failed">Connection failed: SDK unavailable at %1$s. Check the IP, network and SDK service.</string>
+
+    <string name="ws_test_success">Connection successful: SDK available at %1$s</string>
+
+    <string name="ws_testing">Testing the SDK connection at %1$s…</string>
+
+    <string name="receipt_purchase_line_add">Add purchase item</string>
+
+    <string name="receipt_purchase_line_edit">Edit purchase item</string>
+
+    <string name="receipt_purchase_line_code">Code: %1$s</string>
+
+    <string name="receipt_purchase_line_spec">Specification: %1$s</string>
+
+    <string name="receipt_purchase_line_quantity">Planned quantity *</string>
+
+    <string name="receipt_purchase_line_quantity_hint">Enter planned quantity (%1$s)</string>
+
+    <string name="receipt_purchase_line_price">Unit price (CNY) *</string>
+
+    <string name="receipt_purchase_line_price_hint">Enter a price with up to 2 decimal places</string>
+
+    <string name="receipt_purchase_line_weight_invalid">Weight must be positive with up to 3 decimal places</string>
+
+    <string name="receipt_purchase_line_count_invalid">Quantity must be a positive integer</string>
+
+    <string name="receipt_purchase_line_price_invalid">Enter a nonnegative price with up to 2 decimal places</string>
+
+    <string name="receipt_purchase_line_remove">Remove item</string>
+
+    <string name="receipt_purchase_line_save">Save item</string>
+
+    <string name="receipt_home_enter">Start receiving</string>
+
+    <string name="receipt_home_master_title">Master Data</string>
+    <string name="receipt_home_master_subtitle">Suppliers · Warehouses</string>
+    <string name="receipt_home_supplier_management">Manage Suppliers</string>
+    <string name="receipt_home_warehouse_management">Manage Warehouses</string>
+    <string name="receipt_home_staff_title">Staff Management</string>
+    <string name="receipt_home_staff_subtitle">Staff records · Face enrollment</string>
+
+    <string name="receipt_home_ready_hint">Recognize materials · Capture evidence</string>
+
+    <string name="receipt_home_domain_hint">%1$s: %2$s</string>
+
+    <string name="receipt_recognition_capability">Recognition status</string>
+
+    <string name="receipt_domain_object">Material recognition</string>
+
+    <string name="receipt_domain_face">Face recognition</string>
+
+    <string name="receipt_activation_title">Activate %1$s</string>
+
+    <string name="receipt_activation_hint">Enter an activation code, load available models, and confirm activation. Material recognition must be available to start receiving.</string>
+
+    <string name="receipt_activation_code">Enter activation code</string>
+
+    <string name="receipt_activation_models">Load available models</string>
+
+    <string name="receipt_activation_reading">Loading available models…</string>
+
+    <string name="receipt_activation_empty">No models are available for this code</string>
+
+    <string name="receipt_activation_select">Select a model</string>
+
+    <string name="receipt_activation_confirm">Confirm activation</string>
+
+    <string name="receipt_activation_warning">Activate model %2$s for %1$s? Switching models may clear the learning library for this domain. Confirm before continuing.</string>
+
+    <string name="receipt_activation_working">Activating. Please wait</string>
+
+    <string name="receipt_activation_submitted">Activation request completed. Recognition status is shown on the receiving card.</string>
+
+    <string name="receipt_activation_back">Cancel</string>
+
+    <string name="receipt_learning_no_data">No learning data</string>
+
+    <string name="receipt_learning_no_data_hint">Tap below to capture samples, or choose another material.</string>
+
+    <string name="receipt_learning_data_loading">Loading learning data…</string>
+
+    <string name="receipt_learning_data_unavailable">Learning data unavailable</string>
+
+    <string name="receipt_learning_data_unavailable_hint">Check the recognition service and reload</string>
+
+    <string name="receipt_learning_reload">Reload</string>
+
+    <string name="receipt_learning_management">Material management</string>
+
+    <string name="receipt_learning_switch">Switch material</string>
+
+    <string name="receipt_learning_current">Current material</string>
+
+    <string name="receipt_learning_select">Select a material first</string>
+
+    <string name="receipt_learning_selected">Code: %1$s   Material: %2$s</string>
+
+    <string name="receipt_material_search_hint">Search by material name, code, or pinyin initials</string>
+
+    <string name="receipt_material_category_hint">Category (optional, e.g. vegetables or meat)</string>
+
+    <string name="receipt_material_no_selection">No material selected</string>
+
+    <string name="receipt_material_selected">Selected: %1$s</string>
+
+    <string name="receipt_material_result_count">%1$d materials</string>
+
+    <string name="receiving_camera_title">Material camera</string>
+
+    <string name="receiving_weight_title">Current weight</string>
+
+    <string name="receiving_lines_title">Receiving details</string>
+
+    <string name="receiving_line_count">%1$d entries</string>
+
+    <string name="receiving_reconnect">Reconnect devices</string>
+
+    <string name="receiving_live_hint">Place a material on the scale. It will be added when the weight stabilizes.</string>
+
+    <string name="receiving_proof_hint">Capture each material and one person’s face for every receipt.</string>
+
+    <string name="receiving_delete_draft">Delete draft and photos</string>
+
+    <string name="receipt_record_columns">Name / Number                         Details (tap to view)</string>
+
+    <string name="receipt_cancel">Cancel</string>
+
+    <string name="receipt_photo">Receiving photo evidence</string>
+
+    <string name="receipt_close_photo">Close photo</string>
+
+    <string name="home_learning_title">Material management</string>
+
+    <string name="home_learning_subtitle">Material details · Sample learning</string>
+
+    <string name="receipt_auth_device">Client version: %1$s\nDevice model: %2$s\nLocal SDK version: %3$s</string>
+
+    <string name="receipt_auth_domain">%1$s\nSDK version: %2$s\nRuntime status: %3$s\nCertificate valid: %4$s\nModel ready: %5$s\nPrivate key missing: %6$s\n%7$s</string>
+
+    <string name="receipt_auth_loading">Refresh to read the current SDK authorization status</string>
+
+    <string name="receipt_auth_reading">Reading authorization information</string>
+
+    <string name="receipt_authorization">Authorization</string>
+
+    <string name="receipt_face_authorization">Face detection license</string>
+
+    <string name="receipt_get_sdk">Get SDK</string>
+
+    <string name="receipt_language">Language</string>
+
+    <string name="receipt_language_en">English</string>
+
+    <string name="receipt_language_system">Follow system</string>
+
+    <string name="receipt_language_zh">简体中文</string>
+
+    <string name="receipt_maintenance">System maintenance</string>
+
+    <string name="receipt_no">No</string>
+
+    <string name="receipt_not_installed">Not installed</string>
+
+    <string name="receipt_object_authorization">Material recognition license</string>
+
+    <string name="receipt_quit">Exit application</string>
+
+    <string name="receipt_refresh_authorization">Refresh authorization</string>
+
+    <string name="receipt_sdk_download_confirm">Download and install the receiving SDK?\n%1$s</string>
+
+    <string name="receipt_sdk_download_error">SDK download failed. Check your connection and try again.</string>
+
+    <string name="receipt_sdk_downloading">Downloading receiving SDK</string>
+
+    <string name="receipt_sdk_install_error">Unable to open the system installer</string>
+
+    <string name="receipt_sdk_invalid_apk">This package is not a valid receiving SDK</string>
+
+    <string name="receipt_sdk_permission">Allow installation from unknown sources and try again</string>
+
+    <string name="receipt_unknown">Unknown</string>
+
+    <string name="receipt_yes">Yes</string>
+</resources>

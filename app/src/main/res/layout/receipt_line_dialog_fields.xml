@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/dialogQuantityLabel"
+        style="@style/ReceiptLineDialogLabel" />
+
+    <EditText
+        android:id="@+id/dialogQuantity"
+        style="@style/ReceiptLineDialogField"
+        android:inputType="numberDecimal" />
+
+    <TextView
+        style="@style/ReceiptLineDialogLabel"
+        android:text="实际单价（元）" />
+
+    <EditText
+        android:id="@+id/dialogPrice"
+        style="@style/ReceiptLineDialogField"
+        android:contentDescription="实际单价（元）"
+        android:inputType="numberDecimal" />
+
+    <TextView
+        style="@style/ReceiptLineDialogLabel"
+        android:text="生产日期（选填）" />
+
+    <EditText
+        android:id="@+id/dialogProduction"
+        style="@style/ReceiptLineDialogField"
+        android:contentDescription="生产日期"
+        android:hint="yyyy-MM-dd"
+        android:inputType="date" />
+
+    <TextView
+        style="@style/ReceiptLineDialogLabel"
+        android:text="保质期（天，选填）" />
+
+    <EditText
+        android:id="@+id/dialogShelf"
+        style="@style/ReceiptLineDialogField"
+        android:layout_marginBottom="@dimen/dp_0"
+        android:contentDescription="保质期"
+        android:hint="选填"
+        android:inputType="number" />
+</LinearLayout>

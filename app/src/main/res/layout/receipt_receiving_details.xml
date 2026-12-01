@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/receivingDetails"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/land_card"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_8">
+
+    <TextView
+        android:id="@+id/documentDetailsTitle"
+        style="@style/ReceiptText"
+        android:layout_marginBottom="@dimen/dp_5"
+        android:text="单据资料"
+        android:textSize="@dimen/sp_9"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/dp_6"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/supplierLabel"
+            style="@style/ReceiptReceivingLabel"
+            android:layout_width="@dimen/dp_40"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:text="供应商 *" />
+
+        <TextView
+            android:id="@+id/documentSupplier"
+            style="@style/ReceiptReceivingChoice"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:text="请选择供应商" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/documentWarehouseGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <TextView
+            android:id="@+id/warehouseLabel"
+            style="@style/ReceiptReceivingLabel"
+            android:layout_width="@dimen/dp_40"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:text="入库仓库 *" />
+
+        <TextView
+            android:id="@+id/documentWarehouse"
+            style="@style/ReceiptReceivingChoice"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:layout_marginBottom="@dimen/dp_0"
+            android:text="请选择仓库" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0_5"
+        android:layout_marginVertical="@dimen/dp_6"
+        android:background="#E9EDF3" />
+
+    <LinearLayout
+        android:id="@+id/documentProofGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/dp_22"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/documentProofTitle"
+                style="@style/ReceiptText"
+                android:layout_width="@dimen/dp_0"
+                android:layout_weight="1"
+                android:text="收菜人员凭证 *"
+                android:textSize="@dimen/sp_7"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/documentViewFace"
+                style="@style/ReceiptAction.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/dp_22"
+                android:layout_marginBottom="@dimen/dp_0"
+                android:minHeight="@dimen/dp_22"
+                android:background="@android:color/transparent"
+                android:paddingHorizontal="@dimen/dp_0"
+                android:text="查看人脸凭证"
+                android:textSize="@dimen/sp_6"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/documentFace"
+            style="@style/ReceiptReceivingChoice"
+            android:layout_marginBottom="@dimen/dp_3"
+            android:background="@drawable/land_soft"
+            android:drawableStart="@drawable/land_icon_camera"
+            android:drawablePadding="@dimen/dp_4"
+            android:gravity="center"
+            android:text="拍摄人脸"
+            android:textColor="#3F3EED" />
+
+    </LinearLayout>
+
+    <include
+        android:id="@+id/documentOperator"
+        layout="@layout/receipt_receiving_field" />
+
+    <include
+        android:id="@+id/documentNote"
+        layout="@layout/receipt_receiving_field" />
+
+    <include
+        android:id="@+id/documentReason"
+        layout="@layout/receipt_receiving_field"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/documentClosed"
+        style="@style/ReceiptText"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/documentDelete"
+        style="@style/ReceiptReceivingChoice"
+        android:gravity="center"
+        android:visibility="gone" />
+</LinearLayout>

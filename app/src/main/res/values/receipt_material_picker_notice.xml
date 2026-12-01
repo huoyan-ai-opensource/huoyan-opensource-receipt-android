@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="receipt_material_notice_background">#FFF5DF</color>
+    <string name="receipt_material_picker_choose">选择物料</string>
+    <string name="receipt_material_picker_manual">手工录入 · 选择物料</string>
+    <string name="receipt_material_picker_outside_title">识别物料不在采购单中</string>
+    <string name="receipt_material_picker_outside_message">识别到：%1$s（%2$s）\n误识别请改选；计划外物料请关闭。</string>
+    <string name="receipt_material_picker_disabled_title">识别到的物料已停用</string>
+    <string name="receipt_material_picker_disabled_message">识别到：%1$s（%2$s）\n请核对物料资料后再操作。</string>
+    <string name="receipt_material_picker_unknown_title">识别物料尚未建档</string>
+    <string name="receipt_material_picker_unknown_message">识别编码：%1$s\n请改选实际物料，或关闭后建档。</string>
+    <string name="receipt_material_picker_unconfirmed_title">未能确认识别物料</string>
+    <string name="receipt_material_picker_unconfirmed_message">未确认物料，请手动选择或关闭后重试。</string>
+    <string name="receipt_material_picker_purchase_scope">仅可选择本采购单内物料。</string>
+    <string name="receipt_material_picker_no_available">无可选物料，请核对资料。</string>
+</resources>

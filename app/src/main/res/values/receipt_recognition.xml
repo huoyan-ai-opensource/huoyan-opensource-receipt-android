@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="receipt_recognition_error">#FF4D4F</color>
+    <color name="receipt_recognition_confirming">#32D583</color>
+
+    <string name="receipt_recognition_avatar">员工头像</string>
+    <string name="receipt_recognition_retry">重新识别</string>
+    <string name="receipt_recognition_confirm">确认</string>
+    <string name="receipt_recognition_position">请正对镜头，将完整人脸放入画面</string>
+    <string name="receipt_recognition_multiple">画面中有多人，请只保留一人</string>
+    <string name="receipt_recognition_unknown">未识别到已录入人员，请正对镜头；仍无法识别时请先完成人脸学习</string>
+    <string name="receipt_recognition_inactive">该人员已离职或档案不存在，请在人员管理中核对状态</string>
+    <string name="receipt_recognition_reposition">请将完整人脸移到画面中央，稍微后退后重试</string>
+    <string name="receipt_recognition_camera_unavailable">未找到人脸相机，请检查连接，或点击“切换相机”选择设备</string>
+    <string name="receipt_recognition_camera_permission">未获得相机权限，请在系统设置中允许使用相机后重试</string>
+    <string name="receipt_recognition_camera_stalled">相机画面已中断，请检查连接或点击“切换相机”后重试</string>
+    <string name="receipt_recognition_sdk_unavailable">人脸识别服务暂不可用，请检查 SDK 是否启动及连接设置，正在自动重试</string>
+    <string name="receipt_recognition_retry_hint">暂时无法识别人脸，请保持光线充足、正对镜头，正在自动重试</string>
+    <string name="receipt_recognition_progress">请保持不动，正在确认（%1$d/%2$d）</string>
+</resources>

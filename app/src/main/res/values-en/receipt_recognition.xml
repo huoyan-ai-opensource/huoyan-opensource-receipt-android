@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_recognition_avatar">Employee photo</string>
+    <string name="receipt_recognition_retry">Recognize again</string>
+    <string name="receipt_recognition_confirm">Confirm</string>
+    <string name="receipt_recognition_position">Face the camera and keep your entire face in view</string>
+    <string name="receipt_recognition_multiple">More than one face is visible. Please keep one person in view</string>
+    <string name="receipt_recognition_unknown">No enrolled person recognized. Face the camera; complete face enrollment if recognition still fails</string>
+    <string name="receipt_recognition_inactive">This person is inactive or has no local record. Check their status in People Management</string>
+    <string name="receipt_recognition_reposition">Move your entire face to the center and step back slightly to try again</string>
+    <string name="receipt_recognition_camera_unavailable">No face camera found. Check the connection or select a device with Switch Camera</string>
+    <string name="receipt_recognition_camera_permission">Camera access is required. Allow it in system settings and try again</string>
+    <string name="receipt_recognition_camera_stalled">Camera frames have stopped. Check the connection or use Switch Camera to try again</string>
+    <string name="receipt_recognition_sdk_unavailable">Face recognition is unavailable. Check that the SDK is running and connected; recognition will retry automatically</string>
+    <string name="receipt_recognition_retry_hint">Unable to recognize a face. Face the camera in good lighting; retrying automatically</string>
+    <string name="receipt_recognition_progress">Keep still. Confirming (%1$d/%2$d)</string>
+</resources>

@@ -9,7 +9,8 @@
 - 每条收菜明细须新拍物料照片；自动识别和重新识别调用 SDK，手工录入读取稳定重量后由用户选择物料，不调用 SDK。每单须新拍单人脸且 SDK 检测通过；可先存草稿。
 - 金额使用分和 BigDecimal；完成单据只可作废重录。禁止浮点金额。
 - D:/JDK 的 JDK17、D:/Gradle 缓存。中间产物统一在上级 codexFile。
-- 中文注释和沟通；手动修改使用 apply_patch。远程创建、推送和发布须由用户明确授权；当前 CNB 仓库为 `xinhaizhikong/huoyan-client/huoyan-opensource-receipt-android`，未经授权不得改为公开仓库。
+- 中文注释和沟通；手动修改使用 apply_patch。远程创建、推送和发布须由用户明确授权；主仓库为 GitHub `huoyan-ai-opensource/huoyan-opensource-receipt-android`，`main` 保存发布代码，`develop` 准备版本。原 CNB 历史独立保留，不混入 GitHub 初始化历史。
+- App 与客户端 JAR 独立维护版本；Release 必须包含 APK、完整客户端 ZIP、独立 JAR、中英文 Word 指南与 SHA256SUMS。指南源文件位于 `app/src/main/libs/`，ZIP 的 `docs/` 及 Assets 使用相同文件名和内容。Actions 只手动触发，详细步骤见 `docs/releasing.md`。
 
 ## UI 圆角规范（强制）
 

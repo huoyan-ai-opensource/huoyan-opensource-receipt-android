@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: SDK 激活与设备支持
+    url: https://www.huoyan.cc
+    about: 授权、芯片和模型问题请联系火眼，不要在公开 Issue 提交激活码。
+  - name: 快速开始与排查
+    url: https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/blob/main/QUICKSTART.md
+    about: 安装、连接、设备配置和收菜流程。

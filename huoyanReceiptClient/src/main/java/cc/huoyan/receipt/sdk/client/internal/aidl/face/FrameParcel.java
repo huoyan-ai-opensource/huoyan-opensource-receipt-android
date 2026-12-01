@@ -1,5 +1,7 @@
 package cc.huoyan.receipt.sdk.client.internal.aidl.face;
 
+import android.annotation.TargetApi;
+import android.os.Build;
 import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
@@ -8,7 +10,10 @@ import android.os.SharedMemory;
 
 import java.util.Objects;
 
-/** RGB888 紧凑帧。客户端持有发送端 FD，服务关闭跨进程接收的 FD。 */
+/**
+ * RGB888 紧凑帧。客户端持有发送端 FD，服务关闭跨进程接收的 FD。
+ */
+@TargetApi(Build.VERSION_CODES.O_MR1)
 public final class FrameParcel implements Parcelable {
     public static final int CARRIER_SHM = 1;
     public static final int CARRIER_BYTES = 2;
@@ -22,7 +27,7 @@ public final class FrameParcel implements Parcelable {
     public final int height;
 
     private FrameParcel(int carrier, ParcelFileDescriptor shmKey, SharedMemory sharedMemory,
-            byte[] bytes, int width, int height) {
+                        byte[] bytes, int width, int height) {
         this.carrier = carrier;
         this.shmKey = shmKey;
         this.sharedMemory = sharedMemory;

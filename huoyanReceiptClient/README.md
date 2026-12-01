@@ -4,6 +4,10 @@
 
 WS 支持 Android API 24+，本机 AIDL 支持 API 27+。客户端使用 Java 11，SDK APK 安装包名为 `cc.huoyan`，开源收菜 App 为 `cc.huoyan.opensource.receipt`。
 
+[中文完整接入指南](INTEGRATION_GUIDE.md) · [English Integration Guide](INTEGRATION_GUIDE.en.md) · [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases)
+
+JAR 版本 `2.1.0` 与 App `2.0.0` 独立。发行 ZIP 同时提供运行依赖、示例、混淆规则、中英文 Markdown 和 Word 指南，Word 使用源码 `app/src/main/libs/` 中的原始文件名；Release Assets 单独附上相同指南及 JAR，摘要见 `SHA256SUMS`。
+
 ## 接入
 
 将 JAR 放入宿主的 `app/libs/`，Gradle 配置如下。普通 JAR 没有 Gradle 依赖元数据，宿主需要显式声明运行库；发行 ZIP 的 `libs/` 也提供这些运行库，使用该目录时不要再重复声明同名 JAR。
@@ -63,7 +67,7 @@ try (HuoyanReceiptClient sdk = new HuoyanReceiptClient(context, config)) {
 | `learn(clazz, jpeg)` | 成功返回正数 long UID。clazz 为 1 至 50 位英文字母或数字；没有有效 UID 不视为成功 |
 | `learningImages(clazz,page,size)` | 查询 SDK 实际样本及原图 HTTP(S) 地址，页码从 1 开始，每页 1–100 张。返回不可变 `SdkLearningPage`；无原图的样本仍保留 UID |
 | `forget(clazz)` / `forgetImage(uid)` | 分别遗忘物料全部样本、删除一张正数 UID 样本。显式写操作，失败或超时不重发 |
-| `detect(jpeg,width,height)` | 预览检测，按实际图像尺寸校验像素框，返回归一化 `[x,y,w,h]`；只用于绘制真实检测框 |
+| `detect(jpeg,width,height)` | 按实际图像尺寸校验像素框，返回归一化 `[x,y,w,h]`，可用于真实预览框及同帧学习小图裁切 |
 | `detectSingleFace(rgb,w,h)` | RGB888 紧凑 HWC，字节数必须恰为 w×h×3；恰好一张合法且有画内面积的人脸框才正常返回。无脸、多脸、能力缺失或 SDK 错误均抛异常 |
 | `detectSingleFaceBounds(rgb,w,h)` | 与单人脸检测使用相同校验，返回位于画内的归一化框 `[x,y,w,h]`，用于预览画框。AIDL 与 WS 都会裁切框的右、下越界部分，坐标或分数非法、画内面积为零时抛异常 |
 | `faceUserSamples(personId)` | 查询当前 SDK 中指定正整数人员 ID 的实际样本，经所选 AIDL/WS 人脸域发送 `userDetail`。返回按 SDK 顺序去重的不可变 `List<SdkLearningPage.Image>`，包含 UID、原图可用性与 HTTP(S) 地址；成功空列表或 SDK 明确 `code=-7` 表示没有样本，其他错误原样抛出 |

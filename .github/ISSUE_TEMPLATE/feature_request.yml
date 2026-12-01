@@ -1,0 +1,17 @@
+name: 功能建议
+description: 描述收菜业务中的需求与期望行为
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景与当前问题
+      description: 描述实际操作及设备环境，不要上传真实业务或人脸资料。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 说明希望如何操作，以及对采购、称重或识别流程的影响。
+    validations:
+      required: true

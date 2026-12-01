@@ -1,5 +1,7 @@
 package cc.huoyan.receipt.sdk.client.internal.aidl.object;
 
+import android.annotation.TargetApi;
+import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SharedMemory;
@@ -7,6 +9,7 @@ import android.os.SharedMemory;
 /**
  * 识物 SDK 的 ImageRequestParcel 线格式。收菜只发送共享内存中的 JPEG。
  */
+@TargetApi(Build.VERSION_CODES.O_MR1)
 public final class ImageRequestParcel implements Parcelable {
     private static final int FORMAT_JPEG = 2;
 

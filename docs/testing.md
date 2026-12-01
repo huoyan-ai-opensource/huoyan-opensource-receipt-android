@@ -1,5 +1,13 @@
 # 构建与验证
 
+## 2026-12-01 GitHub 2.0.0 发版准备
+
+公开版本保持 App `2.0.0`，安装版本号升为 `2`，客户端 JAR 独立保持 `2.1.0`。补充中英文 README、首次运行、构建、授权、版本兼容和发布文档，以及双语客户端指南。GitHub 初始化采用当前源码快照，发版准备在 `develop` 完成，检查后再合并 `main` 并标记版本。
+
+本地使用 JDK 17、Gradle 7.5 与既有离线缓存完成整组 App/客户端 JVM、一致性校验、示例编译、Debug/Release/AndroidTest 构建及两模块 Debug/Release Lint。App 100 项、客户端 37 项测试通过，Lint 无错误。客户端 SharedMemory Parcel 两处补充 API 27 标注，与既有 AIDL API 27 门槛一致；同步构建并核对 App 引用 JAR。Release APK 包名为 `cc.huoyan.opensource.receipt`、版本 `2.0.0`、`versionCode=2`，签名为项目公开 Demo 签名。
+
+`clientDistribution` 强制包含双语 Markdown 和 Word，整理脚本检查 APK 版本元数据、源码/ZIP/独立 JAR 和双语指南的一致性，生成六项附件及摘要。GitHub 工作流只手动触发；本地检查结果不表示线上工作流已经运行，线上状态以仓库 Actions 实际记录为准。业务设备回归沿用下方 3576_u 等专项记录，不将本次文档和版本准备表述为全部硬件、芯片及真实模型均重新验收。
+
 ## 2026-12-01 推送前检查与删除图标矢量化
 
 物料学习及员工样本的删除图标改用 `mipmap-anydpi/ic_delete.xml`，保持红圆白叉样式并沿用原引用，避免低分辨率 PNG 随屏幕适配放大模糊。Android Studio XML 格式化、离线 Debug 构建及实际 APK 资源条目核对通过，已覆盖安装到 3576_u。推送前再次执行 App JVM、Debug / AndroidTest 构建和 Lint，通过；JVM 100 项、Lint 0 错误。独立检查未发现新增源码、资源或测试缺项。

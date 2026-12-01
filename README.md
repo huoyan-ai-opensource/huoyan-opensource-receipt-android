@@ -1,6 +1,18 @@
-# 火眼收菜 Android 2.0
+# 火眼收菜客户端 2.0.0
 
 独立开源收菜 App，安装包名 `cc.huoyan.opensource.receipt`（Java namespace 为 `cc.huoyan.receipt`）。业务数据存储在设备 SQLite 和应用私有凭证目录中，不需要登录。最低 Android 7.0（API 24），支持横竖屏。
+
+[下载 2.0.0](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.0) · [English](README.en.md) · [快速开始](QUICKSTART.md) · [文档导航](docs/README.md) · [官网与激活](https://www.huoyan.cc)
+
+App 版本为 `2.0.0`（`versionCode=2`），配套客户端 JAR 为 `2.1.0`。识别引擎、模型和激活由外部 SDK 提供，不包含在本仓库和 JAR 交付包中；接口及部署要求见[版本兼容](docs/version-compatibility.md)。
+
+业务源码可按 Apache 2.0 使用；识别能力需要配套 SDK、设备授权和模型。源码许可、SDK 授权及实验签名是不同事项，见[使用与激活说明](USAGE.md)。
+
+## 下载与接入
+
+[GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases) 提供 Release APK、客户端 JAR、完整 ZIP、中英文 Word 接入指南及 `SHA256SUMS`。首次接入建议使用 ZIP，内含 JAR、运行时依赖、示例、混淆规则和两份指南；Word 在源码、ZIP 的 `docs/` 和 Release Assets 中保持相同文件名及内容。
+
+[中文接入指南](huoyanReceiptClient/INTEGRATION_GUIDE.md) · [English Integration Guide](huoyanReceiptClient/INTEGRATION_GUIDE.en.md) · [中文 Word](app/src/main/libs/huoyan-receipt-client-2.1.0-integration-guide.zh-CN.docx) · [English Word](app/src/main/libs/huoyan-receipt-client-2.1.0-integration-guide.en.docx)
 
 ## 功能
 
@@ -25,20 +37,18 @@
 2. 在不提交的 `local.properties` 中配置 `sdk.dir`，示例见 `local.properties.example`。
 3. 构建 `:app:assembleDebug` 或 `:app:assembleRelease`。Release 使用公开 Demo 签名，非商业签名。
 4. 首页先维护供应商、物料和实际使用的仓库；创建采购单或直接收菜。系统不创建默认仓库，新收菜草稿须手动选择仓库。
-5. 将单一物料放上秤，页面内识别并在重量稳定后按配置次数确认，然后打开物料确认弹窗；只有点击“确认添加”才加入明细并实时保存，取消不入单。“重新识别”主动开始同样的新一轮：解除旧画面锁定、等待新的稳定重量和采集帧，从第一次重新确认，达到设定次数后也须人工确认，无需先改变秤上的重量。手工录入记录当前稳定重量，由用户选择物料并确认数量，不调用 SDK 识别。计件物料填写整数数量；点击已添加明细可弹窗改重量与单价，左滑明细后点击删除按钮并确认可删除该笔。
+5. 将单一物料放上秤，页面内识别并在重量稳定后按配置次数确认，然后打开物料确认弹窗；只有点击“确认添加”才加入明细并实时保存，取消不入单。“重新识别”主动开始同样的新一轮：解除旧画面锁定、等待新的稳定重量和采集帧，从第一次重新确认，达到设定次数后也须人工确认，无需先改变秤上的重量。手工录入拍摄当前照片，重量稳定时自动带入读数，否则由用户填写数量；选择物料并确认，不调用 SDK 识别。计件物料填写整数数量；点击已添加明细可弹窗改重量与单价，左滑明细后点击删除按钮并确认可删除该笔。
 6. 草稿中点击拍摄收菜人员人脸，使用小弹窗预览、切换相机、拍照或关闭。预览经 SDK 检测到单人脸并显示有效框后才可拍照；所拍照片再次通过单人脸检测后才保存凭证。未通过时可保留草稿。
 
 Windows 本机使用已安装工具链：
 
 ```powershell
-$env:JAVA_HOME = 'D:\JDK\jbr-17.0.14'
-$env:GRADLE_USER_HOME = 'D:\Gradle'
-# 本机 TEMP 的短路径导致 JDK Unix-domain 回环错误时使用：
-$env:JAVA_TOOL_OPTIONS = '-Djdk.net.unixdomain.tmpdir=D:/Gradle/tmp'
-.\gradlew.bat :app:testDebugUnitTest :app:assembleRelease --offline
+# 按本机安装位置配置 JDK 17 和 Android SDK，再执行：
+.\gradlew.bat :app:testDebugUnitTest :app:assembleRelease
 ```
 
 安装包：`app/build/outputs/apk/release/huoyan-receipt-2.0.0-release.apk`。
+本地缓存齐全时可追加 `--offline`；完整环境、客户端一致性及发布检查命令见[构建说明](docs/build.md)。
 
 ## SDK 交付边界
 
@@ -56,4 +66,8 @@ App 使用本地客户端 JAR。在“SDK 连接”选择本机 AIDL 或局域�
 
 ## 开源
 
-业务源码按 [Apache License 2.0](LICENSE) 发布，第三方和字体按各自许可，见 [第三方声明](THIRD_PARTY_NOTICES.md)。Demo 签名密码公开，说明见 [signing/README.md](signing/README.md)。代码托管在 [CNB 仓库](https://cnb.cool/xinhaizhikong/huoyan-client/huoyan-opensource-receipt-android)，当前可见性为私有，默认分支为 `main`。GitHub Actions 仅支持手动触发；CNB 自动构建流水线尚未配置。
+业务源码按 [Apache License 2.0](LICENSE) 发布，第三方和字体按各自许可，见 [第三方声明](THIRD_PARTY_NOTICES.md)。Demo 签名密码公开，仅供非商业实验与测试，说明见 [signing/README.md](signing/README.md)。
+
+代码托管在 [GitHub](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android)，`main` 为已发布代码，`develop` 为开发及发版准备分支。GitHub 首次上传仅包含源码初始化记录，原 CNB 开发历史单独保留。构建与发布工作流仅支持手动触发，推送分支、PR 或 tag 不自动发版。发布规则见[版本与发布](docs/releasing.md)。
+
+问题与贡献见 [Issues](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/issues) 和[贡献说明](CONTRIBUTING.md)。报告问题时提供 App/JAR/SDK 版本、设备和脱敏日志；不要公开激活码、人脸照片、业务凭证或私钥，见[安全说明](SECURITY.md)。

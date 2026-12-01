@@ -1,0 +1,149 @@
+name: Android 实验版本发布
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的现有版本 tag，例如 v2.0.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 测试与 Release 打包
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
+      app_version: ${{ steps.version.outputs.app_version }}
+      app_code: ${{ steps.version.outputs.app_code }}
+      client_version: ${{ steps.version.outputs.client_version }}
+    env:
+      TZ: Asia/Shanghai
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: 获取版本源码
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: refs/tags/${{ inputs.tag }}
+      - name: 记录源码版本
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: 核对 tag 与源码默认版本
+        id: version
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+          tag = os.environ['RELEASE_TAG']
+          if not re.fullmatch(r'v?(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)', tag):
+              raise SystemExit('版本 tag 必须是 MAJOR.MINOR.PATCH 或 vMAJOR.MINOR.PATCH。')
+          source = pathlib.Path('app/build.gradle').read_text(encoding='utf-8')
+          match = re.search(r"def appVersionName = providers\.gradleProperty\('appVersionName'\)\.getOrElse\('([^']+)'\)", source)
+          if match is None or match.group(1) != tag.removeprefix('v'):
+              raise SystemExit('发布 tag 必须与 app/build.gradle 的默认版本完全一致。')
+          app_code = re.search(r'\bversionCode\s+([1-9][0-9]*)\b', source)
+          client_source = pathlib.Path('huoyanReceiptClient/build.gradle').read_text(encoding='utf-8')
+          client_version = re.search(r"def clientVersion = '((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))'", client_source)
+          if app_code is None or client_version is None:
+              raise SystemExit('无法从版本源码读取 App 安装版本号或客户端版本。')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              output.write(f'app_version={match.group(1)}\n')
+              output.write(f'app_code={app_code.group(1)}\n')
+              output.write(f'client_version={client_version.group(1)}\n')
+          PY
+      - name: 设置 JDK 17
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: 设置 Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+      - name: 安装项目构建组件
+        run: sdkmanager 'platform-tools' 'platforms;android-33' 'build-tools;30.0.3' 'build-tools;34.0.0'
+      - name: 测试与打包
+        run: |
+          bash gradlew --no-daemon --console=plain \
+            :app:testDebugUnitTest \
+            :huoyanReceiptClient:testDebugUnitTest \
+            :huoyanReceiptClient:verifyAppSdkJar \
+            :huoyanReceiptClient:compileExample \
+            :huoyanReceiptClient:clientDistribution \
+            :app:assembleRelease :app:assembleDebugAndroidTest \
+            :app:lintDebug :app:lintRelease \
+            :huoyanReceiptClient:lintDebug :huoyanReceiptClient:lintRelease
+      - name: 整理附件与校验摘要
+        run: python3 scripts/prepare-release.py --output build/distributions/release
+      - name: 保存测试与 Lint 报告
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-test-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            huoyanReceiptClient/build/reports/
+            huoyanReceiptClient/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: 交付发布附件
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-files
+          path: build/distributions/release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: 创建 GitHub Release
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      RELEASE_COMMIT: ${{ needs.build.outputs.source_sha }}
+      APP_VERSION: ${{ needs.build.outputs.app_version }}
+      APP_CODE: ${{ needs.build.outputs.app_code }}
+      CLIENT_VERSION: ${{ needs.build.outputs.client_version }}
+    steps:
+      - name: 获取已验证附件
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-files
+          path: release
+      - name: 核对附件摘要
+        working-directory: release
+        run: sha256sum -c SHA256SUMS
+      - name: 发布实验版本
+        shell: bash
+        run: |
+          printf '本版本由提交 `%s` 构建。\n\n' "$RELEASE_COMMIT" > release-notes.md
+          printf '收菜 App %s（versionCode %s），客户端 JAR %s。\n\n' "$APP_VERSION" "$APP_CODE" "$CLIENT_VERSION" >> release-notes.md
+          cat >> release-notes.md <<'EOF'
+          - 本地物料、供应商、仓库、采购单及分批收菜，草稿实时保存。
+          - 每张收菜单首次识别人员；物料稳定称重后确认，支持手工录入和重新识别。
+          - 纠正识别后确认添加，将同帧检测框小图学习到所选物料；失败保留明细，不重放未知结果。
+
+          APK 使用仓库公开的 Demo 签名，仅供非商业开源实验与测试。识别功能需要另行安装并激活配套火眼 SDK；App 和客户端 JAR 不包含识别引擎或模型。
+
+          附件包含 App APK、客户端交付 ZIP、独立 JAR、中英文 Word 接入指南及 SHA256SUMS。两份 Word 在源码、ZIP 的 docs/ 与 Assets 中使用相同文件名和内容，Assets 不设置自定义展示名。配套边界和升级说明见 CHANGELOG.md、docs/version-compatibility.md 和 docs/releasing.md。
+          EOF
+          gh release create "$RELEASE_TAG" --repo "$GH_REPO" --verify-tag \
+            --title "火眼收菜客户端 ${RELEASE_TAG}" \
+            --notes-file release-notes.md release/*

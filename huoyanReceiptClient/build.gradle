@@ -1,6 +1,10 @@
 plugins { id 'com.android.library' }
 
 def clientVersion = '2.1.0'
+def integrationGuides = ['zh-CN', 'en'].collect { language ->
+    rootProject.file("app/src/main/libs/huoyan-receipt-client-${clientVersion}-integration-guide.${language}.docx")
+}
+def markdownGuides = ['INTEGRATION_GUIDE.md', 'INTEGRATION_GUIDE.en.md'].collect { file(it) }
 android {
     namespace 'cc.huoyan.receipt.sdk.client'
     compileSdk 33
@@ -80,9 +84,19 @@ tasks.register('clientDistribution', Zip) {
     from(clientJar) { into 'libs' }
     from(configurations.releaseRuntimeClasspath) { into 'libs'; include '*.jar' }
     from 'README.md', 'consumer-rules.pro'
+    from markdownGuides
+    from(integrationGuides) { into 'docs' }
     from(rootProject.file('LICENSE'), rootProject.file('THIRD_PARTY_NOTICES.md'))
     from(rootProject.file('docs/licenses')) { into 'docs/licenses' }
     from('samples') { into 'samples' }
     preserveFileTimestamps = false
     reproducibleFileOrder = true
+    inputs.files(integrationGuides + markdownGuides)
+    doFirst {
+        // Zip 的 CopySpec 会略过不存在的源文件，必须主动拦截不完整的接入文档。
+        (integrationGuides + markdownGuides).each { guide ->
+            if (!guide.isFile() || guide.length() == 0)
+                throw new GradleException("缺少有效的中英文接入指南：${guide.name}")
+        }
+    }
 }

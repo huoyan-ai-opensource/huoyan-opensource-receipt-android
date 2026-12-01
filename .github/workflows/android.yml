@@ -46,6 +46,17 @@ jobs:
             :huoyanReceiptClient:lintDebug :huoyanReceiptClient:lintRelease
       - name: 校验交付附件
         run: python3 scripts/prepare-release.py --output build/distributions/release
+      - name: 保存客户端一致性证据
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: client-jar-comparison
+          path: |
+            app/src/main/libs/huoyan-receipt-client-*.jar
+            huoyanReceiptClient/build/outputs/jar/*.jar
+            huoyanReceiptClient/build/generated/aidl_source_output_dir/release/
+          if-no-files-found: warn
+          retention-days: 14
       - name: 保存测试与 Lint 报告
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

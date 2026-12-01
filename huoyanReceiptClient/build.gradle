@@ -45,7 +45,12 @@ def clientJar = tasks.register('clientJar', Jar) {
     archiveFileName = "huoyan-receipt-client-${clientVersion}.jar"
     destinationDirectory = layout.buildDirectory.dir('outputs/jar')
     from layout.buildDirectory.dir('intermediates/javac/release/classes')
-    from('consumer-rules.pro') { into 'META-INF/proguard' }
+    from('consumer-rules.pro') {
+        into 'META-INF/proguard'
+        // Windows 检出可能使用 CRLF，JAR 内统一 LF，保证跨平台字节校验一致。
+        filter(org.apache.tools.ant.filters.FixCrLfFilter,
+                eol: org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance('lf'))
+    }
     manifest { attributes 'Implementation-Version': clientVersion }
     preserveFileTimestamps = false
     reproducibleFileOrder = true
@@ -64,8 +69,29 @@ tasks.register('verifyAppSdkJar') {
     doLast {
         def built = clientJar.get().archiveFile.get().asFile
         def used = rootProject.file("app/src/main/libs/huoyan-receipt-client-${clientVersion}.jar")
-        if (!used.isFile() || !Arrays.equals(built.bytes, used.bytes))
+        if (!used.isFile() || !Arrays.equals(built.bytes, used.bytes)) {
+            if (used.isFile()) {
+                // 严格保留字节校验，仅输出差异条目，帮助定位工具链或打包差异。
+                def entries = { archive ->
+                    def result = [:]
+                    new java.util.zip.ZipFile(archive).withCloseable { zip ->
+                        zip.entries().each { entry ->
+                            if (!entry.directory) {
+                                result[entry.name] = zip.getInputStream(entry).withCloseable { it.bytes }
+                            }
+                        }
+                    }
+                    result
+                }
+                def actual = entries(built)
+                def expected = entries(used)
+                def names = (actual.keySet() + expected.keySet()).toSorted()
+                def changed = names.findAll { !Arrays.equals(actual[it], expected[it]) }
+                logger.error(changed ? "客户端 JAR 差异条目：${changed.join(', ')}" :
+                        '客户端 JAR 条目内容一致，但 ZIP 元数据或压缩字节不同。')
+            }
             throw new GradleException('App 的客户端 JAR 与源码不一致，请执行 :huoyanReceiptClient:updateAppSdkJar。')
+        }
     }
 }
 def compileExample = tasks.register('compileExample', JavaCompile) {

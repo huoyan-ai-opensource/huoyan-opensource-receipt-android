@@ -592,6 +592,16 @@ public final class HuoyanReceiptClient implements AutoCloseable {
                 ? new IllegalArgumentException(original) : cause);
     }
 
+    private String hostVersion() {
+        if (context == null) return null;
+        try {
+            String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+            return version == null || version.trim().isEmpty() ? null : version.trim();
+        } catch (android.content.pm.PackageManager.NameNotFoundException unavailable) {
+            return null;
+        }
+    }
+
     private final class Domain {
         private final boolean faceDomain;
         private final String label;
@@ -633,7 +643,9 @@ public final class HuoyanReceiptClient implements AutoCloseable {
             // AIDL 的既有 init 签名不能加参；尾追加配置事务后再启动，中文回切也需同步。
             if (aidl != null) call("configureLanguage", new JsonObject(), null);
             JsonObject params = new JsonObject();
-            params.addProperty("app_version", "receipt-2.1.1");
+            // 后端记录的是宿主 APK 版本；无包信息时缺省，不能用客户端 JAR 版本代替。
+            String version = hostVersion();
+            if (version != null) params.addProperty("app_version", version);
             call("init", params, null);
             initializedConnection = connection;
         }

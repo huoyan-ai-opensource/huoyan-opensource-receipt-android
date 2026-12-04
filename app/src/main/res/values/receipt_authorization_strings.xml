@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_auth_details_failed">授权详情读取未完成：%1$s</string>
+</resources>

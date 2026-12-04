@@ -10,6 +10,8 @@ JAR 版本 `2.1.1` 与 App `2.0.0` 独立。发行 ZIP 同时提供运行依赖�
 
 当前 2.1.1 为 `develop` 分支的客户端开发版本，开源收菜 App 与内部客户端统一引用本版 JAR；已发布附件不变，正式发行 ZIP 与 Word 指南在发布准备时生成。
 
+SDK 初始化时的 `app_version` 使用传入 Context 所属 APK 的实际 `versionName`，AIDL 与 WS 相同，不使用客户端 JAR 版本。Android 宿主应采用 `new HuoyanReceiptClient(context, config)`，例如当前开源 App 上报 `2.0.0`；无 Context 的 WS 实例或包版本不可查时不提供该字段，SDK 不覆盖已知版本。
+
 ## 接入
 
 将 JAR 放入宿主的 `app/libs/`，Gradle 配置如下。普通 JAR 没有 Gradle 依赖元数据，宿主需要显式声明运行库；发行 ZIP 的 `libs/` 也提供这些运行库，使用该目录时不要再重复声明同名 JAR。

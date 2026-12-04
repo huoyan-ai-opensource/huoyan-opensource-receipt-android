@@ -93,7 +93,7 @@ public class CaptureActivity extends ScreenActivity {
                 clearFace();
                 recognitionPrompt(R.string.receipt_recognition_camera_stalled);
             } else if (!"identify".equals(role) && detectedAt > 0
-                    && SystemClock.elapsedRealtime() - detectedAt > 1000) {
+                    && SystemClock.elapsedRealtime() - detectedAt > FACE_BOX_HOLD_MS) {
                 clearFace();
             }
             detectPreviewFace();
@@ -599,6 +599,26 @@ public class CaptureActivity extends ScreenActivity {
         return out.toByteArray();
     }
 
+    /**
+     * 人脸预览检测的最长边：与 640 输入模型匹配，减少低算力设备的送检耗时。
+     */
+    private static final int FACE_DETECT_MAX_SIDE = 640;
+    /**
+     * 预览框保留窗口，避免低算力设备在下一次检测返回前清框。
+     */
+    private static final long FACE_BOX_HOLD_MS = 2500;
+
+    /**
+     * 缩到最长边不超过 maxSide；已足够小则原样返回，调用方按引用判断是否回收。
+     */
+    private static Bitmap scaleForDetect(Bitmap source, int maxSide) {
+        int w = source.getWidth(), h = source.getHeight();
+        int longest = Math.max(w, h);
+        if (longest <= maxSide) return source;
+        float scale = maxSide / (float) longest;
+        return Bitmap.createScaledBitmap(source, Math.round(w * scale), Math.round(h * scale), true);
+    }
+
     private static byte[] rgb(Bitmap bitmap) {
         int w = bitmap.getWidth(), h = bitmap.getHeight();
         int[] pixels = new int[w * h];
@@ -734,13 +754,16 @@ public class CaptureActivity extends ScreenActivity {
                 byte[] jpeg = bytes.toByteArray();
                 Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
                 if (bitmap == null) throw new IllegalStateException("人脸画面解码失败");
+                // 低算力设备整帧送检可能超过预览刷新窗口；只缩放预览，拍照学习仍使用原图。
+                Bitmap detectBitmap = scaleForDetect(bitmap, FACE_DETECT_MAX_SIDE);
+                int detectWidth = detectBitmap.getWidth(), detectHeight = detectBitmap.getHeight();
                 try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                    byte[] pixels = rgb(bitmap);
-                    bounds = sdk.detectSingleFaceBounds(pixels, bitmap.getWidth(), bitmap.getHeight());
+                    byte[] pixels = rgb(detectBitmap);
+                    bounds = sdk.detectSingleFaceBounds(pixels, detectWidth, detectHeight);
                     status = getString(R.string.receipt_pages_face_ready);
                     if ("identify".equals(role)) {
                         // 检测和匹配使用同一帧；后台单飞处理，不用阻挡预览的拍照等待窗。
-                        SdkFaceIdentity identity = sdk.faceIdentify(pixels, bitmap.getWidth(), bitmap.getHeight());
+                        SdkFaceIdentity identity = sdk.faceIdentify(pixels, detectWidth, detectHeight);
                         if (identity != null && identity.isMatched() && identity.getPersonId() > 0) {
                             Staff staff = ReceiptApplication.getInstance().store.staff(identity.getPersonId());
                             if (staff != null && staff.active) recognized = staff;
@@ -752,6 +775,7 @@ public class CaptureActivity extends ScreenActivity {
                     }
                     faceDiagnostic = null;
                 } finally {
+                    if (detectBitmap != bitmap) detectBitmap.recycle();
                     bitmap.recycle();
                 }
             } catch (Exception e) {

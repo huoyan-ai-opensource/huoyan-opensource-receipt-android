@@ -20,6 +20,8 @@ Download the assets from the same GitHub release and verify SHA256SUMS. Confirm 
 
 The App and JAR have independent versions. Client 2.1.1 is currently a development build on `develop`; the open source receiving App and internal client both reference this JAR. Released assets remain unchanged. Do not replace it with an older JAR merely because its number matches the App. Do not combine duplicate runtime libraries from the ZIP and another dependency source. Confirm the actual deployed SDK version and capabilities.
 
+SDK initialization reports the host APK's actual `versionName` as `app_version`, using the supplied Context. It does not report the JAR version or add a `receipt-` prefix. Android hosts should use `new HuoyanReceiptClient(context, config)` for both AIDL and WS; the current open source App reports `2.0.0`. WS clients without a Context, or hosts whose package version cannot be read, omit the version so the SDK retains its known value instead of substituting a library version.
+
 ### Source and licensing
 
 Project business source is licensed under Apache License 2.0. Third party libraries, fonts, and vendor components retain their own terms. The published Demo signing key is for noncommercial experiments and tests. It is not a commercial signing key and does not grant a runtime license for the external SDK.

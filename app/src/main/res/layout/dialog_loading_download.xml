@@ -36,18 +36,11 @@
 
         <TextView
             android:id="@+id/close"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="@dimen/dp_48"
+            style="@style/ReceiptLineDialogAction"
+            android:layout_width="@dimen/dp_100"
+            android:layout_weight="0"
             android:layout_marginTop="@dimen/dp_8"
-            android:background="@drawable/btn_white_stroke_979797_radius_3"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingHorizontal="@dimen/dp_44"
-            android:paddingVertical="@dimen/dp_8"
             android:text="@string/button_close"
-            android:textColor="#555555"
-            android:textSize="@dimen/sp_8" />
+            android:textColor="#555555" />
     </LinearLayout>
 </LinearLayout>

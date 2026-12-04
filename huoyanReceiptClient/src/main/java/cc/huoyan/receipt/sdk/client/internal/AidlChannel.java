@@ -180,7 +180,8 @@ public final class AidlChannel implements AutoCloseable {
                 details.addProperty("activation_serial", certificate.getActivationSerial());
                 return details;
             case "init":
-                return base(service.init(params.get("app_version").getAsString()), command);
+                return base(service.init(params.has("app_version")
+                        ? params.get("app_version").getAsString() : null), command);
             case "queryLicenseModels":
                 return models(requireReply(service.queryLicenseModels(
                         params.get("activation_code").getAsString()), command));

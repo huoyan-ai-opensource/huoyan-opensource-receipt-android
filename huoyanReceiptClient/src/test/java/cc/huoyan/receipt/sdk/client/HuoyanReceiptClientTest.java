@@ -1,5 +1,9 @@
 package cc.huoyan.receipt.sdk.client;
 
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+
 import com.google.gson.*;
 
 import org.java_websocket.WebSocket;
@@ -87,6 +91,55 @@ public class HuoyanReceiptClientTest {
         client.initialize();
         assertEquals(1, object.inits.get());
         assertEquals(1, face.inits.get());
+    }
+
+    @Test
+    public void initializationWithoutContextDoesNotInventAnAppVersion() throws Exception {
+        client.initialize();
+        assertFalse(object.params.has("app_version"));
+        assertEquals("zh", object.params.get("language").getAsString());
+    }
+
+    @Test
+    public void initializationReportsEachHostsApkVersionInsteadOfTheClientJarVersion() throws Exception {
+        HostContext first = new HostContext("host.first", " 7.8.9 ", false);
+        HostContext second = new HostContext("host.second", "1.0.0-warehouse", false);
+        try (HuoyanReceiptClient firstClient = new HuoyanReceiptClient(first,
+                SdkConfig.websocket(object.endpoint()));
+             HuoyanReceiptClient secondClient = new HuoyanReceiptClient(second,
+                     SdkConfig.websocket(object.endpoint()))) {
+            firstClient.initialize();
+            assertEquals("7.8.9", object.params.get("app_version").getAsString());
+            assertEquals("host.first", first.queriedPackage);
+            secondClient.initialize();
+            assertEquals("1.0.0-warehouse", object.params.get("app_version").getAsString());
+            assertEquals("host.second", second.queriedPackage);
+        }
+        assertEquals(2, object.inits.get());
+    }
+
+    @Test
+    public void initializationStillSucceedsWithoutAVersionWhenTheHostPackageCannotBeRead() throws Exception {
+        HostContext host = new HostContext("host.missing", "7.8.9", true);
+        try (HuoyanReceiptClient hosted = new HuoyanReceiptClient(host,
+                SdkConfig.websocket(object.endpoint()))) {
+            hosted.initialize();
+            assertFalse(object.params.has("app_version"));
+            assertEquals("host.missing", host.queriedPackage);
+        }
+        assertEquals(1, object.inits.get());
+    }
+
+    @Test
+    public void initializationOmitsNullEmptyAndWhitespaceHostVersions() throws Exception {
+        for (String version : new String[]{null, "", " \t "}) {
+            try (HuoyanReceiptClient hosted = new HuoyanReceiptClient(
+                    new HostContext("host.empty", version, false), SdkConfig.websocket(object.endpoint()))) {
+                hosted.initialize();
+                assertFalse(object.params.has("app_version"));
+            }
+        }
+        assertEquals(3, object.inits.get());
     }
 
     @Test
@@ -454,6 +507,44 @@ public class HuoyanReceiptClientTest {
             english.initialize();
             assertEquals(Arrays.asList("getCapabilities", "init"), object.commands);
             assertEquals("en", object.params.get("language").getAsString());
+        }
+    }
+
+    /**
+     * 仅为版本查询提供宿主信息；实际初始化请求仍经过客户端和本地 WS 桩。
+     */
+    private static final class HostContext extends Context {
+        private final String packageName;
+        private final PackageManager packageManager;
+        private String queriedPackage;
+
+        HostContext(String packageName, String version, boolean missing) {
+            this.packageName = packageName;
+            packageManager = new PackageManager() {
+                @Override
+                public PackageInfo getPackageInfo(String requestedPackage, int flags) throws NameNotFoundException {
+                    queriedPackage = requestedPackage;
+                    if (missing) throw new NameNotFoundException(requestedPackage);
+                    PackageInfo info = new PackageInfo();
+                    info.versionName = version;
+                    return info;
+                }
+            };
+        }
+
+        @Override
+        public Context getApplicationContext() {
+            return this;
+        }
+
+        @Override
+        public String getPackageName() {
+            return packageName;
+        }
+
+        @Override
+        public PackageManager getPackageManager() {
+            return packageManager;
         }
     }
 

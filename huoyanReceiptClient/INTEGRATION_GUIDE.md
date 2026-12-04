@@ -20,6 +20,8 @@
 
 App 2.0.0 与 JAR 分别版本化；当前 2.1.1 为 `develop` 分支开发版本，开源收菜 App 和内部客户端统一引用本版 JAR。不要因 App 发布 2.0.0 而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
 
+SDK 初始化的 `app_version` 读取传入 Context 所属 APK 的实际 `versionName`，不会上报 JAR 版本或添加 `receipt-` 前缀。AIDL 与 WS 的 Android 宿主均应使用 `new HuoyanReceiptClient(context, config)`；当前开源 App 上报 `2.0.0`。无 Context 的 WS 实例或包版本不可查时不提供版本，SDK 保留已有版本，不用客户端版本兜底。
+
 ### 源码与许可
 
 本项目自有源码使用 Apache License 2.0；第三方库、字体及供应商组件遵循各自声明。随库 Demo 签名仅供非商业实验与测试，不是商用签名，也不授予外部 SDK 的运行许可。识别功能需要配套 SDK 的有效授权。

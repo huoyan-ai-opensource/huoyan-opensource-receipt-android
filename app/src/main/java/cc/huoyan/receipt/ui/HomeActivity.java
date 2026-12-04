@@ -1,9 +1,7 @@
 package cc.huoyan.receipt.ui;
 
-import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,6 +14,7 @@ import java.util.concurrent.Executors;
 import cc.huoyan.receipt.BuildConfig;
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.data.SPManager;
+import cc.huoyan.receipt.device.DeviceInformation;
 import cc.huoyan.receipt.sdk.client.SdkSnapshot;
 
 /**
@@ -40,7 +39,7 @@ public final class HomeActivity extends ScreenActivity {
         TextView clientVersion = findViewById(R.id.homeClientVersion);
         clientVersion.setText(getString(R.string.home_client_version, BuildConfig.VERSION_NAME));
         TextView serialLabel = findViewById(R.id.homeSerial);
-        String serial = readDeviceSerial();
+        String serial = DeviceInformation.hardwareSerial();
         serialLabel.setText(getString(R.string.home_serial,
                 serial == null ? getString(R.string.text_unavailable) : serial));
         ((TextView) findViewById(R.id.aboutDevice)).setText(getString(R.string.receipt_pages_about_device));
@@ -171,32 +170,6 @@ public final class HomeActivity extends ScreenActivity {
         findViewById(R.id.homeSdkStartupProgress).setVisibility(waiting ? View.VISIBLE : View.GONE);
         TextView label = findViewById(R.id.homeSdkVersion);
         if (!text.contentEquals(label.getText())) label.setText(text);
-    }
-
-    @SuppressLint("MissingPermission")
-    private static String readDeviceSerial() {
-        String serial = readSerialProperty("ro.serialno");
-        if (serial != null) return serial;
-        serial = readSerialProperty("ro.boot.serialno");
-        if (serial != null) return serial;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                serial = availableValue(Build.getSerial());
-                if (serial != null) return serial;
-            } catch (SecurityException ignored) {
-                // 普通应用可能没有读取硬件序列号的权限。
-            }
-        }
-        return availableValue(Build.SERIAL);
-    }
-
-    private static String readSerialProperty(String key) {
-        try {
-            Class<?> properties = Class.forName("android.os.SystemProperties");
-            return availableValue((String) properties.getMethod("get", String.class).invoke(null, key));
-        } catch (ReflectiveOperationException | SecurityException ignored) {
-            return null;
-        }
     }
 
     private static String availableValue(String value) {

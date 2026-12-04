@@ -1,5 +1,7 @@
 import com.android.build.api.instrumentation.*
-import org.objectweb.asm.*
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
 
 plugins { id 'com.android.application' }
 
@@ -86,7 +88,7 @@ tasks.named('preBuild').configure { dependsOn(generateLocalizedAppName) }
 dependencies {
     implementation files('src/main/libs/AclasDriverSdk.jar')
     // 客户端源码更新后显式执行 :huoyanReceiptClient:updateAppSdkJar。
-    implementation files('src/main/libs/huoyan-receipt-client-2.1.0.jar')
+    implementation files('src/main/libs/huoyan-receipt-client-2.1.1.jar')
     implementation libs.appcompat
     implementation libs.material
     implementation libs.constraintlayout
@@ -106,9 +108,11 @@ dependencies {
 // 保留参考 App 对 USBMonitor 的四处枚举修复，避免后台枚举设备异常。
 abstract class UsbMonitorCompatVisitor implements AsmClassVisitorFactory<InstrumentationParameters.None> {
     boolean isInstrumentable(ClassData data) { data.className == 'com.serenegiant.usb.USBMonitor' }
+
     ClassVisitor createClassVisitor(ClassContext context, ClassVisitor next) {
         new ClassVisitor(Opcodes.ASM9, next) {
             int replacements
+
             MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
                 new MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
                     void visitMethodInsn(int opcode, String owner, String method, String desc, boolean isInterface) {
@@ -119,6 +123,7 @@ abstract class UsbMonitorCompatVisitor implements AsmClassVisitorFactory<Instrum
                     }
                 }
             }
+
             void visitEnd() {
                 if (replacements != 4) throw new GradleException("USBMonitor 枚举补丁预期 4 处，实际 ${replacements}")
                 super.visitEnd()
@@ -126,6 +131,7 @@ abstract class UsbMonitorCompatVisitor implements AsmClassVisitorFactory<Instrum
         }
     }
 }
+
 androidComponents {
     onVariants(selector().all()) { variant ->
         variant.instrumentation.transformClassesWith(UsbMonitorCompatVisitor, InstrumentationScope.ALL) {}

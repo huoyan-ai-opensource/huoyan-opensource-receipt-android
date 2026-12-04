@@ -7,6 +7,7 @@ import com.google.gson.*;
 
 import cc.huoyan.receipt.sdk.client.internal.AidlChannel;
 import cc.huoyan.receipt.sdk.client.internal.WsChannel;
+import cc.huoyan.receipt.sdk.client.internal.SdkMessages;
 
 /**
  * 收菜 SDK 的单一业务入口。一个实例的全部方法及 close 必须在同一个后台线程串行调用。
@@ -18,6 +19,8 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     private final WsChannel websocket;
     private final Domain object;
     private final Domain face;
+    private final String language;
+    private final SdkMessages messages;
     private boolean closed;
 
     /**
@@ -32,11 +35,13 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      */
     public HuoyanReceiptClient(Context context, SdkConfig config) {
         if (config == null) throw new IllegalArgumentException("SDK 配置不能为空");
+        language = config.getLanguage();
+        messages = new SdkMessages(language);
         this.context = context == null ? null : context.getApplicationContext();
         if (config.isAidl() && this.context == null)
-            throw new IllegalArgumentException("AIDL 连接需要 Application Context");
-        aidl = config.isAidl() ? new AidlChannel(this.context) : null;
-        websocket = config.isAidl() ? null : new WsChannel(config.getEndpoint());
+            throw argument("AIDL 连接需要 Application Context");
+        aidl = config.isAidl() ? new AidlChannel(this.context, language) : null;
+        websocket = config.isAidl() ? null : new WsChannel(config.getEndpoint(), language);
         object = new Domain(false);
         face = config.isAidl() ? new Domain(true) : object;
     }
@@ -48,6 +53,47 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         requireWorker();
         SdkSnapshot.Domain snapshot = object.inspect();
         return new SdkSnapshot(snapshot, face == object ? snapshot : face.inspect());
+    }
+
+    /**
+     * 只读公共授权详情，不初始化、不激活，也不切换当前配置的 AIDL/WS 通道。
+     */
+    public SdkCertificateInfo certificateInfo() throws Exception {
+        requireWorker();
+        try {
+            return SdkCertificateInfo.parse(object.call("getCertInfo", new JsonObject(), null));
+        } catch (IllegalStateException invalid) {
+            throw state(invalid.getMessage(), invalid);
+        }
+    }
+
+    /**
+     * 由 SDK 使用设备签名查询指定应用的更新；不初始化、不下载、不触发 SDK 自更新。
+     */
+    public SdkAppUpdateInfo checkAppUpdate(String appChannel, int versionCode) throws Exception {
+        requireWorker();
+        try {
+            SdkAppUpdateInfo.validateRequest(appChannel, versionCode);
+        } catch (IllegalArgumentException invalid) {
+            if (!"en".equals(language)) throw invalid;
+            throw argument(versionCode < 1 ? "The app version code must be a positive integer"
+                    : "The app channel must contain 1 to 50 lowercase letters, digits or underscores and start with a letter", invalid);
+        }
+        JsonObject params = new JsonObject();
+        params.addProperty("app_channel", appChannel);
+        params.addProperty("version_code", versionCode);
+        try {
+            return SdkAppUpdateInfo.parse(object.call("checkAppUpdate", params, null), appChannel, versionCode);
+        } catch (SdkException failure) {
+            // 只读查询也不自动重发；旧 SDK 的明确“不支持”错误保留给调用方。
+            if (!failure.isResultUnknown()) throw failure;
+            throw new SdkException("en".equals(language)
+                    ? "The SDK update query did not return a result. Please check again later."
+                    : "SDK 应用更新查询未取得结果，请稍后重新查询", failure.getCode(), false, failure);
+        } catch (IllegalStateException invalid) {
+            throw new SdkException("en".equals(language) ? "Invalid SDK update response. Please retry."
+                    : invalid.getMessage(), null, false, invalid);
+        }
     }
 
     /**
@@ -90,10 +136,10 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         java.util.List<SdkLicenseModel> result = new java.util.ArrayList<>();
         java.util.Set<String> codes = new java.util.HashSet<>();
         for (JsonElement entry : models) {
-            if (!entry.isJsonObject()) throw new IllegalStateException("SDK 模型列表格式不完整");
+            if (!entry.isJsonObject()) throw state("SDK 模型列表格式不完整");
             JsonObject model = entry.getAsJsonObject();
             String modelCode = requiredText(WsChannel.text(model, "model_code"), "模型编码");
-            if (!codes.add(modelCode)) throw new IllegalStateException("SDK 模型列表含重复编码");
+            if (!codes.add(modelCode)) throw state("SDK 模型列表含重复编码");
             String name = WsChannel.text(model, "model_name");
             result.add(new SdkLicenseModel(modelCode, name.isEmpty() ? modelCode : name,
                     WsChannel.text(model, "chip")));
@@ -118,13 +164,13 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * 兼容业务领域选择，公共授权始终提交到同一 Core。
      */
     private Domain domain(SdkDomain domain) {
-        if (domain == null) throw new IllegalArgumentException("SDK 领域不能为空");
+        if (domain == null) throw argument("SDK 领域不能为空");
         return object;
     }
 
-    private static String requiredText(String value, String label) {
+    private String requiredText(String value, String label) {
         if (value == null || value.trim().isEmpty())
-            throw new IllegalArgumentException(label + "不能为空");
+            throw argument(label + "不能为空");
         return value.trim();
     }
 
@@ -137,7 +183,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         object.prepare("recognize");
         JsonObject result = object.call("recognize", jpegParams(), jpeg);
         JsonArray items = array(result, "items");
-        if (items.size() != 1) throw new IllegalStateException(items.size() == 0
+        if (items.size() != 1) throw state(items.size() == 0
                 ? "未识别到物料，请人工确认" : "检测到多件物料，请分开称重并人工确认");
         String clazz = WsChannel.text(items.get(0).getAsJsonObject(), "clazz");
         validateClazz(clazz);
@@ -161,7 +207,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
             long uid = Long.parseLong(text);
             if (uid > 0) return uid;
         } catch (RuntimeException ignored) { /* 不把缺失、零、负值或溢出 UID 当成学习成功。 */ }
-        throw new SdkException("SDK 未返回有效样本编号，请核对学习结果后再操作", null, true, null);
+        throw messages.failure(new SdkException("SDK 未返回有效样本编号，请核对学习结果后再操作", null, true, null));
     }
 
     /**
@@ -179,7 +225,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         long pixels = (long) width * height;
         if (width <= 0 || height <= 0 || pixels > (32 * 1024 * 1024) / 3
                 || rgb == null || pixels * 3 != rgb.length)
-            throw new IllegalArgumentException("人脸图像尺寸不一致");
+            throw argument("人脸图像尺寸不一致");
         validateImage(rgb);
         face.prepare("detect_face");
         JsonObject params = new JsonObject();
@@ -188,10 +234,10 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         params.addProperty("height", height);
         params.addProperty("max_faces", 8);
         JsonArray faces = array(face.call("detectFace", params, rgb), "faces");
-        if (faces.size() != 1) throw new IllegalStateException(faces.size() == 0
+        if (faces.size() != 1) throw state(faces.size() == 0
                 ? "未检测到人脸，请重新拍照" : "检测到多张人脸，请仅保留收菜人员");
         JsonElement entry = faces.get(0);
-        if (!entry.isJsonObject()) throw new IllegalStateException("SDK 人脸结果不完整");
+        if (!entry.isJsonObject()) throw state("SDK 人脸结果不完整");
         JsonObject result = entry.getAsJsonObject();
         double x = normalizedFaceValue(result, "x");
         double y = normalizedFaceValue(result, "y");
@@ -199,7 +245,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         double boxHeight = normalizedFaceValue(result, "h");
         normalizedFaceValue(result, "score");
         if (boxWidth <= 0 || boxHeight <= 0)
-            throw new IllegalStateException("SDK 人脸坐标无效");
+            throw state("SDK 人脸坐标无效");
 
         // AIDL 和 WS 都保留 SDK 原始归一化框，框的右边或下边可能超出画面。
         float left = (float) x;
@@ -207,17 +253,17 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         float visibleWidth = Math.min((float) boxWidth, 1f - left);
         float visibleHeight = Math.min((float) boxHeight, 1f - top);
         if (visibleWidth <= 0 || visibleHeight <= 0)
-            throw new IllegalStateException("SDK 人脸框超出照片范围");
+            throw state("SDK 人脸框超出照片范围");
         return new float[]{left, top, visibleWidth, visibleHeight};
     }
 
-    private static double normalizedFaceValue(JsonObject result, String key) {
+    private double normalizedFaceValue(JsonObject result, String key) {
         JsonElement field = result.get(key);
         if (field == null || !field.isJsonPrimitive() || !field.getAsJsonPrimitive().isNumber())
-            throw new IllegalStateException("SDK 人脸结果不完整");
+            throw state("SDK 人脸结果不完整");
         double value = field.getAsDouble();
         if (!Double.isFinite(value) || value < 0 || value > 1)
-            throw new IllegalStateException("SDK 人脸坐标无效");
+            throw state("SDK 人脸坐标无效");
         return value;
     }
 
@@ -228,7 +274,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         requireWorker();
         validateClazz(clazz);
         if (page < 1 || size < 1 || size > 100)
-            throw new IllegalArgumentException("样本分页参数无效");
+            throw argument("样本分页参数无效");
         object.prepare("item_query");
         JsonObject params = new JsonObject();
         params.addProperty("clazz", clazz);
@@ -238,7 +284,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         long total = positiveInteger(data, "total", true);
         int current = Math.toIntExact(positiveInteger(data, "current", false));
         int pages = Math.toIntExact(positiveInteger(data, "pages", true));
-        if (current != page) throw new IllegalStateException("SDK 样本页码不一致");
+        if (current != page) throw state("SDK 样本页码不一致");
         java.util.List<SdkLearningPage.Image> images = new java.util.ArrayList<>();
         java.util.Set<Long> seen = new java.util.HashSet<>();
         for (JsonElement entry : array(data, "items")) {
@@ -247,17 +293,17 @@ public final class HuoyanReceiptClient implements AutoCloseable {
             Boolean available = bool(image, "image_available");
             String url = WsChannel.text(image, "image_url");
             if (!seen.add(uid) || available == null)
-                throw new IllegalStateException("SDK 样本格式无效");
+                throw state("SDK 样本格式无效");
             if (available) {
                 java.net.URI address = java.net.URI.create(url);
                 if (!("http".equalsIgnoreCase(address.getScheme()) || "https".equalsIgnoreCase(address.getScheme()))
                         || address.getHost() == null)
-                    throw new IllegalStateException("SDK 样本图片地址无效");
+                    throw state("SDK 样本图片地址无效");
             }
             images.add(new SdkLearningPage.Image(uid, available, url));
         }
         if (images.size() > size || images.size() > total || (total > 0 && pages < current))
-            throw new IllegalStateException("SDK 样本分页信息无效");
+            throw state("SDK 样本分页信息无效");
         return new SdkLearningPage(total, current, pages, images);
     }
 
@@ -278,7 +324,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      */
     public void forgetImage(long uid) throws Exception {
         requireWorker();
-        if (uid <= 0) throw new IllegalArgumentException("样本编号无效");
+        if (uid <= 0) throw argument("样本编号无效");
         object.prepare("item_forget");
         JsonObject params = new JsonObject();
         params.addProperty("uid", uid);
@@ -291,7 +337,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     public java.util.List<float[]> detect(byte[] jpeg, int width, int height) throws Exception {
         requireWorker();
         validateImage(jpeg);
-        if (width <= 0 || height <= 0) throw new IllegalArgumentException("预览尺寸无效");
+        if (width <= 0 || height <= 0) throw argument("预览尺寸无效");
         object.prepare("detect");
         java.util.List<float[]> boxes = new java.util.ArrayList<>();
         for (JsonElement entry : array(object.call("detect", jpegParams(), jpeg), "boxes")) {
@@ -301,13 +347,13 @@ public final class HuoyanReceiptClient implements AutoCloseable {
             for (int i = 0; i < 4; i++) {
                 JsonElement value = box.get(keys[i]);
                 if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
-                    throw new IllegalStateException("SDK 检测框不完整");
+                    throw state("SDK 检测框不完整");
                 values[i] = value.getAsFloat();
                 if (!Float.isFinite(values[i]) || values[i] < 0 || (i >= 2 && values[i] == 0))
-                    throw new IllegalStateException("SDK 检测框无效");
+                    throw state("SDK 检测框无效");
             }
             if (values[0] + values[2] > width || values[1] + values[3] > height)
-                throw new IllegalStateException("SDK 检测框超出照片范围");
+                throw state("SDK 检测框超出照片范围");
             values[0] /= width;
             values[2] /= width;
             values[1] /= height;
@@ -317,11 +363,11 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         return boxes;
     }
 
-    private static long positiveInteger(JsonObject object, String key, boolean allowZero) {
+    private long positiveInteger(JsonObject object, String key, boolean allowZero) {
         String text = WsChannel.text(object, key);
-        if (!text.matches("[0-9]+")) throw new IllegalStateException("SDK 样本字段无效：" + key);
+        if (!text.matches("[0-9]+")) throw state("SDK 样本字段无效：" + key);
         long value = Long.parseLong(text);
-        if (value == 0 && !allowZero) throw new IllegalStateException("SDK 样本字段无效：" + key);
+        if (value == 0 && !allowZero) throw state("SDK 样本字段无效：" + key);
         return value;
     }
 
@@ -331,20 +377,20 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         return params;
     }
 
-    private static JsonArray array(JsonObject object, String key) {
+    private JsonArray array(JsonObject object, String key) {
         if (!object.has(key) || !object.get(key).isJsonArray())
-            throw new IllegalStateException("SDK 回执缺少 " + key);
+            throw state("SDK 回执缺少 " + key);
         return object.getAsJsonArray(key);
     }
 
-    private static void validateImage(byte[] image) {
+    private void validateImage(byte[] image) {
         if (image == null || image.length == 0 || image.length > 32 * 1024 * 1024)
-            throw new IllegalArgumentException("SDK 图片须为非空且不超过 32MiB");
+            throw argument("SDK 图片须为非空且不超过 32MiB");
     }
 
-    private static void validateClazz(String clazz) {
+    private void validateClazz(String clazz) {
         if (clazz == null || !clazz.matches("[A-Za-z0-9]{1,50}"))
-            throw new IllegalArgumentException("物料编码须为 1 至 50 位英文字母或数字");
+            throw argument("物料编码须为 1 至 50 位英文字母或数字");
     }
 
     private static Boolean bool(JsonObject object, String key) {
@@ -353,9 +399,9 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     }
 
     private void requireWorker() {
-        if (closed) throw new IllegalStateException("SDK 客户端已关闭");
+        if (closed) throw state("SDK 客户端已关闭");
         if (context != null && Looper.myLooper() == Looper.getMainLooper())
-            throw new IllegalStateException("SDK 操作必须在后台线程调用");
+            throw state("SDK 操作必须在后台线程调用");
     }
 
     /**
@@ -379,15 +425,15 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     public long faceRegister(byte[] rgb, int width, int height, long personId) throws Exception {
         requireWorker();
         requireRgbFrame(rgb, width, height);
-        if (personId <= 0) throw new IllegalArgumentException("员工标识必须为正整数");
+        if (personId <= 0) throw argument("员工标识必须为正整数");
         face.prepare("register");
         JsonObject params = rgbParams(width, height);
         params.addProperty("person_id", personId);
         JsonObject data = face.call("register", params, rgb);
         if (!data.has("uid") || !data.get("uid").isJsonPrimitive())
-            throw new IllegalStateException("SDK 人脸注册结果缺少 uid");
+            throw state("SDK 人脸注册结果缺少 uid");
         long uid = data.get("uid").getAsLong();
-        if (uid <= 0) throw new IllegalStateException("SDK 人脸注册返回无效 uid");
+        if (uid <= 0) throw state("SDK 人脸注册返回无效 uid");
         return uid;
     }
 
@@ -408,27 +454,33 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         return new SdkFaceIdentity(personId, similarity, matched);
     }
 
-    /** 按员工删除整组人脸（人走/重录前先删旧组）。 */
+    /**
+     * 按员工删除整组人脸（人走/重录前先删旧组）。
+     */
     public void faceForget(long personId) throws Exception {
         requireWorker();
-        if (personId <= 0) throw new IllegalArgumentException("员工标识必须为正整数");
+        if (personId <= 0) throw argument("员工标识必须为正整数");
         face.prepare("forget");
         JsonObject params = new JsonObject();
         params.addProperty("person_id", personId);
         face.call("forget", params, null);
     }
 
-    /** 按 uid 删除单条人脸（注册失败回滚）。 */
+    /**
+     * 按 uid 删除单条人脸（注册失败回滚）。
+     */
     public void faceForgetByUid(long uid) throws Exception {
         requireWorker();
-        if (uid <= 0) throw new IllegalArgumentException("uid 必须为正整数");
+        if (uid <= 0) throw argument("uid 必须为正整数");
         face.prepare("forget");
         JsonObject params = new JsonObject();
         params.addProperty("uid", uid);
         face.call("forgetByUid", params, null);
     }
 
-    /** 底库人数（管理页展示/诊断）。 */
+    /**
+     * 底库人数（管理页展示/诊断）。
+     */
     public int faceUserCount() throws Exception {
         requireWorker();
         face.prepare("user_query");
@@ -443,7 +495,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      */
     public java.util.List<SdkLearningPage.Image> faceUserSamples(long personId) throws Exception {
         requireWorker();
-        if (personId <= 0) throw new IllegalArgumentException("员工标识必须为正整数");
+        if (personId <= 0) throw argument("员工标识必须为正整数");
         face.prepare("user_query");
         JsonObject params = new JsonObject();
         params.addProperty("person_id", personId);
@@ -459,43 +511,43 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         boolean items = data.has("items");
         JsonElement source = data.get(items ? "items" : "uids");
         if (source == null || !source.isJsonArray())
-            throw new IllegalStateException("SDK 人脸明细缺少有效样本列表");
+            throw state("SDK 人脸明细缺少有效样本列表");
         java.util.Map<Long, SdkLearningPage.Image> unique = new java.util.LinkedHashMap<>();
         for (JsonElement entry : source.getAsJsonArray()) {
             if (items && !entry.isJsonObject())
-                throw new IllegalStateException("SDK 人脸样本条目无效");
+                throw state("SDK 人脸样本条目无效");
             JsonElement uid = items ? entry.getAsJsonObject().get("uid") : entry;
             if (uid == null || !uid.isJsonPrimitive() || !uid.getAsJsonPrimitive().isNumber())
-                throw new IllegalStateException("SDK 人脸样本 UID 无效");
+                throw state("SDK 人脸样本 UID 无效");
             final long value;
             try {
                 value = uid.getAsBigDecimal().longValueExact();
             } catch (NumberFormatException | ArithmeticException invalid) {
-                throw new IllegalStateException("SDK 人脸样本 UID 无效", invalid);
+                throw state("SDK 人脸样本 UID 无效", invalid);
             }
-            if (value <= 0) throw new IllegalStateException("SDK 人脸样本 UID 无效");
+            if (value <= 0) throw state("SDK 人脸样本 UID 无效");
             boolean available = false;
             String url = "";
             if (items) {
                 JsonObject image = entry.getAsJsonObject();
                 Boolean imageAvailable = bool(image, "image_available");
                 if (image.has("image_available") && imageAvailable == null)
-                    throw new IllegalStateException("SDK 人脸原图状态无效");
+                    throw state("SDK 人脸原图状态无效");
                 JsonElement address = image.get("image_url");
                 if (Boolean.TRUE.equals(imageAvailable) && address != null && !address.isJsonNull()) {
                     if (!address.isJsonPrimitive() || !address.getAsJsonPrimitive().isString())
-                        throw new IllegalStateException("SDK 人脸原图地址无效");
+                        throw state("SDK 人脸原图地址无效");
                     url = address.getAsString().trim();
                     if (!url.isEmpty()) {
                         final java.net.URI parsed;
                         try {
                             parsed = java.net.URI.create(url);
                         } catch (IllegalArgumentException invalid) {
-                            throw new IllegalStateException("SDK 人脸原图地址无效", invalid);
+                            throw state("SDK 人脸原图地址无效", invalid);
                         }
                         if (!("http".equalsIgnoreCase(parsed.getScheme()) || "https".equalsIgnoreCase(parsed.getScheme()))
                                 || parsed.getHost() == null)
-                            throw new IllegalStateException("SDK 人脸原图地址无效");
+                            throw state("SDK 人脸原图地址无效");
                         available = true;
                     }
                 }
@@ -513,11 +565,31 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         return params;
     }
 
-    private static void requireRgbFrame(byte[] rgb, int width, int height) {
+    private void requireRgbFrame(byte[] rgb, int width, int height) {
         long pixels = (long) width * height;
         if (width <= 0 || height <= 0 || rgb == null || pixels * 3 != rgb.length)
-            throw new IllegalArgumentException("人脸图像尺寸不一致");
+            throw argument("人脸图像尺寸不一致");
         validateImage(rgb);
+    }
+
+    private IllegalStateException state(String original) {
+        return state(original, null);
+    }
+
+    private IllegalStateException state(String original, Throwable cause) {
+        String translated = messages.text(original);
+        return new IllegalStateException(translated, cause == null && !java.util.Objects.equals(original, translated)
+                ? new IllegalStateException(original) : cause);
+    }
+
+    private IllegalArgumentException argument(String original) {
+        return argument(original, null);
+    }
+
+    private IllegalArgumentException argument(String original, Throwable cause) {
+        String translated = messages.text(original);
+        return new IllegalArgumentException(translated, cause == null && !java.util.Objects.equals(original, translated)
+                ? new IllegalArgumentException(original) : cause);
     }
 
     private final class Domain {
@@ -527,12 +599,21 @@ public final class HuoyanReceiptClient implements AutoCloseable {
 
         Domain(boolean faceDomain) {
             this.faceDomain = faceDomain;
-            label = faceDomain ? "人脸服务" : "识别服务";
+            label = "en".equals(language) ? (faceDomain ? "Face service" : "Recognition service")
+                    : (faceDomain ? "人脸服务" : "识别服务");
         }
 
         JsonObject call(String command, JsonObject params, byte[] image) throws Exception {
-            return aidl == null ? websocket.request(command, params, image)
-                    : aidl.request(faceDomain, command, params, image);
+            try {
+                return aidl == null ? websocket.request(command, params, image)
+                        : aidl.request(faceDomain, command, params, image);
+            } catch (SdkException failure) {
+                throw messages.failure(failure);
+            } catch (IllegalStateException failure) {
+                throw state(failure.getMessage(), failure);
+            } catch (IllegalArgumentException failure) {
+                throw argument(failure.getMessage(), failure);
+            }
         }
 
         SdkConnectionResult checkConnection() throws Exception {
@@ -549,8 +630,10 @@ public final class HuoyanReceiptClient implements AutoCloseable {
             Object connection = aidl == null ? websocket.connect() : aidl.connectObject();
             if (connection.equals(initializedConnection)) return;
             requireUnified(call("getCapabilities", null, null));
+            // AIDL 的既有 init 签名不能加参；尾追加配置事务后再启动，中文回切也需同步。
+            if (aidl != null) call("configureLanguage", new JsonObject(), null);
             JsonObject params = new JsonObject();
-            params.addProperty("app_version", "receipt-2.1.0");
+            params.addProperty("app_version", "receipt-2.1.1");
             call("init", params, null);
             initializedConnection = connection;
         }
@@ -559,7 +642,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
             JsonObject caps = call("getCapabilities", null, null);
             requireUnified(caps);
             if (!Boolean.TRUE.equals(bool(caps, capability)))
-                throw new IllegalStateException("当前 SDK 未提供" + label + "所需能力：" + capability);
+                throw state("当前 SDK 未提供" + (faceDomain ? "人脸服务" : "识别服务") + "所需能力：" + capability);
             object.initialize();
         }
 
@@ -572,7 +655,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
                 state = call("getStatus", null, null);
             } catch (Exception error) {
                 if (Thread.currentThread().isInterrupted()) throw error;
-                errorText = label + "：" + error.getMessage();
+                errorText = label + ("en".equals(language) ? ": " : "：") + error.getMessage();
             }
             return new SdkSnapshot.Domain(Boolean.TRUE.equals(bool(caps, "recognize")),
                     Boolean.TRUE.equals(bool(caps, "item_learn")), Boolean.TRUE.equals(bool(caps, "detect_face")),
@@ -583,7 +666,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         private void requireUnified(JsonObject caps) {
             // 复合壳上报 receipt_unified=true；纯识物壳没有该字段，允许接入。
             if (caps.has("receipt_unified") && !Boolean.TRUE.equals(bool(caps, "receipt_unified")))
-                throw new IllegalStateException("当前地址不是统一收菜 SDK 服务");
+                throw state("当前地址不是统一收菜 SDK 服务");
         }
     }
 }

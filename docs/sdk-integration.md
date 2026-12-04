@@ -2,7 +2,7 @@
 
 配套 SDK 在 `huoyan-sdk-android-universal` 工程构建，安装包名为 `cc.huoyan`。开源收菜 App 使用 `cc.huoyan.opensource.receipt`，两个 APK 分别安装。
 
-App 通过 `app/src/main/libs/huoyan-receipt-client-2.1.0.jar` 里的 `HuoyanReceiptClient` 调用。`sdk/ReceiptSdk` 负责读取公共端点偏好及注入 Application Context，协议与服务生命周期由客户端模块管理。[客户端接入配置和打包方法](../huoyanReceiptClient/README.md)
+App 通过 `app/src/main/libs/huoyan-receipt-client-2.1.1.jar` 里的 `HuoyanReceiptClient` 调用。`sdk/ReceiptSdk` 负责读取公共端点偏好及注入 Application Context，协议与服务生命周期由客户端模块管理。[客户端接入配置和打包方法](../huoyanReceiptClient/README.md)
 
 物料和人脸共用一套设备身份、授权及模型生命周期。主页“开始收菜”卡片和当前页激活弹窗统一展示“识别能力”，查询模型和激活都经当前所选连接执行。
 
@@ -24,7 +24,7 @@ App 通过 `app/src/main/libs/huoyan-receipt-client-2.1.0.jar` 里的 `HuoyanRec
 | --- | --- |
 | `connect()` | 经所选连接查询公共能力和状态，分别返回物料和人脸的连接结果 |
 | `inspect()` | 查询公共 getCapabilities 和 getStatus，分别展示业务能力、授权及模型状态 |
-| `initialize()` | 每次新连接执行一次公共 init，传入 app_version=receipt-2.1.0，随后可检查激活和模型状态 |
+| `initialize()` | 每次新连接执行一次公共 init，传入 app_version=receipt-2.1.1，随后可检查激活和模型状态 |
 | `recognize(jpeg)` | 物料域 recognize，JPEG；只接受单件 clazz，保留前导零 |
 | `learn(clazz,jpeg)` | 物料域 itemLearn，JPEG；clazz 是本地物料 code，返回有效正数 UID |
 | `detectSingleFace(rgb,w,h)` | 人脸域 detectFace，format=rgb、width、height、max_faces=8。紧凑 RGB888，恰好一张合法且有画内面积的人脸框才通过。AIDL 与 WS 使用同一校验，右、下边超出画面时只保留画内部分 |

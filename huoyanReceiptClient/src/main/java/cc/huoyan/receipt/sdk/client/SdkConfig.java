@@ -13,13 +13,35 @@ public final class SdkConfig {
     public static final String OBJECT_ENDPOINT = ENDPOINT;
     public static final String FACE_ENDPOINT = ENDPOINT;
     private final URI endpoint;
+    private final String language;
 
     private SdkConfig(String value) {
-        this.endpoint = endpoint(value);
+        this(endpoint(value), "zh");
     }
 
     private SdkConfig() {
-        endpoint = null;
+        this(null, "zh");
+    }
+
+    private SdkConfig(URI endpoint, String language) {
+        this.endpoint = endpoint;
+        this.language = language;
+    }
+
+    /**
+     * 返回独立语言配置，不修改当前配置或其他客户端；宿主负责传入实际界面语言。
+     */
+    public SdkConfig withLanguage(String language) {
+        if (!"zh".equals(language) && !"en".equals(language))
+            throw new IllegalArgumentException("SDK 语言只支持 zh 或 en");
+        return new SdkConfig(endpoint, language);
+    }
+
+    /**
+     * 未显式指定时保留中文兼容行为。
+     */
+    public String getLanguage() {
+        return language;
     }
 
     /**
@@ -72,7 +94,9 @@ public final class SdkConfig {
         return endpoint == null;
     }
 
-    /** WS 地址；本机 AIDL 返回 null。 */
+    /**
+     * WS 地址；本机 AIDL 返回 null。
+     */
     public URI getEndpoint() {
         return endpoint;
     }

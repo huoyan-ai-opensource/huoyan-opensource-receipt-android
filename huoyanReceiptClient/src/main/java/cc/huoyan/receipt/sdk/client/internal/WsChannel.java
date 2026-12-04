@@ -18,19 +18,26 @@ import java.util.concurrent.*;
  */
 public final class WsChannel implements AutoCloseable {
     private final URI endpoint;
+    private final String language;
     private Session session;
     private boolean closed;
     private long generation;
 
     public WsChannel(URI endpoint) {
+        this(endpoint, "zh");
+    }
+
+    public WsChannel(URI endpoint, String language) {
         this.endpoint = endpoint;
+        this.language = language;
     }
 
     /**
      * 业务操作串行调用；连接回调只完成当前会话的 Future。
      */
     public long connect() throws Exception {
-        if (closed) throw new IllegalStateException("SDK 客户端已关闭");
+        if (closed)
+            throw new IllegalStateException(localized("SDK 客户端已关闭", "The SDK client is closed."));
         if (session != null && session.isOpen()) return generation;
         if (session != null) session.close();
         Session next = new Session();
@@ -41,7 +48,7 @@ public final class WsChannel implements AutoCloseable {
             return ++generation;
         } catch (Exception error) {
             next.close();
-            throw new SdkException("SDK 连接失败：" + endpoint, null, false, error);
+            throw new SdkException(localized("SDK 连接失败：", "SDK connection failed: ") + endpoint, null, false, error);
         }
     }
 
@@ -52,7 +59,10 @@ public final class WsChannel implements AutoCloseable {
         JsonObject frame = new JsonObject();
         frame.addProperty("requestId", id);
         frame.addProperty("cmd", command);
-        frame.add("params", params == null ? new JsonObject() : params);
+        // 请求各自携带语言，复制参数避免修改调用方对象或污染下一次请求。
+        JsonObject localizedParams = params == null ? new JsonObject() : params.deepCopy();
+        localizedParams.addProperty("language", language);
+        frame.add("params", localizedParams);
         CompletableFuture<JsonObject> future = new CompletableFuture<>();
         current.pending.put(id, future);
         boolean sending = false;
@@ -65,15 +75,16 @@ public final class WsChannel implements AutoCloseable {
                 buffer.putInt(key.length).put(key).put(image).flip();
                 current.send(buffer);
             }
-            JsonObject result = future.get(30, TimeUnit.SECONDS);
+            // 更新查询在 SDK 内有 30 秒预算，留出回执传输余量，其他命令维持原预算。
+            JsonObject result = future.get("checkAppUpdate".equals(command) ? 40 : 30, TimeUnit.SECONDS);
             if (!result.has("code") || !result.get("code").isJsonPrimitive()
                     || !result.getAsJsonPrimitive("code").isNumber())
-                throw new SdkException("SDK 回执缺少有效错误码", null, true, null);
+                throw new SdkException(localized("SDK 回执缺少有效错误码", "The SDK response has no valid error code."), null, true, null);
             int code = result.get("code").getAsBigDecimal().intValueExact();
             if (code != 0) {
                 String reason = text(result, "message");
                 if (reason.isEmpty()) reason = text(result, "reason");
-                throw new SdkException("SDK " + code + "：" + reason, code,
+                throw new SdkException("SDK " + code + localized("：", ": ") + reason, code,
                         code == 40009, null);
             }
             return result.has("data") && result.get("data").isJsonObject()
@@ -82,7 +93,8 @@ public final class WsChannel implements AutoCloseable {
             throw error;
         } catch (Exception error) {
             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
-            throw new SdkException("SDK 通信中断或超时，操作结果需核对，不能自动重试", null, sending, error);
+            throw new SdkException(localized("SDK 通信中断或超时，操作结果需核对，不能自动重试",
+                    "SDK communication was interrupted or timed out. Verify the result before retrying."), null, sending, error);
         } finally {
             current.pending.remove(id);
         }
@@ -90,6 +102,10 @@ public final class WsChannel implements AutoCloseable {
 
     public static String text(JsonObject object, String key) {
         return object.has(key) && object.get(key).isJsonPrimitive() ? object.get(key).getAsString() : "";
+    }
+
+    private String localized(String chinese, String english) {
+        return "en".equals(language) ? english : chinese;
     }
 
     @Override

@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 import android.os.Build;
 
 import cc.huoyan.receipt.ReceiptApplication;
+import cc.huoyan.receipt.common.LocalePreference;
 import cc.huoyan.receipt.device.camera.CameraConfigEntity;
 import cc.huoyan.receipt.device.camera.RecognizeAreaEntity;
 import cc.huoyan.receipt.sdk.client.SdkConfig;
@@ -78,7 +79,9 @@ public final class SPManager {
         return supportedSdkConnectionMode(savedSdkConnectionMode(prefs().getAll()));
     }
 
-    /** 局域网表单使用当前 WS 主机，改用 AIDL 后显示记住的局域网 IP。 */
+    /**
+     * 局域网表单使用当前 WS 主机，改用 AIDL 后显示记住的局域网 IP。
+     */
     public String getSdkLanIp() {
         Map<String, ?> values = prefs().getAll();
         SdkConnectionMode savedMode = savedSdkConnectionMode(values);
@@ -99,7 +102,8 @@ public final class SPManager {
 
     private static SdkConnectionMode savedSdkConnectionMode(Map<String, ?> values) {
         Object savedMode = values.get("sdk_mode");
-        if (SdkConnectionMode.LOCAL_AIDL.name().equals(savedMode)) return SdkConnectionMode.LOCAL_AIDL;
+        if (SdkConnectionMode.LOCAL_AIDL.name().equals(savedMode))
+            return SdkConnectionMode.LOCAL_AIDL;
         if (SdkConnectionMode.LAN_WS.name().equals(savedMode) || LEGACY_LOCAL_WS.equals(savedMode)
                 || values.get("sdk_lan") instanceof Boolean || values.containsKey("sdk_url")
                 || values.containsKey("sdk_object_url") || values.containsKey("sdk_face_url"))
@@ -142,20 +146,22 @@ public final class SPManager {
      * 首次读取时迁移旧双端口和旧默认地址，保留局域网主机及自定义地址。
      */
     public synchronized SdkConfig getSdkConnection() {
+        String language = LocalePreference.locale(ReceiptApplication.getInstance()).getLanguage();
         SharedPreferences preferences = prefs();
         Map<String, ?> values = preferences.getAll();
         SdkConnectionMode savedMode = savedSdkConnectionMode(values);
         if (supportedSdkConnectionMode(savedMode) == SdkConnectionMode.LOCAL_AIDL) {
-            return SdkConfig.localAidl();
+            return SdkConfig.localAidl().withLanguage(language);
         }
         SdkConfig defaultConfig = SdkConfig.lan(configuredLanIp(values, savedMode));
         SdkConfig saved = readWsConfig(values);
         SdkConfig migrated = saved == null ? defaultConfig : migratePreviousDefault(saved, defaultConfig);
-        if (migrated == saved || savedMode == SdkConnectionMode.LOCAL_AIDL) return migrated;
+        if (migrated == saved || savedMode == SdkConnectionMode.LOCAL_AIDL)
+            return migrated.withLanguage(language);
         if (!preferences.edit().putString("sdk_url", migrated.getEndpoint().toString())
                 .remove("sdk_object_url").remove("sdk_face_url").commit())
             throw new IllegalStateException("保存统一识别服务地址失败");
-        return migrated;
+        return migrated.withLanguage(language);
     }
 
     private static SdkConfig migratePreviousDefault(SdkConfig saved, SdkConfig defaultConfig) {
@@ -184,10 +190,14 @@ public final class SPManager {
         putString("camera_config", json.toJson(value));
     }
 
-    /** 识别区域存储键（4 点坐标 + 参考帧尺寸）。 */
+    /**
+     * 识别区域存储键（4 点坐标 + 参考帧尺寸）。
+     */
     public static final String SP_RECOGNIZE_AREA = "SP_RECOGNIZE_AREA";
 
-    /** 默认识别区域：居中，横向留 10%、纵向留 15%。 */
+    /**
+     * 默认识别区域：居中，横向留 10%、纵向留 15%。
+     */
     public static RecognizeAreaEntity createDefaultRecognizeArea(int w, int h) {
         float mx = Math.max(1f, w * 0.1f);
         float my = Math.max(1f, h * 0.15f);
@@ -203,7 +213,9 @@ public final class SPManager {
         return area;
     }
 
-    /** 读取已保存的识别区域，并按当前帧尺寸等比缩放。 */
+    /**
+     * 读取已保存的识别区域，并按当前帧尺寸等比缩放。
+     */
     public RecognizeAreaEntity getRecognizeArea(int w, int h) {
         String json = getString(SP_RECOGNIZE_AREA, "");
         if (json == null || json.trim().isEmpty()) return createDefaultRecognizeArea(w, h);
@@ -227,7 +239,9 @@ public final class SPManager {
         }
     }
 
-    /** 保存识别区域。 */
+    /**
+     * 保存识别区域。
+     */
     public void putRecognizeArea(RecognizeAreaEntity value) {
         if (value == null || value.getPoints() == null || value.getPoints().size() != 4) return;
         putString(SP_RECOGNIZE_AREA, new com.google.gson.Gson().toJson(value));

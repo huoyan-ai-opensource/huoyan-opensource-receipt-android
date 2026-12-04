@@ -38,7 +38,7 @@ public final class ReceiptActivationViewModel extends ViewModel {
                     if (queried == null || queried.isAidl() != current.isAidl()
                             || !Objects.equals(queried.getEndpoint(), current.getEndpoint()))
                         throw new IllegalStateException("连接已变更，请重新选择模型");
-                    try (HuoyanReceiptClient sdk = client(queried)) {
+                    try (HuoyanReceiptClient sdk = client(queried.withLanguage(current.getLanguage()))) {
                         sdk.activate(SdkDomain.OBJECT, code, model);
                     }
                 }

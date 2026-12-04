@@ -9,7 +9,7 @@
 | 产物 | 本次版本 | 配置 |
 | --- | --- | --- |
 | App | `2.0.0`，`versionCode=2` | `app/build.gradle` 的 `appVersionName` 默认值和 `defaultConfig.versionCode` |
-| 客户端 JAR | `2.1.0` | `huoyanReceiptClient/build.gradle` 的 `clientVersion`，App 的 JAR 依赖同步维护 |
+| 客户端 JAR | `2.1.1`（开发分支） | `huoyanReceiptClient/build.gradle` 的 `clientVersion`，App 的 JAR 依赖同步维护 |
 | SDK 与模型 | 由配套 SDK 实际交付决定 | 运行时查询能力、授权和模型状态，见兼容说明 |
 
 `-PappVersionName` 仅用于显式本地构建，须符合 `MAJOR.MINOR.PATCH`。正式发布 tag 可为 `2.0.0` 或 `v2.0.0`，必须与该 tag 源码中的默认版本完全一致，不能通过命令行覆盖版本来掩盖不匹配。每次新的安装包发布都应递增 `versionCode`。
@@ -22,7 +22,7 @@
 
 ## 附件约定
 
-本次必须提供以下六项，Assets 直接展示文件名，不设置 `label` 或 `#label`：
+已发布的 2.0.0 基线使用客户端 2.1.0，附件如下；后续正式发布须按当前客户端版本重新生成 ZIP 和双语 Word，不静默替换既有附件。Assets 直接展示文件名，不设置 `label` 或 `#label`：
 
 | 附件 | 内容 |
 | --- | --- |

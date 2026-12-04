@@ -61,8 +61,9 @@ public final class SdkDiscovery {
      * 使用独立连接检查指定配置，供独立客户端接入与协议测试使用。
      */
     public static SdkConnectionResult probe(SdkConfig config) throws InterruptedException {
-        if (config.isAidl()) throw new IllegalArgumentException("AIDL 连接请通过客户端 connect() 检查");
-        return probeEndpoint(config.getEndpoint());
+        if (config.isAidl())
+            throw new IllegalArgumentException("AIDL 连接请通过客户端 connect() 检查");
+        return probeEndpoint(config.getEndpoint(), config.getLanguage());
     }
 
     static SdkConnectionResult connection(JsonObject caps, JsonObject status) {
@@ -89,7 +90,7 @@ public final class SdkDiscovery {
                 && value.getAsJsonPrimitive("device_id").isString();
     }
 
-    private static SdkConnectionResult probeEndpoint(URI endpoint) throws InterruptedException {
+    private static SdkConnectionResult probeEndpoint(URI endpoint, String language) throws InterruptedException {
         if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
         String id = "sdk-discovery-" + UUID.randomUUID();
         SdkConnectionResult unavailable = new SdkConnectionResult(false, false);
@@ -101,6 +102,9 @@ public final class SdkDiscovery {
                 JsonObject request = new JsonObject();
                 request.addProperty("requestId", requestId);
                 request.addProperty("cmd", cmd);
+                JsonObject params = new JsonObject();
+                params.addProperty("language", language);
+                request.add("params", params);
                 send(request.toString());
             }
 

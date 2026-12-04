@@ -411,6 +411,52 @@ public class HuoyanReceiptClientTest {
         assertThrows(IllegalStateException.class, () -> client.detect(new byte[]{1}, 10, 10));
     }
 
+    @Test
+    public void englishDailyPromptsPreserveBusinessDataErrorCodesAndUnknownWriteSemantics() throws Exception {
+        try (HuoyanReceiptClient english = new HuoyanReceiptClient(
+                SdkConfig.websocket(object.endpoint()).withLanguage("en"))) {
+            IllegalArgumentException invalid = assertThrows(IllegalArgumentException.class,
+                    () -> english.learn("invalid-clazz", new byte[]{1}));
+            assertTrue(invalid.getMessage().contains("material code"));
+            assertNotNull(invalid.getCause());
+            assertTrue(object.commands.isEmpty());
+            assertEquals("000123", english.recognize(new byte[]{1}));
+            assertEquals("en", object.params.get("language").getAsString());
+            object.faces = 0;
+            IllegalStateException face = assertThrows(IllegalStateException.class,
+                    () -> english.detectSingleFaceBounds(new byte[3], 1, 1));
+            assertTrue(face.getMessage().contains("No face was detected"));
+            object.writeCode = -31;
+            SdkException rejected = assertThrows(SdkException.class, () -> english.forgetImage(42));
+            assertEquals(Integer.valueOf(-31), rejected.getCode());
+            assertFalse(rejected.isResultUnknown());
+            assertTrue(rejected.getMessage().contains("response signature"));
+            assertTrue(rejected.getCause().getMessage().contains("测试拒绝"));
+            object.writeCode = 40009;
+            SdkException unknown = assertThrows(SdkException.class, () -> english.forgetImage(42));
+            assertEquals(Integer.valueOf(40009), unknown.getCode());
+            assertTrue(unknown.isResultUnknown());
+            assertTrue(unknown.getMessage().contains("result is unknown"));
+            english.close();
+            assertEquals("The SDK client is closed.", assertThrows(IllegalStateException.class,
+                    english::inspect).getMessage());
+        }
+        object.faces = 0;
+        assertEquals("未检测到人脸，请重新拍照", assertThrows(IllegalStateException.class,
+                () -> client.detectSingleFaceBounds(new byte[3], 1, 1)).getMessage());
+    }
+
+    @Test
+    public void websocketInitializationCarriesLanguageWithoutAnExtraConfigurationCommand() throws Exception {
+        try (HuoyanReceiptClient english = new HuoyanReceiptClient(
+                SdkConfig.websocket(object.endpoint()).withLanguage("en"))) {
+            english.initialize();
+            english.initialize();
+            assertEquals(Arrays.asList("getCapabilities", "init"), object.commands);
+            assertEquals("en", object.params.get("language").getAsString());
+        }
+    }
+
     private static final class Stub extends WebSocketServer {
         final boolean face;
         final Map<String, JsonObject> pending = new ConcurrentHashMap<>();
@@ -483,8 +529,10 @@ public class HuoyanReceiptClientTest {
                 data.addProperty("user_query", faceQuerySupported);
                 data.addProperty("detect", true);
                 data.addProperty("sdk_version", "0.1.0");
-            } else if ("init".equals(cmd)) inits.incrementAndGet();
-            else if ("getStatus".equals(cmd)) {
+            } else if ("init".equals(cmd)) {
+                params = request.getAsJsonObject("params");
+                inits.incrementAndGet();
+            } else if ("getStatus".equals(cmd)) {
                 if (validStatus) data.addProperty("sdk_state", "NOT_ACTIVATED");
                 data.addProperty("device_id", "protocol-test-device");
                 data.addProperty("model_ready", false);

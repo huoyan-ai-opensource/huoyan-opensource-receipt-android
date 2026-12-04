@@ -23,6 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.LocalePreference;
 import cc.huoyan.receipt.common.ui.AlertConfirmDialogListener;
 import cc.huoyan.receipt.common.ui.AlertDialog;
 import cc.huoyan.receipt.data.SPManager;
@@ -285,7 +286,7 @@ final class SdkConnectionPanel implements SdkConnectionPresenter.View {
 
         @Override
         public SdkConnectionResult probe(String ip) throws Exception {
-            return SdkDiscovery.probe(ip);
+            return SdkDiscovery.probe(SdkConfig.lan(ip).withLanguage(LocalePreference.locale(context).getLanguage()));
         }
 
         @Override

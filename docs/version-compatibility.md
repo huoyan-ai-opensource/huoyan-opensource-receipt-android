@@ -7,11 +7,13 @@ App、客户端 JAR、独立 SDK APK 和模型分别发布，版本号不要求�
 | 部分 | 本次版本或边界 | 查看位置 |
 | --- | --- | --- |
 | 收菜 App | `2.0.0`，`versionCode=2`，包名 `cc.huoyan.opensource.receipt` | `app/build.gradle`，App 首页 |
-| 客户端 JAR | `2.1.0`，Java 11 字节码 | `huoyanReceiptClient/build.gradle`，`app/src/main/libs/huoyan-receipt-client-2.1.0.jar` |
+| 客户端 JAR | `2.1.1`，Java 11 字节码 | `huoyanReceiptClient/build.gradle`，`app/src/main/libs/huoyan-receipt-client-2.1.1.jar` |
 | 独立 SDK APK | 配套复合 SDK，安装包名 `cc.huoyan` | App 的 SDK 状态、`HuoyanReceiptClient.inspect()` |
 | 模型与授权 | 由 SDK 真实能力、状态和激活模型列表决定 | 当前连接的 `getCapabilities`、`getStatus` 及授权回执 |
 
 本发布未固定或承诺一个未知的 SDK APK 版本号。交付时应核对物料 `recognize`、`detect`、`itemLearn`，人脸检测、员工匹配和底库管理等当前接口，以及设备芯片、包名登记和授权范围。连接成功、初始化成功或激活回执成功，均不单独代表两个领域的模型已就绪。
+
+当前开发分支的 2.1.1 同时包含只读授权详情和应用更新查询。`checkAppUpdate` 需要配套 SDK 支持新方法；旧 SDK 明确报不支持，不能当作“没有更新”。AIDL 原方法编号保持不变，新查询仅追加第 42 号方法。
 
 ## Android 与连接方式
 

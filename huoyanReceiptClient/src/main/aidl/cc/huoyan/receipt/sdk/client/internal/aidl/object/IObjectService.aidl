@@ -1,6 +1,8 @@
 package cc.huoyan.receipt.sdk.client.internal.aidl.object;
 
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.CapabilityParcel;
+import cc.huoyan.receipt.sdk.client.internal.aidl.object.CertInfoParcel;
+import cc.huoyan.receipt.sdk.client.internal.aidl.object.AppUpdateResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.StatusSnapshotParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.BaseResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.DetectResultParcel;
@@ -15,6 +17,7 @@ import cc.huoyan.receipt.sdk.client.internal.aidl.object.LicenseModelsParcel;
 interface IObjectService {
     CapabilityParcel getCapabilities() = 0;
     StatusSnapshotParcel getStatus() = 1;
+    CertInfoParcel getCertInfo() = 2;
     BaseResultParcel activate(String activationCode, String modelCode) = 4;
     DetectResultParcel detect(in ImageRequestParcel image) = 6;
     RecognizeResultParcel recognize(in ImageRequestParcel image, int rotate) = 7;
@@ -24,4 +27,7 @@ interface IObjectService {
     ItemClazzImagePageParcel getItemClazzImages(String clazz, int page, int size) = 12;
     BaseResultParcel init(String appVersion) = 16;
     LicenseModelsParcel queryLicenseModels(String activationCode) = 39;
+    AppUpdateResultParcel checkAppUpdate(String appChannel, int versionCode) = 42;
+    AppUpdateResultParcel checkAppUpdateLocalized(String appChannel, int versionCode, String language) = 43;
+    BaseResultParcel configureLanguage(String language) = 44;
 }

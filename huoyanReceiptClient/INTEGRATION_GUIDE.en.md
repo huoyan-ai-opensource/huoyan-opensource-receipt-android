@@ -1,6 +1,6 @@
 # Huoyan Receipt Client Integration Guide
 
-Applies to App 2.0.0 (versionCode 2) and client JAR 2.1.0.
+Applies to App 2.0.0 (versionCode 2) and client JAR 2.1.1.
 
 ## Versions and integration scope
 
@@ -9,8 +9,8 @@ This guide is for Android developers integrating the Huoyan receipt client into 
 | Deliverable | Version and purpose |
 | --- | --- |
 | Receipt App | 2.0.0, versionCode 2. The complete open source business client. |
-| Client JAR | huoyan-receipt-client-2.1.0.jar. Public package cc.huoyan.receipt.sdk.client. |
-| Client ZIP | huoyan-receipt-client-2.1.0.zip. Client, runtime libraries, example, guides, and licenses. |
+| Client JAR | huoyan-receipt-client-2.1.1.jar. Public package cc.huoyan.receipt.sdk.client. |
+| Client ZIP | huoyan-receipt-client-2.1.1.zip. Client, runtime libraries, example, guides, and licenses. |
 | External SDK APK | Package cc.huoyan. Installed separately; authorization and models belong to the SDK. |
 | Host requirements | Java 11 source. WS requires API 24 or later; local AIDL requires API 27 or later. |
 
@@ -18,7 +18,7 @@ This guide is for Android developers integrating the Huoyan receipt client into 
 
 Download the assets from the same GitHub release and verify SHA256SUMS. Confirm the device, chipset, host package registration, activation process, and material and face model support with Huoyan. A connection does not establish that inference is available. Hosts on API 24 through 26 must use WS.
 
-The App and JAR have independent versions. App 2.0.0 uses client 2.1.0; do not replace it with an older JAR merely because its number matches the App. Do not combine duplicate runtime libraries from the ZIP and another dependency source. Confirm the actual deployed SDK version and capabilities.
+The App and JAR have independent versions. Client 2.1.1 is currently a development build on `develop`; the open source receiving App and internal client both reference this JAR. Released assets remain unchanged. Do not replace it with an older JAR merely because its number matches the App. Do not combine duplicate runtime libraries from the ZIP and another dependency source. Confirm the actual deployed SDK version and capabilities.
 
 ### Source and licensing
 
@@ -28,6 +28,24 @@ Source: https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-androi
 Assets: https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.0
 
 ## Host project configuration
+
+### Application update queries
+
+Client 2.1.1 adds `SdkAppUpdateInfo update = sdk.checkAppUpdate("receipt_app", actualVersionCode)`. Call it on the same background serial worker as all other client operations. Use a server-registered channel matching `[a-z][a-z0-9_]{0,49}` and the host APK's actual positive `versionCode`. Wire fields are `app_channel` and `version_code`; AIDL appends method 42 and WS uses `checkAppUpdate`. The SDK signs the Wujing request with its existing device identity. The JAR does not send HTTP directly, initialize the SDK, change its own update channel, download, or install.
+
+Use `SdkConfig.localAidl().withLanguage("en")` or `SdkConfig.lan(ip).withLanguage("en")` to select the host UI language. Supported values are `zh` and `en`; the default remains `zh`. Configurations are immutable: `withLanguage` returns a new configuration, and each client keeps its own request language without changing other clients. Create a new client after the host language changes. The open source receiving App and internal App automatically pass their effective UI language.
+
+The first initialization on a connection also configures the SDK's own UI and self-update prompts. WS uses `init` with `params.language`; AIDL calls appended transaction 44, `configureLanguage(language)`, before the existing `init`. Each client connection configures it once, including switches back to Chinese. Older SDKs without transaction 44 may continue in Chinese; English initialization explicitly requests an SDK upgrade. Update queries remain read-only and do not initialize. Individual requests keep their own language, while the SDK's own UI uses the most recently initialized language.
+
+WS includes `params.language` on each request; an omitted language retains Chinese compatibility. Chinese AIDL update queries keep transaction 42. English queries use the appended `checkAppUpdateLocalized(appChannel, versionCode, language)` transaction 43. Unsupported older SDKs explicitly request an upgrade instead of falling back to Chinese or reporting no update. The SDK handles release notes for the requested language; the JAR reads `changelog` unchanged and never invents or translates release notes.
+
+Optional result fields `changelogOriginal`, `changelogLanguage`, and `changelogTranslationStatus` map to SDK JSON fields `changelog_original`, `changelog_language`, and `changelog_translation_status`. Mark `translated` notes as automatically translated. For `unavailable`, show the original notes with an English notice and continue offering the update; `original` means original notes. Older SDKs without these fields retain original-note behavior and never imply successful translation. Translation failure must not discard the version, URL, size, SHA-256, or force flag.
+
+English instances also localize defined connection, activation, recognition, learning, and face prompts. Unknown Chinese server errors use an English summary based on the stable error code while keeping the original failure in the cause chain. `SdkException.getCode()` and `isResultUnknown()` remain unchanged. Material codes, staff identifiers, model names, and free business text are not translated.
+
+When `available` is true, the result contains channel, version, package URL, SHA-256, byte size as a long, release notes, and the `force` flag. The channel must match the request and the target version must be newer. When false, the query succeeded without an update; only nullable `latestVersionCode` is meaningful and package metadata remains null. Unsupported older SDKs, failed requests, and malformed replies throw instead of becoming “no update”; the client does not switch transports or replay.
+
+The 2.1.1 read-only `certificateInfo()` API is included. `SdkAppUpdateInfo` has a public constructor for host conversions of trusted metadata; replies received through the query are strictly validated. The host owns user confirmation, download, size/hash/package/version/signature checks, and system installation. Download URLs may contain credentials and must not be logged.
 
 Place the client JAR in the host app/libs directory. A plain JAR has no Gradle runtime dependency metadata. Declare the libraries below, or use the libs directory from the distribution ZIP. Do not add duplicate versions through both paths.
 
@@ -42,7 +60,7 @@ android {
     }
 }
 dependencies {
-    implementation files('libs/huoyan-receipt-client-2.1.0.jar')
+    implementation files('libs/huoyan-receipt-client-2.1.1.jar')
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.2'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
@@ -237,7 +255,7 @@ Run the commands above in sequence in PowerShell. On macOS and Linux, replace th
 | Deliverable or check | Acceptance criteria |
 | --- | --- |
 | App APK | Version 2.0.0, versionCode 2, package cc.huoyan.opensource.receipt. Verify its signing certificate and SHA-256. |
-| Client JAR and ZIP | Version 2.1.0. ZIP and App JAR bytes agree; libraries, example, and licenses are present. |
+| Client JAR and ZIP | Version 2.1.1. ZIP and App JAR bytes agree; libraries, example, and licenses are present. |
 | Bilingual guides | Preserve original Word filenames. ZIP and Release Assets contain identical guide bytes. |
 | Actual device | Test recognition, learning, staff identification, sample queries, recovery, and leaving and reopening views. |
 | Business safeguards | The host validates purchase scope, stable weight, final confirmation, staff ownership, and evidence. |

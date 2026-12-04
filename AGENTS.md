@@ -5,7 +5,7 @@
 - 页面和控件结构优先 XML，集合使用 RecyclerView，不用 Java addView 拼静态布局；dp/sp 使用 dimen，固定值不能套用会随 sw 缩放的 dp_N。Java / XML 交付前用 Android Studio 格式化。
 - 业务全部本地；无登录、云业务、备份、导入导出和打印。
 - SDK 视为外部 App（复合 SDK 壳），安装包名 cc.huoyan。连接设置提供本机 AIDL、本机 WS 和局域网 WS。物料、人脸、初始化和授权命令均走所选通道，WS 默认端口为 18086。原识物 AIDL 描述符不变，不得伪造人脸成功。
-- App 只引用 app/src/main/libs/huoyan-receipt-client-2.1.0.jar；客户端源码修改后执行 :huoyanReceiptClient:updateAppSdkJar，同步独立测试与文档。
+- App 只引用 app/src/main/libs/huoyan-receipt-client-2.1.1.jar；客户端源码修改后执行 :huoyanReceiptClient:updateAppSdkJar，同步独立测试与文档。
 - 每条收菜明细须新拍物料照片；自动识别和重新识别调用 SDK，手工录入读取稳定重量后由用户选择物料，不调用 SDK。每单须新拍单人脸且 SDK 检测通过；可先存草稿。
 - 金额使用分和 BigDecimal；完成单据只可作废重录。禁止浮点金额。
 - D:/JDK 的 JDK17、D:/Gradle 缓存。中间产物统一在上级 codexFile。

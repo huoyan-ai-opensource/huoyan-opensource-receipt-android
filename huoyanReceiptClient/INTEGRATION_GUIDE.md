@@ -1,6 +1,6 @@
 # 火眼收菜客户端接入指南
 
-适用版本：App 2.0.0（versionCode 2），客户端 JAR 2.1.0。
+适用版本：App 2.0.0（versionCode 2），客户端 JAR 2.1.1。
 
 ## 版本与接入范围
 
@@ -9,8 +9,8 @@
 | 交付项 | 本次版本与作用 |
 | --- | --- |
 | 收菜 App | 2.0.0，versionCode 2；完整开源业务客户端。 |
-| 客户端 JAR | huoyan-receipt-client-2.1.0.jar；公共包 cc.huoyan.receipt.sdk.client。 |
-| 交付 ZIP | huoyan-receipt-client-2.1.0.zip；包含客户端、运行库、示例、接入指南及许可。 |
+| 客户端 JAR | huoyan-receipt-client-2.1.1.jar；公共包 cc.huoyan.receipt.sdk.client。 |
+| 交付 ZIP | huoyan-receipt-client-2.1.1.zip；包含客户端、运行库、示例、接入指南及许可。 |
 | 外部 SDK APK | 安装包名 cc.huoyan；与 App 分别安装，设备授权和模型由 SDK 管理。 |
 | 宿主环境 | Java 11 源码；WS 适用于 API 24+，本机 AIDL 适用于 API 27+。 |
 
@@ -18,7 +18,7 @@
 
 从 GitHub Releases 下载同一版本的附件并校验 SHA256SUMS。向火眼确认设备、芯片、宿主包名、激活方式以及物料和人脸模型支持；请勿把连接成功等同于模型可以识别。API 24 至 26 的宿主应使用 WS。
 
-App 2.0.0 与 JAR 2.1.0 分别版本化。不要因 App 发布 2.0.0 而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
+App 2.0.0 与 JAR 分别版本化；当前 2.1.1 为 `develop` 分支开发版本，开源收菜 App 和内部客户端统一引用本版 JAR。不要因 App 发布 2.0.0 而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
 
 ### 源码与许可
 
@@ -28,6 +28,24 @@ App 2.0.0 与 JAR 2.1.0 分别版本化。不要因 App 发布 2.0.0 而替换�
 版本附件：https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.0
 
 ## 宿主工程配置
+
+### 应用更新查询
+
+2.1.1 新增 `SdkAppUpdateInfo update = sdk.checkAppUpdate("receipt_app", actualVersionCode)`，在后台串行线程调用。通道使用服务端登记的安全字符串 `[a-z][a-z0-9_]{0,49}`，版本号使用宿主 APK 的真实正整数 `versionCode`。协议字段为 `app_channel` / `version_code`；AIDL 追加第 42 号方法，WS 命令为 `checkAppUpdate`。SDK 通过已有设备签名请求 Wujing，JAR 不直接 HTTP、不初始化、不改变 SDK 自更新通道、不触发下载或安装。
+
+宿主可使用 `SdkConfig.localAidl().withLanguage("en")` 或 `SdkConfig.lan(ip).withLanguage("en")`，支持 `zh`／`en`，默认 `zh`。配置不可变，`withLanguage` 返回新配置；一个客户端实例固定使用创建时的语言，不改变其他客户端的请求语言。App 切换语言后使用新配置创建客户端。开源收菜与内部 App 自动使用自身实际界面语言。
+
+首次初始化连接时同时设置 SDK 自身界面和自更新提示语言：WS 直接使用 `init` 的 `params.language`；AIDL 在原 `init` 前调用尾追加事务 44 `configureLanguage(language)`，每个实例连接只配置一次，回切中文也发送。旧 SDK 没有事务 44 时中文可继续，英文明确提示升级；更新查询本身仍为只读，不额外初始化。多个 App 的单次请求语言独立，SDK 自身界面使用最近成功初始化配置的语言。
+
+WS 每条请求通过 `params.language` 携带语言，未填写仍为中文。AIDL 中文更新查询保留原事务 42；英文使用尾追加的 `checkAppUpdateLocalized(appChannel, versionCode, language)` 事务 43，旧 SDK 不支持时明确要求升级，不回退为中文或无更新。更新说明由 SDK 按请求语言处理，JAR 原样读取 `changelog`，不改写或猜测翻译。
+
+更新结果可选字段 `changelogOriginal`、`changelogLanguage`、`changelogTranslationStatus` 对应 SDK 的 `changelog_original`、`changelog_language`、`changelog_translation_status`。状态为 `translated` 时标注自动翻译；`unavailable` 时展示原文和英文翻译不可用提示，继续允许下载更新；`original` 表示原文。旧 SDK 缺少这些字段时按原文处理，绝不推定已翻译。翻译不可用不能清空版本、地址、大小、SHA-256 或强制更新标记。
+
+英文实例同时翻译约定的连接、激活、识别、学习和人脸提示。服务端未知中文错误按稳定错误码显示英文摘要，原始错误保留在异常原因链，`SdkException.getCode()` 和 `isResultUnknown()` 不变；不翻译物料编码、人员标识、模型名称或自由业务文本。
+
+`available=true` 时返回版本号、版本名、下载地址、SHA-256、long 字节大小、更新说明及 `force` 标记；通道须与请求一致，目标版本须高于传入版本。`available=false` 是成功的无更新，只有可空 `latestVersionCode` 可用，不能把缺失发布资料补成下载目标。旧 SDK 未支持、失败及损坏回执均抛异常，不自动换通道或重发。
+
+2.1.1 的 `certificateInfo()` 授权只读查询也包含于本版。应用更新 DTO 构造器公开，供宿主转换经过确认的发布元数据；通过 JAR 查询得到的网络载荷执行严格校验。宿主负责展示确认、完整性/包名/版本/签名核对和系统安装，下载地址可能带凭证，不记录日志。
 
 把客户端 JAR 放入宿主 app/libs。普通 JAR 不带 Gradle 运行时依赖元数据；可按下例声明依赖，或采用发行 ZIP 的 libs 目录，但不要同时引入两套同名运行库。
 
@@ -42,7 +60,7 @@ android {
     }
 }
 dependencies {
-    implementation files('libs/huoyan-receipt-client-2.1.0.jar')
+    implementation files('libs/huoyan-receipt-client-2.1.1.jar')
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.2'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
@@ -237,7 +255,7 @@ App 纠正学习以照片请求与目标物料编码去重；先保存收菜明�
 | 交付与检查 | 验收内容 |
 | --- | --- |
 | App APK | 版本名 2.0.0、versionCode 2、包名 cc.huoyan.opensource.receipt；签名及 SHA-256 符合发布信息。 |
-| JAR 与 ZIP | 客户端版本 2.1.0；ZIP 内 JAR 与 App 引用字节一致，运行库、示例和许可齐全。 |
+| JAR 与 ZIP | 客户端版本 2.1.1；ZIP 内 JAR 与 App 引用字节一致，运行库、示例和许可齐全。 |
 | 中英文指南 | 两份 Word 保持原始文件名，ZIP 与 Release Assets 中的字节一致。 |
 | 真实设备 | 按部署通道验证物料识别、学习、人员识别、样本查询、断线恢复及退出重进。 |
 | 业务保护 | 采购范围、重量稳定、人工最终确认、每单人员及原图凭证由宿主验证。 |

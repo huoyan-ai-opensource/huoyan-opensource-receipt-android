@@ -6,6 +6,7 @@ import android.os.BadParcelableException;
 import android.os.Build;
 import android.os.DeadObjectException;
 import android.os.IBinder;
+import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.SharedMemory;
 import android.system.OsConstants;
@@ -27,7 +28,9 @@ import cc.huoyan.receipt.sdk.client.internal.aidl.face.UserCountParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.face.UserDetailParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.face.UserImageParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.BaseResultParcel;
+import cc.huoyan.receipt.sdk.client.internal.aidl.object.AppUpdateResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.CapabilityParcel;
+import cc.huoyan.receipt.sdk.client.internal.aidl.object.CertInfoParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.DetectBoxParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.DetectResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.IObjectService;
@@ -48,8 +51,14 @@ import cc.huoyan.receipt.sdk.client.internal.aidl.object.StatusSnapshotParcel;
 public final class AidlChannel implements AutoCloseable {
     private final LocalService object;
     private final LocalService face;
+    private final String language;
 
     public AidlChannel(Context context) {
+        this(context, "zh");
+    }
+
+    public AidlChannel(Context context, String language) {
+        this.language = language;
         object = new LocalService(context, "cc.huoyan.app.comm.SdkCommService",
                 "cc.huoyan.action.BIND_SDK", IObjectService.DESCRIPTOR);
         face = new LocalService(context, "cc.huoyan.face.app.comm.SdkCommService",
@@ -63,8 +72,19 @@ public final class AidlChannel implements AutoCloseable {
     public JsonObject request(boolean faceDomain, String command, JsonObject params, byte[] image)
             throws Exception {
         LocalService binding = faceDomain ? face : object;
-        IBinder binder = binding.connect();
+        IBinder binder;
         try {
+            binder = binding.connect();
+        } catch (IllegalStateException failure) {
+            if (!"en".equals(language) || !"checkAppUpdate".equals(command)) throw failure;
+            throw new SdkException("Unable to connect to the SDK. Check that the SDK is installed and running.",
+                    null, false, failure);
+        }
+        try {
+            if (!faceDomain && "checkAppUpdate".equals(command))
+                return requestAppUpdate(binder, params);
+            if (!faceDomain && "configureLanguage".equals(command))
+                return requestLanguage(binder);
             return faceDomain ? requestFace(IFaceService.Stub.asInterface(binder), command, params, image)
                     : requestObject(IObjectService.Stub.asInterface(binder), command, params, image);
         } catch (RemoteException | BadParcelableException error) {
@@ -72,7 +92,70 @@ public final class AidlChannel implements AutoCloseable {
             boolean unknown = isWrite(command);
             String message = unknown ? "SDK AIDL 通信中断，操作结果需核对"
                     : "SDK AIDL 读取失败，请检查服务连接";
+            if ("en".equals(language)) message = unknown
+                    ? "SDK AIDL communication was interrupted. Verify the operation result."
+                    : "SDK AIDL read failed. Please check the service connection.";
             throw new SdkException(message, null, unknown, error);
+        }
+    }
+
+    /**
+     * 初始化前配置 SDK 自身界面语言；旧 SDK 中文仍兼容，英文不得静默忽略。
+     */
+    private JsonObject requestLanguage(IBinder binder) throws Exception {
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(IObjectService.DESCRIPTOR);
+            data.writeString(language);
+            if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION + 44, data, reply, 0)) {
+                if ("zh".equals(language)) return new JsonObject();
+                throw new SdkException("This SDK does not support language configuration. Please upgrade the SDK.",
+                        null, false, null);
+            }
+            reply.readException();
+            BaseResultParcel result = reply.readInt() == 0 ? null : BaseResultParcel.CREATOR.createFromParcel(reply);
+            return base(result, "configureLanguage");
+        } finally {
+            reply.recycle();
+            data.recycle();
+        }
+    }
+
+    /**
+     * 旧版 AIDL 生成器忽略 transact=false；新增只读方法显式检测，不能把空 Parcel 当成无更新。
+     */
+    private JsonObject requestAppUpdate(IBinder binder, JsonObject params) throws Exception {
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(IObjectService.DESCRIPTOR);
+            data.writeString(params.get("app_channel").getAsString());
+            data.writeInt(params.get("version_code").getAsInt());
+            boolean english = "en".equals(language);
+            if (english) data.writeString(language);
+            // 中文保留原事务；英文只调用尾追加方法，禁止改变其他 App 的全局语言。
+            if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION + (english ? 43 : 42), data, reply, 0))
+                throw new SdkException(english
+                        ? "This SDK does not support localized app update queries. Please upgrade the SDK."
+                        : "当前 SDK 不支持应用更新查询，请先升级 SDK", null, false, null);
+            reply.readException();
+            AppUpdateResultParcel update = reply.readInt() == 0 ? null
+                    : AppUpdateResultParcel.CREATOR.createFromParcel(reply);
+            if (update == null) throw new SdkException(english ? "The SDK update response is empty."
+                    : "SDK AIDL 回执为空：checkAppUpdate", null, false, null);
+            if (update.getCode() != 0) throw new SdkException("SDK " + update.getCode()
+                    + (english ? ": " : "：") + (update.getReason() == null ? "" : update.getReason()),
+                    update.getCode(), update.getCode() == 40009, null);
+            try {
+                com.google.gson.JsonElement payload = com.google.gson.JsonParser.parseString(update.getDataJson());
+                if (!payload.isJsonObject()) throw new IllegalStateException("更新载荷必须为对象");
+                return payload.getAsJsonObject();
+            } catch (RuntimeException invalid) {
+                throw new SdkException(english ? "Invalid SDK update response. Please retry."
+                        : "SDK 更新回执载荷无效", null, false, invalid);
+            }
+        } finally {
+            reply.recycle();
+            data.recycle();
         }
     }
 
@@ -86,6 +169,16 @@ public final class AidlChannel implements AutoCloseable {
                 checkCode(status.getCode(), status.getReason());
                 return state(status.getDeviceId(), status.getSdkState(), status.getModelReady(),
                         status.getCertificateValid(), status.getKeyLost());
+            case "getCertInfo":
+                CertInfoParcel certificate = requireReply(service.getCertInfo(), command);
+                checkCode(certificate.getCode(), certificate.getReason());
+                JsonObject details = new JsonObject();
+                details.addProperty("activated_at", certificate.getActivatedAt());
+                details.addProperty("expires_at", certificate.getExpiresAt());
+                details.addProperty("license_type", certificate.getLicenseType());
+                details.addProperty("sdk_version", certificate.getSdkVersionName());
+                details.addProperty("activation_serial", certificate.getActivationSerial());
+                return details;
             case "init":
                 return base(service.init(params.get("app_version").getAsString()), command);
             case "queryLicenseModels":
@@ -352,18 +445,21 @@ public final class AidlChannel implements AutoCloseable {
     }
 
     private static <T> T requireReply(T result, String command) throws SdkException {
-        if (result == null) throw new SdkException("SDK AIDL 回执为空：" + command, null, isWrite(command), null);
+        if (result == null)
+            throw new SdkException("SDK AIDL 回执为空：" + command, null, isWrite(command), null);
         return result;
     }
 
     private static void checkCode(int code, String reason) throws SdkException {
-        if (code != 0) throw new SdkException("SDK " + code + "：" + (reason == null ? "" : reason), code,
-                code == 40009, null);
+        if (code != 0)
+            throw new SdkException("SDK " + code + "：" + (reason == null ? "" : reason), code,
+                    code == 40009, null);
     }
 
     private static boolean isWrite(String command) {
         switch (command) {
             case "init":
+            case "configureLanguage":
             case "activate":
             case "itemLearn":
             case "itemForget":

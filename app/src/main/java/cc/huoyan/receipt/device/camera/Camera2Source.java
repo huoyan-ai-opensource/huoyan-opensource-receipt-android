@@ -1,5 +1,8 @@
 package cc.huoyan.receipt.device.camera;
 
+import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.ui.ReceiptText;
+
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -119,8 +122,8 @@ final class Camera2Source implements CameraSource {
         try {
             for (String id : manager.getCameraIdList()) {
                 Integer facing = manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING);
-                String label = facing != null && facing == CameraCharacteristics.LENS_FACING_BACK ? "后置摄像头"
-                        : facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT ? "前置摄像头" : "系统摄像头";
+                String label = facing != null && facing == CameraCharacteristics.LENS_FACING_BACK ? ReceiptText.get(R.string.receipt_runtime_rear_camera)
+                        : facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT ? ReceiptText.get(R.string.receipt_runtime_front_camera) : ReceiptText.get(R.string.receipt_runtime_built_in_camera);
                 CameraDeviceInfo info = new CameraDeviceInfo(id, label + " " + id);
                 if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK)
                     result.add(0, info);
@@ -191,12 +194,12 @@ final class Camera2Source implements CameraSource {
         if (!cameraId.isEmpty()) SPManager.getInstance().putString("camera2_device", cameraId);
         int token = generation;
         if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            fail(token, "请在系统设置中允许相机权限");
+            fail(token, ReceiptText.get(R.string.receipt_runtime_allow_camera_access_in_system_settings));
             return;
         }
         size = chooseSize();
         if (size == null || view.getSurfaceTexture() == null) {
-            fail(token, "所选原生相机不可用");
+            fail(token, ReceiptText.get(R.string.receipt_runtime_the_selected_system_camera_is_unavailable));
             return;
         }
         try {
@@ -238,21 +241,22 @@ final class Camera2Source implements CameraSource {
                 @Override
                 public void onDisconnected(CameraDevice camera) {
                     camera.close();
-                    fail(token, "原生相机连接已断开");
+                    fail(token, ReceiptText.get(R.string.receipt_runtime_system_camera_disconnected));
                 }
 
                 /** 权限或占用等硬件错误交给统一提示。 */
                 @Override
                 public void onError(CameraDevice camera, int error) {
                     camera.close();
-                    fail(token, "原生相机打开失败（" + error + "）");
+                    fail(token, ReceiptText.get(R.string.receipt_runtime_camera_open_code, error));
                 }
             }, main);
             main.postDelayed(() -> {
-                if (token == generation && starting) fail(token, "原生相机启动超时");
+                if (token == generation && starting)
+                    fail(token, ReceiptText.get(R.string.receipt_runtime_system_camera_startup_timed_out));
             }, 10000);
         } catch (CameraAccessException | RuntimeException e) {
-            fail(token, "原生相机打开失败：" + e.getMessage());
+            fail(token, ReceiptText.get(R.string.receipt_runtime_camera_open_failed, e.getMessage()));
         }
     }
 
@@ -280,7 +284,7 @@ final class Camera2Source implements CameraSource {
                                 request.set(CaptureRequest.CONTROL_AF_MODE, mode);
                         session.setRepeatingRequest(request.build(), null, main);
                     } catch (CameraAccessException | RuntimeException e) {
-                        fail(token, "原生相机采集失败：" + e.getMessage());
+                        fail(token, ReceiptText.get(R.string.receipt_runtime_camera_capture_failed, e.getMessage()));
                     }
                 }
 
@@ -288,11 +292,11 @@ final class Camera2Source implements CameraSource {
                 @Override
                 public void onConfigureFailed(CameraCaptureSession capture) {
                     capture.close();
-                    fail(token, "原生相机不支持此预览组合，请调整分辨率");
+                    fail(token, ReceiptText.get(R.string.receipt_runtime_this_preview_configuration_is_unsupported_change_the_resolution));
                 }
             }, main);
         } catch (CameraAccessException | RuntimeException e) {
-            fail(token, "原生相机会话创建失败：" + e.getMessage());
+            fail(token, ReceiptText.get(R.string.receipt_runtime_camera_session_failed, e.getMessage()));
         }
     }
 
@@ -322,7 +326,7 @@ final class Camera2Source implements CameraSource {
             starting = false;
             target.frame(nv, width, height);
         } catch (RuntimeException e) {
-            main.post(() -> fail(token, "原生相机图像读取失败：" + e.getMessage()));
+            main.post(() -> fail(token, ReceiptText.get(R.string.receipt_runtime_camera_frame_failed, e.getMessage())));
         }
     }
 

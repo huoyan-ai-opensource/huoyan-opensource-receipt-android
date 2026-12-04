@@ -5,44 +5,123 @@
     android:orientation="vertical">
 
     <TextView
-        android:id="@+id/dialogQuantityLabel"
-        style="@style/ReceiptLineDialogLabel" />
+        android:id="@+id/dialogQuantitySource"
+        style="@style/ReceiptLineDialogLabel"
+        android:layout_marginBottom="@dimen/dp_8"
+        android:visibility="gone" />
 
-    <EditText
-        android:id="@+id/dialogQuantity"
-        style="@style/ReceiptLineDialogField"
-        android:inputType="numberDecimal" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/dp_8"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/dialogQuantityLabel"
+                style="@style/ReceiptLineDialogLabel"
+                android:textColor="#293A51"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/dialogQuantity"
+                style="@style/ReceiptLineDialogField"
+                android:background="@drawable/receiving_field"
+                android:inputType="numberDecimal" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/ReceiptLineDialogLabel"
+                android:text="@string/receipt_layout_actual_price"
+                android:textColor="#293A51"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/dialogPrice"
+                style="@style/ReceiptLineDialogField"
+                android:background="@drawable/receiving_field"
+                android:contentDescription="@string/receipt_layout_actual_price"
+                android:inputType="numberDecimal" />
+        </LinearLayout>
+    </LinearLayout>
 
     <TextView
+        android:id="@+id/dialogRecognizedCount"
         style="@style/ReceiptLineDialogLabel"
-        android:text="@string/receipt_layout_actual_price" />
-
-    <EditText
-        android:id="@+id/dialogPrice"
-        style="@style/ReceiptLineDialogField"
-        android:contentDescription="@string/receipt_layout_actual_price"
-        android:inputType="numberDecimal" />
+        android:layout_marginBottom="@dimen/dp_8"
+        android:accessibilityLiveRegion="polite"
+        android:visibility="gone" />
 
     <TextView
-        style="@style/ReceiptLineDialogLabel"
-        android:text="@string/receipt_layout_production_date_optional" />
+        android:id="@+id/dialogLineAmount"
+        style="@style/ReceiptText"
+        android:layout_marginBottom="@dimen/dp_10"
+        android:accessibilityLiveRegion="polite"
+        android:textColor="@color/home_checkout_primary"
+        android:textSize="@dimen/sp_9"
+        android:textStyle="bold" />
 
-    <EditText
-        android:id="@+id/dialogProduction"
-        style="@style/ReceiptLineDialogField"
-        android:contentDescription="@string/receipt_layout_production_date_label"
-        android:hint="yyyy-MM-dd"
-        android:inputType="date" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0_5"
+        android:layout_marginBottom="@dimen/dp_10"
+        android:background="#E5E9F0" />
 
-    <TextView
-        style="@style/ReceiptLineDialogLabel"
-        android:text="@string/receipt_layout_shelf_life_optional" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-    <EditText
-        android:id="@+id/dialogShelf"
-        style="@style/ReceiptLineDialogField"
-        android:layout_marginBottom="@dimen/dp_0"
-        android:contentDescription="@string/receipt_layout_shelf_life"
-        android:hint="@string/receipt_layout_optional"
-        android:inputType="number" />
+        <LinearLayout
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/dp_8"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/ReceiptLineDialogLabel"
+                android:text="@string/receipt_layout_production_date_optional" />
+
+            <EditText
+                android:id="@+id/dialogProduction"
+                style="@style/ReceiptLineDialogField"
+                android:layout_marginBottom="@dimen/dp_0"
+                android:contentDescription="@string/receipt_layout_production_date_label"
+                android:hint="yyyy-MM-dd"
+                android:inputType="date" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/ReceiptLineDialogLabel"
+                android:text="@string/receipt_layout_shelf_life_optional" />
+
+            <EditText
+                android:id="@+id/dialogShelf"
+                style="@style/ReceiptLineDialogField"
+                android:layout_marginBottom="@dimen/dp_0"
+                android:contentDescription="@string/receipt_layout_shelf_life"
+                android:hint="@string/receipt_layout_optional"
+                android:inputType="number" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

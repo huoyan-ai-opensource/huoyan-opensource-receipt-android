@@ -9,7 +9,8 @@
     android:background="@drawable/home_feature_card"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?android:attr/selectableItemBackground">
+    android:clipToOutline="true"
+    android:foreground="@drawable/home_card_feedback">
 
     <ImageView
         android:layout_width="@dimen/dp_14"

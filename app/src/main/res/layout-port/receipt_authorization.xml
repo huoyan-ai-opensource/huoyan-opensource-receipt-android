@@ -47,13 +47,14 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_26"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dp_26"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
                     <TextView
                         android:layout_width="@dimen/dp_0"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:textSize="@dimen/sp_9"
                         android:textColor="#293A51"
                         android:includeFontPadding="false"
@@ -83,13 +84,14 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_26"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dp_26"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
                     <TextView
                         android:layout_width="@dimen/dp_0"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:textSize="@dimen/sp_9"
                         android:textColor="#293A51"
                         android:includeFontPadding="false"
@@ -119,13 +121,14 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_26"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dp_26"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
                     <TextView
                         android:layout_width="@dimen/dp_0"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:textSize="@dimen/sp_9"
                         android:textColor="#293A51"
                         android:includeFontPadding="false"
@@ -155,13 +158,14 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_26"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dp_26"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
                     <TextView
                         android:layout_width="@dimen/dp_0"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:textSize="@dimen/sp_9"
                         android:textColor="#293A51"
                         android:includeFontPadding="false"
@@ -230,14 +234,15 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_26"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dp_26"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:layout_marginBottom="@dimen/dp_4">
 
                     <TextView
                         android:layout_width="@dimen/dp_0"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:textSize="@dimen/sp_9"
                         android:textColor="#293A51"
                         android:includeFontPadding="false"
@@ -263,14 +268,15 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_26"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dp_26"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:layout_marginBottom="@dimen/dp_4">
 
                     <TextView
                         android:layout_width="@dimen/dp_0"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:textSize="@dimen/sp_9"
                         android:textColor="#293A51"
                         android:includeFontPadding="false"
@@ -296,14 +302,15 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_26"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dp_26"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:layout_marginBottom="@dimen/dp_4">
 
                     <TextView
                         android:layout_width="@dimen/dp_0"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:textSize="@dimen/sp_9"
                         android:textColor="#293A51"
                         android:includeFontPadding="false"
@@ -329,13 +336,14 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_26"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dp_26"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
                     <TextView
                         android:layout_width="@dimen/dp_0"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:textSize="@dimen/sp_9"
                         android:textColor="#293A51"
                         android:includeFontPadding="false"

@@ -25,8 +25,8 @@
     <string name="receipt_pages_material_switch">Switch material</string>
     <string name="receipt_pages_materials_read">Loading materials</string>
     <string name="receipt_pages_images_loading_more">Loading more images…</string>
-    <string name="receipt_pages_images_load_failed">Image loading failed. Tap to retry.</string>
-    <string name="receipt_pages_images_load_more">Scroll up to load more images</string>
+    <string name="receipt_pages_images_load_failed">Could not load images. Tap to retry.</string>
+    <string name="receipt_pages_images_load_more">Swipe up to load more images</string>
     <string name="receipt_pages_camera_frame_missing">No camera frame. Check the device and camera permission.</string>
     <string name="receipt_pages_learning_capture">Learning photo</string>
     <string name="receipt_pages_learning_failed">Learning failed</string>
@@ -34,7 +34,7 @@
     <string name="receipt_pages_learning_delete_confirm">Delete this learned image?</string>
     <string name="receipt_pages_learning_deleted">Learned image deleted</string>
     <string name="receipt_pages_learning_forget">Forget material</string>
-    <string name="receipt_pages_learning_forgetting">Forgetting material</string>
+    <string name="receipt_pages_learning_forgetting">Forgetting…</string>
     <string name="receipt_pages_learning_forgotten">Material learning cleared</string>
     <string name="receipt_pages_camera_material_missing">No material camera found. Check camera settings.</string>
     <string name="receipt_pages_camera_permission">Camera permission is required. Allow it in system settings.</string>
@@ -65,7 +65,7 @@
     <string name="receipt_pages_waiting_material_camera">Waiting for material camera</string>
     <string name="receipt_pages_material_not_detected">No material detected. Adjust its position.</string>
     <string name="receipt_pages_waiting_scale">Waiting for scale connection</string>
-    <string name="receipt_pages_material_replace">Replace the material</string>
+    <string name="receipt_pages_material_replace">Place the material again</string>
     <string name="receipt_pages_material_place">Place the material</string>
     <string name="receipt_pages_material_keep_still">Keep the material still</string>
     <string name="receipt_pages_camera_frame_check">No camera frame. Check the camera connection.</string>

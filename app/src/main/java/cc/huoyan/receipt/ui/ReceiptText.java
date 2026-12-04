@@ -3,6 +3,7 @@ package cc.huoyan.receipt.ui;
 import android.content.Context;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.common.LocalePreference;
 
 /**
@@ -12,6 +13,18 @@ public final class ReceiptText {
     private static final String[] UNITS = {"kg", "斤", "个", "件", "袋", "箱"};
 
     private ReceiptText() {
+    }
+
+    /**
+     * 后台设备回调和静态图片任务读取当前界面语言，不持有页面 Context。
+     */
+    public static String get(int resource, Object... arguments) {
+        Context context = LocalePreference.wrap(ReceiptApplication.getInstance());
+        Object[] localized = arguments.clone();
+        for (int index = 0; index < localized.length; index++)
+            if (localized[index] instanceof String)
+                localized[index] = message(context, (String) localized[index]);
+        return context.getString(resource, localized);
     }
 
     public static String unit(Context context, String value) {
@@ -38,7 +51,7 @@ public final class ReceiptText {
                 return prefix + message(context, detail);
             }
         for (int i = 0; i < original.length; i++)
-            if (original[i].startsWith("；") && value.endsWith(original[i]))
+            if ((original[i].startsWith("；") || original[i].startsWith(" ")) && value.endsWith(original[i]))
                 return message(context, value.substring(0, value.length() - original[i].length())) + translated[i];
         if (value.contains("\n")) {
             String[] lines = value.split("\n", -1);

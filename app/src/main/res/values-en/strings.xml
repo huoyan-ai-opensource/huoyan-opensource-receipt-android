@@ -1,16 +1,16 @@
 <resources>
 
-    <string name="activate_scan_code">Scan to Activate</string>
+    <string name="activate_scan_code">Scan to activate</string>
 
     <string name="activation_backspace">Delete; hold to repeat</string>
 
     <string name="activation_clear">Clear</string>
 
-    <string name="activation_input_description">Enter 16 characters, grouped in fours</string>
+    <string name="activation_input_description">Enter the 16-character activation code, grouped in fours</string>
 
-    <string name="activation_input_title">Activation code</string>
+    <string name="activation_input_title">Enter activation code</string>
 
-    <string name="activation_keyboard_hint">Uppercase and digits; no 0, I or O</string>
+    <string name="activation_keyboard_hint">Uppercase letters and digits only; no 0, I or O</string>
 
     <string name="button_cancel">Cancel</string>
 
@@ -18,11 +18,11 @@
 
     <string name="button_forget">Forget</string>
 
-    <string name="button_ok">OK</string>
+    <string name="button_ok">Confirm</string>
 
-    <string name="button_retry_recognition">Re-recognize</string>
+    <string name="button_retry_recognition">Recognize again</string>
 
-    <string name="button_save_config">Save Settings</string>
+    <string name="button_save_config">Save settings</string>
 
     <string name="cloud_title">Cloud services</string>
 
@@ -36,7 +36,7 @@
 
     <string name="goods_enter_learning">Learning</string>
 
-    <string name="goods_management_pricing">Pricing</string>
+    <string name="goods_management_pricing">Pricing mode</string>
 
     <string name="goods_management_search_hint">Name / Initials / Code</string>
 
@@ -52,7 +52,7 @@
 
     <string name="home_camera_subtitle">Material camera · Face camera</string>
 
-    <string name="home_camera_title">Camera</string>
+    <string name="home_camera_title">Camera settings</string>
 
     <string name="home_checkout">Start receiving</string>
 
@@ -74,7 +74,7 @@
 
     <string name="home_maintenance_subtitle">License · SDK · Language</string>
 
-    <string name="home_maintenance_title">Maintenance</string>
+    <string name="home_maintenance_title">System maintenance</string>
 
     <string name="home_more_features">↑  Swipe up for more features</string>
 
@@ -90,7 +90,7 @@
 
     <string name="home_rotation_pending">Waiting for key rotation approval</string>
 
-    <string name="home_scale_subtitle">Connection · Stable weight</string>
+    <string name="home_scale_subtitle">Device connection · Stable weight</string>
 
     <string name="home_scale_title">Scale</string>
 
@@ -106,7 +106,7 @@
 
     <string name="home_service_unavailable">Recognition service is unavailable</string>
 
-    <string name="home_title">HuoYan Receiving</string>
+    <string name="home_title">FireEyes Receiving</string>
 
     <string name="home_waiting_review">Awaiting approval</string>
 
@@ -158,7 +158,7 @@
 
     <string name="learning_add_goods">Add material</string>
 
-    <string name="learning_capture">Capture</string>
+    <string name="learning_capture">Capture and learn</string>
 
     <string name="learning_delete">Delete</string>
 
@@ -168,13 +168,13 @@
 
     <string name="learning_images">Learned images</string>
 
-    <string name="learning_load_more">Swipe up for more images</string>
+    <string name="learning_load_more">Swipe up to load more images</string>
 
     <string name="learning_new">New photo</string>
 
     <string name="learning_remove_image">Delete this learned image</string>
 
-    <string name="learning_title">Learning management</string>
+    <string name="learning_title">Learning</string>
 
     <string name="panel_activation_button">Activate</string>
 
@@ -194,17 +194,17 @@
 
     <string name="panel_device_model">Device model</string>
 
-    <string name="panel_hardware_serial">Hardware serial</string>
+    <string name="panel_hardware_serial">Hardware serial number</string>
 
-    <string name="receipt_sdk_available">connected</string>
+    <string name="receipt_sdk_available">Connected</string>
 
     <string name="receipt_sdk_local_partial">Material service %1$s, face service %2$s. Check that the SDK is running.</string>
 
     <string name="receipt_sdk_partial">Incomplete connection (%1$s): material service %2$s, face service %3$s. Check that the SDK is running.</string>
 
-    <string name="receipt_sdk_unavailable">disconnected</string>
+    <string name="receipt_sdk_unavailable">Disconnected</string>
 
-    <string name="scan_qrcode_activate_hint">Position the activation code in front of the camera to scan</string>
+    <string name="scan_qrcode_activate_hint">Position the activation code in front of the camera to scan.</string>
 
     <string name="scan_qrcode_hint">Place the login code in front of the camera</string>
 
@@ -212,7 +212,7 @@
 
     <string name="sdk_connection_saved">SDK connection saved (%1$s)</string>
 
-    <string name="sdk_discovery_empty">Tap LAN discovery to find devices</string>
+    <string name="sdk_discovery_empty">Tap Find LAN devices to search the local network.</string>
 
     <string name="sdk_local_aidl_help">Use Android AIDL to call the installed SDK.</string>
     <string name="sdk_local_aidl_requires_android">Local AIDL requires Android 8.1 or later.</string>
@@ -238,7 +238,7 @@
 
     <string name="text_unavailable">N/A</string>
 
-    <string name="ws_discover">Search LAN</string>
+    <string name="ws_discover">Find LAN devices</string>
 
     <string name="ws_found">SDK addresses found: %1$d. Select an address.</string>
 
@@ -272,13 +272,13 @@
 
     <string name="receipt_purchase_line_price_hint">Enter a price with up to 2 decimal places</string>
 
-    <string name="receipt_purchase_line_weight_invalid">Weight must be positive with up to 3 decimal places</string>
+    <string name="receipt_purchase_line_weight_invalid">Weight must be greater than zero with up to three decimal places</string>
 
-    <string name="receipt_purchase_line_count_invalid">Quantity must be a positive integer</string>
+    <string name="receipt_purchase_line_count_invalid">Count must be a positive whole number</string>
 
-    <string name="receipt_purchase_line_price_invalid">Enter a nonnegative price with up to 2 decimal places</string>
+    <string name="receipt_purchase_line_price_invalid">Enter a nonnegative unit price with up to two decimal places</string>
 
-    <string name="receipt_purchase_line_remove">Remove item</string>
+    <string name="receipt_purchase_line_remove">Remove line</string>
 
     <string name="receipt_purchase_line_save">Save item</string>
 
@@ -288,7 +288,7 @@
     <string name="receipt_home_master_subtitle">Suppliers · Warehouses</string>
     <string name="receipt_home_supplier_management">Manage Suppliers</string>
     <string name="receipt_home_warehouse_management">Manage Warehouses</string>
-    <string name="receipt_home_staff_title">Staff Management</string>
+    <string name="receipt_home_staff_title">Staff management</string>
     <string name="receipt_home_staff_subtitle">Staff records · Face enrollment</string>
 
     <string name="receipt_home_ready_hint">Recognize materials · Capture evidence</string>
@@ -333,7 +333,7 @@
 
     <string name="receiving_lines_title">Receiving details</string>
 
-    <string name="receiving_line_count">%1$d entries</string>
+    <string name="receiving_line_count">%1$d lines</string>
 
     <string name="receiving_delete_draft">Delete draft and photos</string>
 
@@ -349,9 +349,9 @@
 
     <string name="home_learning_subtitle">Material details · Sample learning</string>
 
-    <string name="receipt_auth_reading">Reading authorization information</string>
+    <string name="receipt_auth_reading">Loading license details…</string>
 
-    <string name="receipt_authorization">Authorization</string>
+    <string name="receipt_authorization">License details</string>
 
     <string name="receipt_get_sdk">Get SDK</string>
 
@@ -361,13 +361,13 @@
 
     <string name="receipt_language_system">Follow system</string>
 
-    <string name="receipt_language_zh">简体中文</string>
+    <string name="receipt_language_zh">Simplified Chinese</string>
 
     <string name="receipt_maintenance">System maintenance</string>
 
     <string name="receipt_not_installed">Not installed</string>
 
-    <string name="receipt_refresh_authorization">Refresh authorization</string>
+    <string name="receipt_refresh_authorization">Refresh license details</string>
 
     <string name="receipt_sdk_download_confirm">Download and install the receiving SDK?\n%1$s</string>
 
@@ -379,7 +379,7 @@
 
     <string name="receipt_sdk_invalid_apk">This package is not a valid receiving SDK</string>
 
-    <string name="receipt_sdk_permission">Allow installation from unknown sources and try again</string>
+    <string name="receipt_sdk_permission">Allow installation from this source, then try again.</string>
 
     <string name="receipt_unknown">Unknown</string>
 

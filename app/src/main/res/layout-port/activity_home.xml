@@ -131,7 +131,8 @@
         android:background="@drawable/home_checkout_card"
         android:clickable="true"
         android:focusable="true"
-        android:foreground="?android:attr/selectableItemBackground"
+        android:clipToOutline="true"
+        android:foreground="@drawable/home_card_feedback"
         android:layout_marginHorizontal="@dimen/dp_10"
         android:layout_marginTop="@dimen/dp_8"
         android:padding="@dimen/dp_8">

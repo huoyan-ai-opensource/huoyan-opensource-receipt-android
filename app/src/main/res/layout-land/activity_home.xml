@@ -139,7 +139,8 @@
             android:clickable="true"
             android:focusable="true"
             android:paddingBottom="@dimen/dp_16"
-            android:foreground="?android:attr/selectableItemBackground">
+            android:clipToOutline="true"
+            android:foreground="@drawable/home_card_feedback">
 
             <ImageView
                 android:layout_width="@dimen/dp_26"

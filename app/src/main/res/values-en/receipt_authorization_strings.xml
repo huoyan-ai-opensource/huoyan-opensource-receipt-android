@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="receipt_auth_details_failed">Could not read all authorization details: %1$s</string>
+    <string name="receipt_auth_details_failed">Could not load all license details: %1$s</string>
 </resources>

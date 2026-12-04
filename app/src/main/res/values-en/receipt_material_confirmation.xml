@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_confirm_material_progress">Confirm material (%1$d/%2$d)</string>
+    <string name="receipt_material_price_unit">%1$s · ¥%2$s/%3$s</string>
+    <string name="receipt_material_recognized_count">Recognized quantity: %1$d %2$s</string>
+    <string name="receipt_weight_mixed_warning">Different materials or specifications were detected, including a weighed material. They cannot share this weight reading. No lines from this capture were added. Separate them by material and specification, weigh them separately, then recognize again.</string>
+    <string name="receipt_material_recognition_error">Weigh separately</string>
+    <string name="receipt_line_specification">Specification: %1$s</string>
+    <string name="receipt_line_no_specification">No specification</string>
+    <string name="receipt_material_count_hint">Priced by recognized item count. Check the quantity and unit price.</string>
+    <string name="receipt_material_manual_hint">Material selected manually. Check its specification, quantity and unit price. Weighed materials must be weighed separately.</string>
+    <string name="receipt_material_line_amount">Line amount  ¥%1$s</string>
+    <string name="receipt_material_line_amount_pending">Line amount  —</string>
+</resources>

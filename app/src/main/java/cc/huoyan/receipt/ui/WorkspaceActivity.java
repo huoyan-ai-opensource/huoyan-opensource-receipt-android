@@ -21,6 +21,7 @@ import cc.huoyan.receipt.data.*;
 import cc.huoyan.receipt.device.camera.*;
 import cc.huoyan.receipt.device.scale.*;
 import cc.huoyan.receipt.domain.RecognitionPolicy;
+import cc.huoyan.receipt.domain.MaterialCaptureRules;
 import cc.huoyan.receipt.domain.Staff;
 import cc.huoyan.receipt.sdk.ReceiptSdk;
 import cc.huoyan.receipt.sdk.client.HuoyanReceiptClient;
@@ -72,6 +73,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     private String scaleBaudDraft;
     private ScaleReading reading;
     private boolean stable;
+    private boolean scaleCommandPending;
     private long scaleGeneration;
     private TextView scaleLabel;
     private Consumer<String> choice;
@@ -90,6 +92,8 @@ public final class WorkspaceActivity extends ScreenActivity {
     private ReceiptLine pendingMaterialLine;
     private BigDecimal pendingMaterialWeight;
     private Bundle pendingMaterialSelection;
+    private MaterialCaptureBatch materialCaptureBatch;
+    private Bundle pendingConfirmationFields;
     private boolean checkingMaterial;
     private android.app.Dialog receiptLineDialog;
     private Bundle pendingPurchaseAction;
@@ -122,8 +126,12 @@ public final class WorkspaceActivity extends ScreenActivity {
         getSupportFragmentManager().registerFragmentLifecycleCallbacks(new androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
             @Override
             public void onFragmentViewDestroyed(androidx.fragment.app.FragmentManager manager, androidx.fragment.app.Fragment fragment) {
-                if ("confirm".equals(fragment.getTag()) || "photo".equals(fragment.getTag()))
-                    getWindow().getDecorView().post(WorkspaceActivity.this::startLiveCapture);
+                if ("confirm".equals(fragment.getTag()) || "photo".equals(fragment.getTag())
+                        || "materialPicker".equals(fragment.getTag()))
+                    getWindow().getDecorView().post(() -> {
+                        resumeMaterialCaptureBatch();
+                        startLiveCapture();
+                    });
             }
         }, false);
         receiptLineDeleteShowing = getSupportFragmentManager().findFragmentByTag(ReceiptLineDeleteDialog.TAG) != null;
@@ -174,6 +182,8 @@ public final class WorkspaceActivity extends ScreenActivity {
             pendingMaterialWeight = pendingWeight == null ? null : new BigDecimal(pendingWeight);
             awaitingMaterialChoice = pendingMaterialLine != null;
             pendingMaterialSelection = state.getBundle("pendingMaterialSelection");
+            materialCaptureBatch = gson.fromJson(state.getString("materialCaptureBatch"), MaterialCaptureBatch.class);
+            pendingConfirmationFields = state.getBundle("pendingConfirmationFields");
             pendingStaffName = state.getBundle("pendingStaffName");
             if ("staff".equals(page)) {
                 filter = state.getString("staffSearch", "");
@@ -198,6 +208,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                 pendingMaterialLine = null;
                 pendingMaterialWeight = null;
                 awaitingMaterialChoice = false;
+                materialCaptureBatch = null;
+                pendingConfirmationFields = null;
                 startLiveCapture();
             }
         });
@@ -272,6 +284,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             deleteReceiptLine();
             applyReceiptRecordDelete();
             savePendingReceiptFace();
+            resumeMaterialCaptureBatch();
         });
     }
 
@@ -667,6 +680,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                 return getString(R.string.receipt_ws_disabled);
             case "电子秤稳定快照":
                 return getString(R.string.receipt_ws_stable_scale_snapshot);
+            case "识别计件":
+                return ReceiptText.message(this, value);
             case "手工录入":
                 return getString(R.string.receipt_ws_manual_entry);
             case "USB 串口":
@@ -756,6 +771,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                 awaitingMaterialChoice = false;
                 pendingMaterialLine = null;
                 pendingMaterialWeight = null;
+                materialCaptureBatch = null;
+                pendingConfirmationFields = null;
                 error(getString(R.string.receipt_ws_this_material_is_no_longer_available_select));
                 startLiveCapture();
                 return;
@@ -791,6 +808,13 @@ public final class WorkspaceActivity extends ScreenActivity {
                     fillLiveMaterial(line, material);
                     line.manualConfirmation = true;
                     if (isMaterialCorrection(line)) line.correctionLearningState = "ready";
+                    if (materialCaptureBatch != null && !materialCaptureBatch.resolved) {
+                        for (int index = 0; index < materialCaptureBatch.lines.size(); index++)
+                            if (materialCaptureBatch.lines.get(index).id.equals(line.id))
+                                materialCaptureBatch.lines.set(index, line);
+                        getWindow().getDecorView().post(this::resumeMaterialCaptureBatch);
+                        return;
+                    }
                     boolean weighed = weight != null && isWeight(line.material.unit);
                     line.quantity = weighed ? fromKg(weight, line.material.unit).toPlainString() : "";
                     line.quantitySource = weighed ? "电子秤稳定快照" : "手工录入";
@@ -815,11 +839,14 @@ public final class WorkspaceActivity extends ScreenActivity {
             pendingMaterialLine = null;
             pendingMaterialWeight = null;
             awaitingMaterialChoice = false;
+            materialCaptureBatch = null;
+            pendingConfirmationFields = null;
             startLiveCapture();
         }
         super.onTaskFailure(failure);
         deletingReceiptId = null;
         startLiveCapture();
+        getWindow().getDecorView().post(this::resumeMaterialCaptureBatch);
         if (deletingReceiptLine) {
             deletingReceiptLine = false;
             startLiveCapture();
@@ -1693,6 +1720,11 @@ public final class WorkspaceActivity extends ScreenActivity {
             else error(getString(R.string.receipt_ws_connect_the_material_camera_first));
         });
         if (draft) {
+            action(R.id.receiptScaleTare, getString(R.string.receipt_scale_tare), () -> sendScaleCommand(true));
+            action(R.id.receiptScaleZero, getString(R.string.receipt_scale_zero), () -> sendScaleCommand(false));
+            refreshScaleCommands();
+        }
+        if (draft) {
             if (weighingCycle.isLocked() && frozenMaterialProof != null) {
                 ImageView snapshot = findViewById(R.id.receiptPreviewSnapshot);
                 snapshot.setVisibility(View.VISIBLE);
@@ -1843,6 +1875,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private void startLiveCapture() {
+        refreshScaleCommands();
         if (!"receipt".equals(page) || editingReceipt == null || !"draft".equals(editingReceipt.status)
                 || liveCapture != null
                 || !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
@@ -1864,6 +1897,8 @@ public final class WorkspaceActivity extends ScreenActivity {
             @Override
             public boolean ready() {
                 return !busy && !lineDialogOpen && !masterEditorActive() && "receipt".equals(page)
+                        && materialCaptureBatch == null
+                        && !scaleCommandPending
                         && !awaitingMaterialChoice && deletingReceiptId == null && !receiptLineDeleteShowing
                         && pendingReceiptLineDelete == null
                         && getSupportFragmentManager().findFragmentByTag("choice") == null
@@ -1887,6 +1922,13 @@ public final class WorkspaceActivity extends ScreenActivity {
             @Override
             public void status(String text, boolean error) {
                 showMaterialStatus(text, error);
+            }
+
+            @Override
+            public void negativeWeight() {
+                String warning = getString(R.string.receipt_negative_weight_warning);
+                showMaterialStatus(getString(R.string.receipt_negative_weight_status), true);
+                WorkspaceActivity.this.error(warning);
             }
 
             @Override
@@ -1916,21 +1958,51 @@ public final class WorkspaceActivity extends ScreenActivity {
 
             @Override
             public void captured(byte[] jpeg, String code, ScaleReading weight, ReceiptLiveCapture.Mode mode) {
+                List<MaterialRecognition> results = mode == ReceiptLiveCapture.Mode.MANUAL
+                        ? Collections.emptyList() : Collections.singletonList(new MaterialRecognition(code,
+                        lastMaterialBounds.size() == 1 ? lastMaterialBounds.get(0) : null));
+                capturedBatch(jpeg, results, weight, mode);
+            }
+
+            @Override
+            public void recognizedBatch(List<MaterialRecognition> results, CameraFrame frame) {
+                List<float[]> boxes = new ArrayList<>();
+                for (MaterialRecognition item : results)
+                    if (item.bounds != null) boxes.add(item.bounds);
+                recognized(boxes, frame, results.size() == 1 ? results.get(0).code : "");
+            }
+
+            @Override
+            public void capturedBatch(byte[] jpeg, List<MaterialRecognition> results, ScaleReading weight, ReceiptLiveCapture.Mode mode) {
                 if (!ready()) return;
                 captureFields();
                 String owner = editingReceipt.id;
                 long placement = weighingCycle.generation();
                 List<float[]> capturedBounds = copyMaterialBounds(lastMaterialBounds);
                 int capturedWidth = lastMaterialWidth, capturedHeight = lastMaterialHeight;
+                String code = results.size() == 1 ? results.get(0).code : "";
                 task(getString(R.string.receipt_ws_save_material_photo), () -> {
-                    Proof proof = store.evidence.write(owner, jpeg);
-                    proof.recognitionAttempted = mode != ReceiptLiveCapture.Mode.MANUAL;
-                    proof.recognizedCode = code;
-                    if (mode != ReceiptLiveCapture.Mode.MANUAL && capturedBounds.size() == 1)
-                        proof.materialBounds = capturedBounds.get(0).clone();
-                    proof.recognitionNote = mode == ReceiptLiveCapture.Mode.MANUAL ? "手工录入，人工选择物料"
-                            : code.isEmpty() ? "识别未确认，人工选择物料" : "SDK 识别编码：" + code;
-                    store.evidence.validate(owner, proof);
+                    MaterialCaptureBatch batch = new MaterialCaptureBatch();
+                    batch.owner = owner;
+                    batch.kilograms = weight == null ? "" : weight.kg.toPlainString();
+                    batch.allowManualWeight = mode == ReceiptLiveCapture.Mode.RETRY
+                            && (weight == null || weight.kg.signum() <= 0);
+                    List<MaterialRecognition> capturedItems = results.isEmpty()
+                            ? Collections.singletonList(new MaterialRecognition("", null)) : results;
+                    for (MaterialRecognition item : capturedItems) {
+                        ReceiptLine line = new ReceiptLine();
+                        // 每个检测实例绑定独立凭证，照片与检测框均来自本轮同一帧。
+                        line.photo = store.evidence.write(owner, jpeg);
+                        line.photo.recognitionAttempted = mode != ReceiptLiveCapture.Mode.MANUAL;
+                        line.photo.recognizedCode = item.code;
+                        line.photo.materialBounds = item.bounds == null ? null : item.bounds.clone();
+                        line.photo.recognitionNote = mode == ReceiptLiveCapture.Mode.MANUAL ? "手工录入，人工选择物料"
+                                : item.code.isEmpty() ? "识别未确认，人工选择物料" : "SDK 识别编码：" + item.code;
+                        line.recognizedCount = mode == ReceiptLiveCapture.Mode.MANUAL ? 0 : 1;
+                        line.capturedKilograms = batch.kilograms;
+                        store.evidence.validate(owner, line.photo);
+                        batch.lines.add(line);
+                    }
                     // 冻结图和凭证共用本轮识别帧；相机与秤继续运行，只暂停识别提交。
                     android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
                     options.inJustDecodeBounds = true;
@@ -1942,14 +2014,14 @@ public final class WorkspaceActivity extends ScreenActivity {
                     android.graphics.Bitmap frozen = android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
                     if (frozen == null)
                         throw new IllegalStateException(getString(R.string.receipt_ws_unable_to_retain_the_material_image_recognize));
-                    return new MaterialCaptureProof(proof, frozen);
+                    return new MaterialCaptureProof(batch, frozen);
                 }, captured -> {
                     if (!"receipt".equals(page) || editingReceipt == null || !owner.equals(editingReceipt.id)) {
                         captured.preview.recycle();
                         return;
                     }
                     if (weighingCycle.isLocked() && placement == weighingCycle.generation()) {
-                        frozenMaterialProof = captured.proof;
+                        frozenMaterialProof = captured.batch.lines.get(0).photo;
                         frozenMaterialBounds = capturedBounds;
                         frozenMaterialWidth = capturedWidth;
                         frozenMaterialHeight = capturedHeight;
@@ -1961,31 +2033,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                         showFrozenMaterialBounds();
                         showMaterialStatus(getString(R.string.receipt_ws_place_the_material_again), false);
                     } else captured.preview.recycle();
-                    ReceiptLine line = new ReceiptLine();
-                    line.photo = captured.proof;
-                    Master material = null;
-                    for (Master m : masters)
-                        if ("material".equals(m.kind) && m.enabled && allowedMaterial(m) && m.code.equals(code))
-                            material = m;
-                    if (material != null) {
-                        fillLiveMaterial(line, material);
-                        boolean weighed = weight != null && isWeight(line.material.unit);
-                        if (weighed) {
-                            line.quantity = fromKg(weight.kg, line.material.unit).toPlainString();
-                            line.quantitySource = "电子秤稳定快照";
-                        }
-                        editReceiptLine(line, true);
-                    } else {
-                        pendingMaterialLine = line;
-                        pendingMaterialWeight = weight == null ? null : weight.kg;
-                        awaitingMaterialChoice = true;
-                        if (!selectMaterial("live", "")) {
-                            pendingMaterialLine = null;
-                            pendingMaterialWeight = null;
-                            awaitingMaterialChoice = false;
-                            startLiveCapture();
-                        }
-                    }
+                    materialCaptureBatch = captured.batch;
+                    resumeMaterialCaptureBatch();
                 });
             }
         }, RecognitionSettings.materialConfirmations());
@@ -2013,13 +2062,104 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private static final class MaterialCaptureProof {
-        final Proof proof;
+        final MaterialCaptureBatch batch;
         final android.graphics.Bitmap preview;
 
-        MaterialCaptureProof(Proof proof, android.graphics.Bitmap preview) {
-            this.proof = proof;
+        MaterialCaptureProof(MaterialCaptureBatch batch, android.graphics.Bitmap preview) {
+            this.batch = batch;
             this.preview = preview;
         }
+    }
+
+    private static final class MaterialCaptureBatch {
+        String owner = "", kilograms = "";
+        List<ReceiptLine> lines = new ArrayList<>();
+        int position;
+        boolean resolved;
+        boolean allowManualWeight;
+    }
+
+    private void resumeMaterialCaptureBatch() {
+        MaterialCaptureBatch batch = materialCaptureBatch;
+        if (batch == null || busy || lineDialogOpen || awaitingMaterialChoice || checkingMaterial)
+            return;
+        if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()
+                || !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+                || getSupportFragmentManager().findFragmentByTag("choice") != null
+                || getSupportFragmentManager().findFragmentByTag("confirm") != null
+                || getSupportFragmentManager().findFragmentByTag("materialPicker") != null) return;
+        if (!"receipt".equals(page) || editingReceipt == null || !batch.owner.equals(editingReceipt.id)) {
+            materialCaptureBatch = null;
+            pendingConfirmationFields = null;
+            return;
+        }
+        if (!batch.resolved) {
+            for (ReceiptLine line : batch.lines) {
+                if (line.material != null) continue;
+                Master material = null;
+                for (Master candidate : masters)
+                    if ("material".equals(candidate.kind) && candidate.enabled && allowedMaterial(candidate)
+                            && candidate.code.equals(line.photo.recognizedCode))
+                        material = candidate;
+                if (material != null) fillLiveMaterial(line, material);
+                else {
+                    pendingMaterialLine = line;
+                    pendingMaterialWeight = batch.kilograms.isEmpty() ? null : new BigDecimal(batch.kilograms);
+                    awaitingMaterialChoice = true;
+                    if (!selectMaterial("live", "")) {
+                        materialCaptureBatch = null;
+                        pendingMaterialLine = null;
+                        pendingMaterialWeight = null;
+                        awaitingMaterialChoice = false;
+                    }
+                    return;
+                }
+            }
+            // 先核验整轮物料与规格，再分配重量和打开确认，混称不能部分入单。
+            if (!MaterialCaptureRules.canShareWeight(batch.lines)) {
+                materialCaptureBatch = null;
+                pendingConfirmationFields = null;
+                String warning = getString(R.string.receipt_weight_mixed_warning);
+                showMaterialStatus(warning, true);
+                new cc.huoyan.receipt.common.ui.AlertDialog(getString(R.string.receipt_material_recognition_error), warning,
+                        getString(R.string.button_retry_recognition), getString(R.string.button_close),
+                        new cc.huoyan.receipt.common.ui.AlertConfirmDialogListener() {
+                            @Override
+                            public void onConfirm() {
+                                getWindow().getDecorView().post(() -> {
+                                    if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved())
+                                        return;
+                                    getSupportFragmentManager().executePendingTransactions();
+                                    if (liveCapture != null) liveCapture.retry();
+                                });
+                            }
+
+                            @Override
+                            public void onCancel() {
+                            }
+                        }).show(getSupportFragmentManager(), "confirm");
+                return;
+            }
+            try {
+                batch.lines = MaterialCaptureRules.prepare(batch.lines,
+                        batch.kilograms.isEmpty() ? null : new BigDecimal(batch.kilograms), batch.allowManualWeight);
+            } catch (IllegalArgumentException failure) {
+                materialCaptureBatch = null;
+                pendingConfirmationFields = null;
+                error(failure.getMessage());
+                return;
+            }
+            batch.resolved = true;
+        }
+        // 页面重建前已写入的行按稳定 ID 跳过，不能重复消费同一轮确认。
+        while (batch.position < batch.lines.size() && editingReceipt.lines.stream()
+                .anyMatch(saved -> saved.id.equals(batch.lines.get(batch.position).id)))
+            batch.position++;
+        if (batch.position >= batch.lines.size()) {
+            materialCaptureBatch = null;
+            pendingConfirmationFields = null;
+            startLiveCapture();
+        } else editReceiptLine(batch.lines.get(batch.position), true);
     }
 
     private void clearReceiptPreviewSnapshot() {
@@ -2102,6 +2242,10 @@ public final class WorkspaceActivity extends ScreenActivity {
             task(getString(correction ? R.string.receipt_correction_learning_work : R.string.receipt_line_saving),
                     () -> saveLineAndLearn(target, snapshot, line.id, correction), result -> {
                         acceptSavedDraft(result.receipt);
+                        if (materialCaptureBatch != null && materialCaptureBatch.resolved
+                                && materialCaptureBatch.position < materialCaptureBatch.lines.size()
+                                && materialCaptureBatch.lines.get(materialCaptureBatch.position).id.equals(line.id))
+                            materialCaptureBatch.position++;
                         refreshReceiptLines();
                         visible(R.id.documentDanger, true);
                         if (frozenMaterialProof != null && line.photo != null
@@ -2117,7 +2261,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                             else error(getString(R.string.receipt_correction_learning_failed,
                                         result.failure.getMessage() == null ? getString(R.string.receipt_ws_learning_failed) : ReceiptText.message(this, result.failure.getMessage())));
                         }
-                        startLiveCapture();
+                        if (materialCaptureBatch != null) resumeMaterialCaptureBatch();
+                        else startLiveCapture();
                     });
         } catch (IllegalArgumentException e) {
             error(e.getMessage());
@@ -2238,6 +2383,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void editReceiptLine(ReceiptLine line, boolean adding) {
         if (lineDialogOpen) return;
         lineDialogOpen = true;
+        refreshScaleCommands();
         pauseMaterialRecognition();
         View form = getLayoutInflater().inflate(R.layout.receipt_line_dialog, null);
         TextView learningHint = form.findViewById(R.id.dialogCorrectionLearning);
@@ -2255,6 +2401,8 @@ public final class WorkspaceActivity extends ScreenActivity {
         ((TextView) form.findViewById(R.id.dialogQuantityLabel)).setText(quantityLabel);
         EditText quantityEdit = form.findViewById(R.id.dialogQuantity);
         quantityEdit.setContentDescription(quantityLabel);
+        quantityEdit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | (isWeight(line.material.unit) ? android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL : 0));
         quantityEdit.setText(line.quantity);
         EditText priceEdit = form.findViewById(R.id.dialogPrice);
         priceEdit.setText(line.priceFen == null ? "" : money(line.priceFen));
@@ -2263,17 +2411,83 @@ public final class WorkspaceActivity extends ScreenActivity {
         ProductionDatePicker.bind(productionEdit);
         EditText shelfEdit = form.findViewById(R.id.dialogShelf);
         shelfEdit.setText(line.shelfLifeDays == null ? "" : line.shelfLifeDays.toString());
-        ((TextView) form.findViewById(R.id.dialogLineTitle)).setText(line.material.name + " · " + (adding ? getString(R.string.receipt_ws_confirm_material) : getString(R.string.receipt_ws_edit_receiving_line)));
+        if (pendingConfirmationFields != null && line.id.equals(pendingConfirmationFields.getString("lineId"))) {
+            quantityEdit.setText(pendingConfirmationFields.getString("quantity", line.quantity));
+            priceEdit.setText(pendingConfirmationFields.getString("price", ""));
+            productionEdit.setText(pendingConfirmationFields.getString("production", ""));
+            shelfEdit.setText(pendingConfirmationFields.getString("shelf", ""));
+        }
+        boolean batchLine = adding && materialCaptureBatch != null && materialCaptureBatch.resolved
+                && materialCaptureBatch.position < materialCaptureBatch.lines.size()
+                && materialCaptureBatch.lines.get(materialCaptureBatch.position).id.equals(line.id);
+        ((TextView) form.findViewById(R.id.dialogLineTitle)).setText(adding
+                ? batchLine && materialCaptureBatch.lines.size() > 1
+                ? getString(R.string.receipt_confirm_material_progress, materialCaptureBatch.position + 1,
+                materialCaptureBatch.lines.size()) : getString(R.string.receipt_ws_confirm_material)
+                : getString(R.string.receipt_ws_edit_receiving_line));
+        ((TextView) form.findViewById(R.id.dialogMaterialName)).setText(line.material.name);
+        String model = line.material.specification == null ? "" : line.material.specification.trim();
+        ((TextView) form.findViewById(R.id.dialogLineSpecification)).setText(getString(R.string.receipt_line_specification,
+                model.isEmpty() ? getString(R.string.receipt_line_no_specification) : model));
+        TextView recognizedCount = form.findViewById(R.id.dialogRecognizedCount);
+        recognizedCount.setVisibility(!isWeight(line.material.unit) && line.recognizedCount > 0 ? View.VISIBLE : View.GONE);
+        recognizedCount.setText(getString(R.string.receipt_material_recognized_count, line.recognizedCount,
+                ReceiptText.unit(this, line.material.unit)));
+        Runnable updateSummary = () -> {
+            String category = line.material.category == null || line.material.category.trim().isEmpty()
+                    ? getString(R.string.rd_category_none) : line.material.category;
+            String currentPrice = priceEdit.getText().toString().trim();
+            ((TextView) form.findViewById(R.id.dialogMaterialSummary)).setText(getString(R.string.receipt_material_price_unit,
+                    category, currentPrice.isEmpty() ? "—" : currentPrice, ReceiptText.unit(this, line.material.unit)));
+            TextView amount = form.findViewById(R.id.dialogLineAmount);
+            try {
+                ReceiptLine preview = store.copy(line, ReceiptLine.class);
+                preview.quantity = quantityEdit.getText().toString().trim();
+                preview.priceFen = price(currentPrice);
+                amount.setText(getString(R.string.receipt_material_line_amount, money(amount(preview))));
+            } catch (IllegalArgumentException invalid) {
+                amount.setText(getString(R.string.receipt_material_line_amount_pending));
+            }
+        };
+        TextWatcher summaryWatcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+                updateSummary.run();
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+            }
+        };
+        quantityEdit.addTextChangedListener(summaryWatcher);
+        priceEdit.addTextChangedListener(summaryWatcher);
+        updateSummary.run();
+        TextView quantitySource = form.findViewById(R.id.dialogQuantitySource);
+        boolean missingWeight = isWeight(line.material.unit) && line.quantity.isEmpty();
+        quantitySource.setVisibility(isWeight(line.material.unit) && !missingWeight ? View.GONE : View.VISIBLE);
+        quantitySource.setText(getString(missingWeight ? R.string.receipt_material_weight_required
+                : line.recognizedCount > 0 ? R.string.receipt_material_count_hint : R.string.receipt_material_manual_hint));
         ((TextView) form.findViewById(R.id.dialogLineConfirm)).setText(adding ? getString(R.string.receipt_ws_confirm_and_add) : getString(R.string.receipt_ws_save));
         form.findViewById(R.id.dialogLineRemove).setVisibility(adding ? View.GONE : View.VISIBLE);
         android.app.Dialog dialog = new android.app.Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(form);
         receiptLineDialog = dialog;
+        boolean[] accepted = {false};
         dialog.setOnDismissListener(d -> {
             receiptLineDialog = null;
             lineDialogOpen = false;
-            if (!busy) startLiveCapture();
+            if (batchLine && !accepted[0] && !isChangingConfigurations() && !isFinishing() && !isDestroyed()) {
+                materialCaptureBatch = null;
+                pendingConfirmationFields = null;
+            }
+            if (!busy && materialCaptureBatch == null) startLiveCapture();
+            if (!busy && materialCaptureBatch != null)
+                getWindow().getDecorView().post(this::resumeMaterialCaptureBatch);
         });
         dialog.setOnShowListener(d -> {
             ImageView photoView = form.findViewById(R.id.dialogMaterialPhoto);
@@ -2293,6 +2507,10 @@ public final class WorkspaceActivity extends ScreenActivity {
                     if (!updated.quantity.equals(line.quantity))
                         updated.quantitySource = "手工录入";
                     validateLine(updated);
+                    if (batchLine && materialCaptureBatch != null)
+                        materialCaptureBatch.lines.set(materialCaptureBatch.position, updated);
+                    pendingConfirmationFields = null;
+                    accepted[0] = true;
                     saveLiveLine(updated);
                     dialog.dismiss();
                 } catch (RuntimeException e) {
@@ -2314,7 +2532,8 @@ public final class WorkspaceActivity extends ScreenActivity {
             int inset = getResources().getDimensionPixelSize(R.dimen.dp_16);
             View decor = getWindow().getDecorView();
             ((cc.huoyan.receipt.common.ui.BoundedDialogLayout) form).setMaxHeight(decor.getHeight() - inset);
-            window.setLayout(Math.min(getResources().getDimensionPixelSize(R.dimen.dp_340),
+            boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+            window.setLayout(Math.min(getResources().getDimensionPixelSize(landscape ? R.dimen.dp_480 : R.dimen.dp_340),
                     decor.getWidth() - inset), WindowManager.LayoutParams.WRAP_CONTENT);
         }
     }
@@ -2709,6 +2928,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                         if (scaleLabel != null)
                             scaleLabel.setText(v.kg.toPlainString() + ("receipt".equals(page)
                                     ? " kg" : " kg · " + (isStable ? getString(R.string.receipt_ws_stable) : getString(R.string.receipt_ws_unstable))));
+                        refreshScaleCommands();
                     });
                 }
 
@@ -2722,6 +2942,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                             if (scaleLabel != null) scaleLabel.setText("— kg");
                             showMaterialStatus(getString(R.string.receipt_ws_waiting_for_scale_connection), true);
                             WorkspaceActivity.this.error(text);
+                            refreshScaleCommands();
                         }
                     });
                 }
@@ -2741,6 +2962,7 @@ public final class WorkspaceActivity extends ScreenActivity {
 
     private void stopScale() {
         scaleGeneration++;
+        scaleCommandPending = false;
         if (scale != null) {
             scale.close();
             scale = null;
@@ -2748,6 +2970,51 @@ public final class WorkspaceActivity extends ScreenActivity {
         reading = null;
         stable = false;
         if (scaleLabel != null) scaleLabel.setText("— kg");
+        refreshScaleCommands();
+    }
+
+    private void refreshScaleCommands() {
+        boolean enabled = scale != null && scale.supportsCommands() && !scaleCommandPending
+                && !lineDialogOpen && materialCaptureBatch == null;
+        for (int id : new int[]{R.id.receiptScaleTare, R.id.receiptScaleZero}) {
+            View button = findViewById(id);
+            if (button == null) continue;
+            button.setEnabled(enabled);
+            button.setAlpha(enabled ? 1f : 0.45f);
+        }
+    }
+
+    private void sendScaleCommand(boolean tare) {
+        if (busy || scaleCommandPending || lineDialogOpen || materialCaptureBatch != null) return;
+        ReceiptScale target = scale;
+        if (target == null || !target.supportsCommands()) {
+            error(getString(R.string.receipt_scale_command_unavailable));
+            return;
+        }
+        long token = scaleGeneration;
+        scaleCommandPending = true;
+        pauseMaterialRecognition();
+        if (liveCapture != null) liveCapture.unavailable();
+        refreshScaleCommands();
+        Consumer<Exception> completion = failure -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || token != scaleGeneration || scale != target)
+                return;
+            scaleCommandPending = false;
+            refreshScaleCommands();
+            if (failure != null) {
+                error(getString(R.string.receipt_scale_command_failed,
+                        getString(tare ? R.string.receipt_scale_tare : R.string.receipt_scale_zero)));
+                return;
+            }
+            reading = null;
+            stable = false;
+            if (liveCapture != null) liveCapture.unavailable();
+            showMaterialStatus(getString(R.string.receipt_scale_command_waiting), false);
+            success(getString(R.string.receipt_scale_command_sent,
+                    getString(tare ? R.string.receipt_scale_tare : R.string.receipt_scale_zero)));
+        });
+        if (tare) target.tare(completion);
+        else target.zero(completion);
     }
 
     private void photo(Proof p) {
@@ -2811,6 +3078,18 @@ public final class WorkspaceActivity extends ScreenActivity {
         state.putString("pendingReceiptFaceOwner", pendingReceiptFaceOwner);
         state.putString("line", gson.toJson(editingLine));
         state.putString("pendingMaterialLine", gson.toJson(pendingMaterialLine));
+        state.putString("materialCaptureBatch", gson.toJson(materialCaptureBatch));
+        if (materialCaptureBatch != null && receiptLineDialog != null
+                && materialCaptureBatch.position < materialCaptureBatch.lines.size()) {
+            Bundle inputs = new Bundle();
+            inputs.putString("lineId", materialCaptureBatch.lines.get(materialCaptureBatch.position).id);
+            inputs.putString("quantity", ((EditText) receiptLineDialog.findViewById(R.id.dialogQuantity)).getText().toString());
+            inputs.putString("price", ((EditText) receiptLineDialog.findViewById(R.id.dialogPrice)).getText().toString());
+            inputs.putString("production", ((EditText) receiptLineDialog.findViewById(R.id.dialogProduction)).getText().toString());
+            inputs.putString("shelf", ((EditText) receiptLineDialog.findViewById(R.id.dialogShelf)).getText().toString());
+            state.putBundle("pendingConfirmationFields", inputs);
+        } else if (pendingConfirmationFields != null)
+            state.putBundle("pendingConfirmationFields", pendingConfirmationFields);
         state.putString("pendingMaterialWeight", pendingMaterialWeight == null ? null : pendingMaterialWeight.toPlainString());
         state.putBundle("pendingMaterialSelection", pendingMaterialSelection);
         super.onSaveInstanceState(state);
@@ -2864,7 +3143,10 @@ public final class WorkspaceActivity extends ScreenActivity {
     protected void onPostResume() {
         super.onPostResume();
         // AppCompat 的 RESUMED 分发晚于 onPostResume；下一次主线程调度再恢复设备。
-        getWindow().getDecorView().post(this::startLiveCapture);
+        getWindow().getDecorView().post(() -> {
+            resumeMaterialCaptureBatch();
+            startLiveCapture();
+        });
     }
 
     @Override

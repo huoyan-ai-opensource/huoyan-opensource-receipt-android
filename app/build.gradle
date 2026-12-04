@@ -15,13 +15,14 @@ if (!(appVersionName ==~ /(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*
 def localizedAppNameResources = layout.buildDirectory.dir('generated/receiptAppName')
 def generateLocalizedAppName = tasks.register('generateReceiptLocalizedAppName') {
     inputs.property('appVersionName', appVersionName)
+    inputs.property('englishBrandName', 'FireEyes')
     outputs.dir localizedAppNameResources
     doLast {
         def englishName = new File(localizedAppNameResources.get().asFile, 'values-en/receipt_app_name.xml')
         englishName.parentFile.mkdirs()
         englishName.setText("""<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">HuoYan Receiving Client v${appVersionName}</string>
+    <string name="app_name">FireEyes Receiving Client v${appVersionName}</string>
 </resources>
 """, 'UTF-8')
     }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_scale_tare">去皮</string>
+    <string name="receipt_scale_zero">置零</string>
+    <string name="receipt_scale_command_unavailable">请先连接支持去皮和置零的衡顶秤。</string>
+    <string name="receipt_scale_command_failed">%1$s指令发送失败，请检查电子秤连接后重试。</string>
+    <string name="receipt_scale_command_sent">%1$s指令已发送，请以电子秤的新读数为准。</string>
+    <string name="receipt_scale_command_waiting">等待电子秤返回新读数</string>
+    <string name="receipt_negative_weight_warning">当前重量为负数，请检查秤台和去皮设置。可继续识别，结算前须重新称重或填写正确的正重量。</string>
+    <string name="receipt_negative_weight_status">负重量，请检查去皮</string>
+    <string name="receipt_material_weight_required">本次没有有效的正重量。请重新称重，或核实后填写正确重量，再确认添加。</string>
+</resources>

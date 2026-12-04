@@ -111,7 +111,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
     private Master requireMaterial(String id) {
         Master material = ReceiptApplication.getInstance().store.master(id);
         if (material == null || !"material".equals(material.kind) || !material.enabled)
-            throw new IllegalStateException("物料不存在或已停用，请返回物料管理");
+            throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_this_material_is_missing_or_disabled_return_to_material_management));
         return material;
     }
 
@@ -227,7 +227,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
         task(getString(R.string.receipt_pages_learning_capture), () -> {
             Master material = requireMaterial(id);
             if (!selectedCode.equals(material.code))
-                throw new IllegalStateException("物料编码已变化，请重新进入学习管理");
+                throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_the_material_code_changed_open_learning_management_again));
             return learnSamples(frame, selectedCode);
         }, result -> {
             learnedCount += result.uids.size();
@@ -249,7 +249,8 @@ public final class MaterialLearningActivity extends ScreenActivity {
     private LearningBatch learnSamples(CameraFrame frame, String selectedCode) throws Exception {
         byte[] image = RecognizeAreaCrop.cropJpeg(jpeg(frame));
         Bitmap source = BitmapFactory.decodeByteArray(image, 0, image.length);
-        if (source == null) throw new IllegalStateException("学习图片解码失败，请重新拍摄");
+        if (source == null)
+            throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_learning_image_take_another_photo));
         try (HuoyanReceiptClient sdk = sdkFactory.get()) {
             // 重新检测点击时的同一帧，不能用仍在更新的预览框裁切另一张图。
             List<float[]> detected = sdk.detect(image, source.getWidth(), source.getHeight());
@@ -326,7 +327,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         if (!new YuvImage(frame.getNv(), ImageFormat.NV21, frame.getWidth(), frame.getHeight(), null)
                 .compressToJpeg(new Rect(0, 0, frame.getWidth(), frame.getHeight()), 95, bytes))
-            throw new IllegalStateException("相机图片编码失败");
+            throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_encode_the_camera_image));
         return bytes.toByteArray();
     }
 

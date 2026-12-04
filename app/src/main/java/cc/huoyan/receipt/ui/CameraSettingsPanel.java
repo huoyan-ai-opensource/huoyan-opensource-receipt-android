@@ -89,7 +89,7 @@ final class CameraSettingsPanel {
             List<String> labels = new ArrayList<>(), ids = new ArrayList<>();
             camera.selectType(type);
             for (CameraDeviceInfo device : camera.getDevices()) {
-                labels.add(device.label);
+                labels.add(ReceiptText.message(host, device.label));
                 ids.add(device.id);
             }
             chooser.choose(host.getString(R.string.receipt_pages_camera_select), labels, ids, selected -> {
@@ -160,7 +160,8 @@ final class CameraSettingsPanel {
         if (id.isEmpty()) return;
         for (CameraDeviceInfo device : devices) {
             if (device.id.equals(id)) {
-                ((TextView) host.findViewById(R.id.settingsDevice).findViewById(R.id.settingValue)).setText(device.label);
+                ((TextView) host.findViewById(R.id.settingsDevice).findViewById(R.id.settingValue))
+                        .setText(ReceiptText.message(host, device.label));
                 break;
             }
         }

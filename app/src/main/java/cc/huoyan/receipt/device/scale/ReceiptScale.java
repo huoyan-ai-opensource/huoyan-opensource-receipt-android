@@ -1,9 +1,14 @@
 package cc.huoyan.receipt.device.scale;
 
+import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.ui.ReceiptText;
+
 import android.content.*;
 import android.app.PendingIntent;
 import android.hardware.usb.*;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.serialport.SerialPort;
 
 import com.hoho.android.usbserial.driver.*;
@@ -12,6 +17,7 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Consumer;
 
 /**
  * 页面拥有的 USB 或设备串口秤；不自动取首个设备，关闭页面即释放线程和串口。
@@ -26,10 +32,18 @@ public final class ReceiptScale implements AutoCloseable {
     private final Context context;
     private final UsbManager usb;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    // 读线程长期驻留，发送命令不能排在同一个执行器中等待。
+    private final ExecutorService commandIo = Executors.newSingleThreadExecutor();
+    private final ScheduledExecutorService commandTimer = Executors.newSingleThreadScheduledExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private static final int COMMAND_TIMEOUT_MS = 1000;
     private volatile boolean running;
+    private volatile boolean closed;
     private volatile UsbSerialPort port;
     private UsbDeviceConnection connection;
     private SerialPort nativePort;
+    private OutputStream nativeOutput;
+    private PendingCommand pendingCommand;
     private aclasdriver.AclasScale aclas;
     private long sameSince;
     private BigDecimal last;
@@ -77,20 +91,21 @@ public final class ReceiptScale implements AutoCloseable {
         io.execute(() -> {
             try {
                 if (path.isEmpty() || !aclasPaths().contains(path))
-                    throw new IOException("请先选择可用的顶尖秤串口");
+                    throw new IOException(ReceiptText.get(R.string.receipt_runtime_select_an_available_aclas_scale_serial_port_first));
                 synchronized (this) {
                     if (!running) return;
                     aclas = new aclasdriver.AclasScale(new File(path), 0, new aclasdriver.AclasScale.AclasScaleListener() {
                         @Override
                         public void OnError(int code) {
-                            if (running) listener.error("顶尖秤连接失败：" + code);
+                            if (running)
+                                listener.error(ReceiptText.get(R.string.receipt_runtime_aclas_connection_failed, code));
                         }
 
                         @Override
                         public void OnDataReceive(aclasdriver.AclasScale.St_Data data) {
                             if (!running) return;
                             if (data == null || data.m_iStatus == -1 || !Float.isFinite(data.m_fWeight)) {
-                                listener.error("顶尖秤读数无效");
+                                listener.error(ReceiptText.get(R.string.receipt_runtime_invalid_aclas_scale_reading));
                                 return;
                             }
                             BigDecimal kg = new BigDecimal(Float.toString(data.m_fWeight))
@@ -110,7 +125,8 @@ public final class ReceiptScale implements AutoCloseable {
                 }
             } catch (Exception | LinkageError e) {
                 release();
-                if (running) listener.error("顶尖秤连接失败：" + e.getMessage());
+                if (running)
+                    listener.error(ReceiptText.get(R.string.receipt_runtime_aclas_connection_failed, e.getMessage()));
             }
         });
     }
@@ -120,7 +136,7 @@ public final class ReceiptScale implements AutoCloseable {
      */
     public void startSerial(String path, String protocol, int baud, Listener listener) {
         if (!path.matches("/dev/tty(?:S|USB|ACM|AMA)[0-9]+"))
-            throw new IllegalArgumentException("请选择有效的设备串口路径");
+            throw new IllegalArgumentException(ReceiptText.get(R.string.receipt_runtime_select_a_valid_device_serial_port_path));
         this.listener = listener;
         this.protocol = protocol;
         this.baud = baud;
@@ -131,11 +147,12 @@ public final class ReceiptScale implements AutoCloseable {
             try {
                 File device = new File(path);
                 if (!device.canRead() || !device.canWrite())
-                    throw new IOException("设备串口没有读写权限，请检查设备系统配置");
+                    throw new IOException(ReceiptText.get(R.string.receipt_runtime_the_serial_port_has_no_read_write_permission_check_the_device_configuration));
                 opened = SerialPort.newBuilder(path, baud).dataBits(8).parity(0).stopBits(1).build();
                 synchronized (this) {
                     if (!running) return;
                     nativePort = opened;
+                    nativeOutput = opened.getOutputStream();
                     attached = true;
                 }
                 InputStream input = opened.getInputStream();
@@ -148,16 +165,23 @@ public final class ReceiptScale implements AutoCloseable {
                         continue;
                     }
                     int count = input.read(bytes, 0, Math.min(bytes.length, available));
-                    if (count < 0) throw new IOException("串口已关闭");
+                    if (count < 0)
+                        throw new IOException(ReceiptText.get(R.string.receipt_runtime_serial_port_is_closed));
                     consume(packet, bytes, count);
                 }
             } catch (Exception e) {
-                if (running) listener.error("设备串口连接失败：" + e.getMessage());
+                boolean notify = running;
+                running = false;
+                if (notify)
+                    listener.error(ReceiptText.get(R.string.receipt_runtime_serial_connection_failed, e.getMessage()));
             } finally {
                 synchronized (this) {
                     if (opened != null && (!attached || nativePort == opened)) {
                         opened.close();
-                        if (nativePort == opened) nativePort = null;
+                        if (nativePort == opened) {
+                            nativePort = null;
+                            nativeOutput = null;
+                        }
                     }
                 }
             }
@@ -171,7 +195,8 @@ public final class ReceiptScale implements AutoCloseable {
             if (!running || selected == null || device == null || device.getDeviceId() != selected.getDevice().getDeviceId())
                 return;
             if (usb.hasPermission(device)) io.execute(ReceiptScale.this::open);
-            else listener.error("未获电子秤 USB 权限，可使用手工数量");
+            else
+                listener.error(ReceiptText.get(R.string.receipt_runtime_usb_scale_permission_is_missing_enter_quantity_manually));
         }
     };
 
@@ -181,7 +206,7 @@ public final class ReceiptScale implements AutoCloseable {
         this.baud = baud;
         for (UsbSerialDriver driver : devices()) if (id(driver).equals(savedId)) selected = driver;
         if (selected == null) {
-            listener.error("未找到配置的电子秤，可使用手工数量");
+            listener.error(ReceiptText.get(R.string.receipt_runtime_the_configured_scale_was_not_found_enter_quantity_manually));
             return;
         }
         running = true;
@@ -202,23 +227,145 @@ public final class ReceiptScale implements AutoCloseable {
     }
 
     private void open() {
+        UsbDeviceConnection openedConnection = null;
+        UsbSerialPort openedPort = null;
+        boolean attached = false;
         try {
             if (!running) return;
-            connection = usb.openDevice(selected.getDevice());
-            if (connection == null) throw new IOException("电子秤无法打开");
-            port = selected.getPorts().get(0);
-            port.open(connection);
-            port.setParameters(baud, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
+            openedConnection = usb.openDevice(selected.getDevice());
+            if (openedConnection == null)
+                throw new IOException(ReceiptText.get(R.string.receipt_runtime_could_not_open_the_scale));
+            openedPort = selected.getPorts().get(0);
+            openedPort.open(openedConnection);
+            openedPort.setParameters(baud, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
+            synchronized (this) {
+                if (!running) return;
+                connection = openedConnection;
+                port = openedPort;
+                attached = true;
+            }
             ByteArrayOutputStream packet = new ByteArrayOutputStream();
             byte[] bytes = new byte[256];
             while (running) {
-                int count = port.read(bytes, 200);
+                int count = openedPort.read(bytes, 200);
                 consume(packet, bytes, count);
             }
         } catch (Exception e) {
-            if (running) listener.error("电子秤连接中断：" + e.getMessage());
+            boolean notify = running;
+            running = false;
+            if (notify)
+                listener.error(ReceiptText.get(R.string.receipt_runtime_scale_connection_interrupted, e.getMessage()));
         } finally {
+            if (attached) release();
+            else {
+                if (openedPort != null) try {
+                    openedPort.close();
+                } catch (IOException ignored) {
+                }
+                if (openedConnection != null) openedConnection.close();
+            }
+        }
+    }
+
+    public synchronized boolean supportsCommands() {
+        return !closed && running && ScaleCommands.supports(protocol)
+                && (port != null || nativeOutput != null);
+    }
+
+    /**
+     * 主线程回调 null 仅表示指令发送成功，实际重量与稳定状态仍以秤的新读数为准。
+     */
+    public void tare(Consumer<Exception> completion) {
+        sendCommand(true, completion);
+    }
+
+    /**
+     * 主线程回调 null 仅表示指令发送成功，不在本地模拟置零结果。
+     */
+    public void zero(Consumer<Exception> completion) {
+        sendCommand(false, completion);
+    }
+
+    private void sendCommand(boolean tare, Consumer<Exception> completion) {
+        Objects.requireNonNull(completion, "命令完成回调不能为空");
+        PendingCommand command;
+        synchronized (this) {
+            if (!ScaleCommands.supports(protocol)) {
+                main.post(() -> completion.accept(new IOException("当前电子秤协议不支持去皮或置零")));
+                return;
+            }
+            if (!supportsCommands()) {
+                main.post(() -> completion.accept(new IOException("电子秤尚未连接，请连接后重试")));
+                return;
+            }
+            if (pendingCommand != null) {
+                main.post(() -> completion.accept(new IOException("电子秤指令正在发送，请稍后再试")));
+                return;
+            }
+            command = new PendingCommand(tare ? ScaleCommands.tare(protocol) : ScaleCommands.zero(protocol), completion);
+            pendingCommand = command;
+        }
+        try {
+            command.timeout = commandTimer.schedule(() -> finishCommand(command,
+                            new IOException("电子秤指令发送超时，请重新连接后重试"), true),
+                    COMMAND_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            commandIo.execute(() -> {
+                try {
+                    UsbSerialPort usbTarget;
+                    OutputStream serialTarget;
+                    synchronized (this) {
+                        if (!running || closed || command.finished)
+                            throw new IOException(ReceiptText.get(R.string.receipt_runtime_the_scale_connection_is_closed));
+                        usbTarget = port;
+                        serialTarget = nativeOutput;
+                    }
+                    if (usbTarget != null) usbTarget.write(command.bytes, COMMAND_TIMEOUT_MS);
+                    else if (serialTarget != null) {
+                        serialTarget.write(command.bytes);
+                        serialTarget.flush();
+                    } else
+                        throw new IOException(ReceiptText.get(R.string.receipt_runtime_the_scale_connection_was_interrupted));
+                    finishCommand(command, null, false);
+                } catch (Exception failure) {
+                    finishCommand(command, failure, true);
+                }
+            });
+        } catch (RejectedExecutionException closedExecutor) {
+            finishCommand(command, new IOException("电子秤连接已关闭", closedExecutor), false);
+        }
+    }
+
+    private void finishCommand(PendingCommand command, Exception failure, boolean disconnect) {
+        synchronized (this) {
+            if (command.finished) return;
+            command.finished = true;
+            if (failure == null && (!running || closed || (port == null && nativeOutput == null)))
+                failure = new IOException("电子秤连接已中断");
+            if (disconnect) running = false;
+            if (pendingCommand == command) pendingCommand = null;
+        }
+        if (command.timeout != null) command.timeout.cancel(false);
+        if (disconnect) {
+            io.shutdownNow();
             release();
+        }
+        Exception result = failure;
+        main.post(() -> {
+            if (disconnect && listener != null)
+                listener.error(ReceiptText.get(R.string.receipt_runtime_the_scale_connection_was_interrupted_reconnect_the_scale));
+            command.completion.accept(result);
+        });
+    }
+
+    private static final class PendingCommand {
+        final byte[] bytes;
+        final Consumer<Exception> completion;
+        volatile ScheduledFuture<?> timeout;
+        boolean finished;
+
+        PendingCommand(byte[] bytes, Consumer<Exception> completion) {
+            this.bytes = bytes;
+            this.completion = completion;
         }
     }
 
@@ -280,6 +427,13 @@ public final class ReceiptScale implements AutoCloseable {
             connection.close();
             connection = null;
         }
+        if (nativeOutput != null) {
+            try {
+                nativeOutput.close();
+            } catch (IOException ignored) {
+            }
+            nativeOutput = null;
+        }
         if (nativePort != null) {
             nativePort.close();
             nativePort = null;
@@ -288,12 +442,20 @@ public final class ReceiptScale implements AutoCloseable {
 
     @Override
     public void close() {
-        running = false;
+        PendingCommand pending;
+        synchronized (this) {
+            running = false;
+            closed = true;
+            pending = pendingCommand;
+        }
+        if (pending != null) finishCommand(pending, new IOException("电子秤连接已关闭"), false);
         if (registered) {
             context.unregisterReceiver(permission);
             registered = false;
         }
         io.shutdownNow();
+        commandIo.shutdownNow();
+        commandTimer.shutdownNow();
         release();
     }
 }

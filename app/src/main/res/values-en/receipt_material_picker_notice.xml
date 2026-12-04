@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="receipt_material_picker_choose">Choose material</string>
+    <string name="receipt_material_picker_choose">Select material</string>
     <string name="receipt_material_picker_manual">Manual entry · Choose material</string>
     <string name="receipt_material_picker_outside_title">Recognized material is not on this purchase order</string>
     <string name="receipt_material_picker_outside_message">Recognized: %1$s (%2$s)\nChoose the correct material if misidentified; close for items outside this order.</string>

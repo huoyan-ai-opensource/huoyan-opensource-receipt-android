@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_confirm_material_progress">确认物料（%1$d/%2$d）</string>
+    <string name="receipt_material_price_unit">%1$s · ¥%2$s/%3$s</string>
+    <string name="receipt_material_recognized_count">识别数量：%1$d %2$s</string>
+    <string name="receipt_weight_mixed_warning">本次识别到不同物料或规格，其中包含称重物料，无法共用这一笔重量。本次结果均未添加，请按物料和规格分开称重后重新识别。</string>
+    <string name="receipt_material_recognition_error">请分开称重</string>
+    <string name="receipt_line_specification">规格：%1$s</string>
+    <string name="receipt_line_no_specification">未填写规格</string>
+    <string name="receipt_material_count_hint">按识别件数计价，请核对数量和单价。</string>
+    <string name="receipt_material_manual_hint">手工选择物料，请核对规格、数量和单价；称重物料须单独称重。</string>
+    <string name="receipt_material_line_amount">本次金额  ¥%1$s</string>
+    <string name="receipt_material_line_amount_pending">本次金额  —</string>
+</resources>

@@ -138,14 +138,14 @@ final class LearningPictureAdapter extends RecyclerView.Adapter<LearningPictureA
         connection.setReadTimeout(4000);
         try {
             if (connection.getResponseCode() != 200)
-                throw new IllegalStateException("样本图片读取失败");
+                throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_load_the_sample_image));
             try (InputStream input = connection.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
                 int count;
                 while ((count = input.read(buffer)) != -1) {
                     if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
                     if (out.size() + count > 16 * 1024 * 1024)
-                        throw new IllegalStateException("样本原图过大");
+                        throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_the_original_sample_image_is_too_large));
                     out.write(buffer, 0, count);
                 }
                 return out.toByteArray();

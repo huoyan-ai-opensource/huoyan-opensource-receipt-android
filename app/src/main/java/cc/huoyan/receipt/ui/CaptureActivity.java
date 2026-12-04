@@ -301,7 +301,7 @@ public class CaptureActivity extends ScreenActivity {
             for (CameraDeviceInfo device : devices)
                 if (device.id.equals(id)) name = device.label;
             ((TextView) findViewById(R.id.faceCameraName)).setText(getString(R.string.receipt_pages_camera_current_prefix)
-                    + (CameraController.UVC.equals(type) ? getString(R.string.receipt_pages_camera_usb_prefix) : getString(R.string.receipt_pages_camera_builtin_prefix)) + name);
+                    + (CameraController.UVC.equals(type) ? getString(R.string.receipt_pages_camera_usb_prefix) : getString(R.string.receipt_pages_camera_builtin_prefix)) + ReceiptText.message(this, name));
         }
         sp.putString(CameraController.CAMERA2.equals(type) ? "camera2_resolution_" + id : "fbl_" + id, sp.getString(r + "_resolution", "1280*720"));
         sp.putInt("cameraRotation", sp.getInt(r + "_rotation", 0));
@@ -356,7 +356,8 @@ public class CaptureActivity extends ScreenActivity {
             if ("face".equals(role)) {
                 try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
                     Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-                    if (bitmap == null) throw new IllegalStateException("人脸凭证解码失败");
+                    if (bitmap == null)
+                        throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_face_evidence_photo));
                     try {
                         int w = bitmap.getWidth(), h = bitmap.getHeight();
                         sdk.detectSingleFace(rgb(bitmap), w, h);
@@ -447,7 +448,8 @@ public class CaptureActivity extends ScreenActivity {
         task(getString(R.string.receipt_face_learning), () -> {
             byte[] jpeg = jpeg(frame);
             Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-            if (bitmap == null) throw new IllegalStateException("人脸画面解码失败");
+            if (bitmap == null)
+                throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_face_image));
             try {
                 byte[] pixels = rgb(bitmap);
                 int width = bitmap.getWidth(), height = bitmap.getHeight();
@@ -595,7 +597,7 @@ public class CaptureActivity extends ScreenActivity {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         if (!new YuvImage(frame.getNv(), ImageFormat.NV21, frame.getWidth(), frame.getHeight(), null)
                 .compressToJpeg(new Rect(0, 0, frame.getWidth(), frame.getHeight()), 95, out))
-            throw new IllegalStateException("相机图片编码失败");
+            throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_encode_the_camera_image));
         return out.toByteArray();
     }
 
@@ -715,7 +717,7 @@ public class CaptureActivity extends ScreenActivity {
         for (String type : new String[]{CameraController.UVC, CameraController.CAMERA2}) {
             camera.selectType(type);
             for (CameraDeviceInfo device : camera.getDevices()) {
-                labels.add((CameraController.UVC.equals(type) ? getString(R.string.receipt_pages_camera_usb_label_prefix) : getString(R.string.receipt_pages_camera_builtin_label_prefix)) + device.label + "（" + device.id + "）");
+                labels.add((CameraController.UVC.equals(type) ? getString(R.string.receipt_pages_camera_usb_label_prefix) : getString(R.string.receipt_pages_camera_builtin_label_prefix)) + ReceiptText.message(this, device.label) + " (" + device.id + ")");
                 values.add(type + "\n" + device.id);
             }
         }
@@ -753,7 +755,8 @@ public class CaptureActivity extends ScreenActivity {
                         .compressToJpeg(new Rect(0, 0, frame.getWidth(), frame.getHeight()), 95, bytes);
                 byte[] jpeg = bytes.toByteArray();
                 Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-                if (bitmap == null) throw new IllegalStateException("人脸画面解码失败");
+                if (bitmap == null)
+                    throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_face_image));
                 // 低算力设备整帧送检可能超过预览刷新窗口；只缩放预览，拍照学习仍使用原图。
                 Bitmap detectBitmap = scaleForDetect(bitmap, FACE_DETECT_MAX_SIDE);
                 int detectWidth = detectBitmap.getWidth(), detectHeight = detectBitmap.getHeight();

@@ -129,7 +129,7 @@ public class ScanWechatQRCodeDialog extends DialogFragment implements QrScanPres
             java.util.List<String> labels = new java.util.ArrayList<>();
             java.util.List<String> ids = new java.util.ArrayList<>();
             for (cc.huoyan.receipt.device.camera.CameraDeviceInfo device : cameraController.getDevices()) {
-                labels.add(device.label);
+                labels.add(ReceiptText.message(requireContext(), device.label));
                 ids.add(device.id);
             }
             cc.huoyan.receipt.common.ui.SelectOptionDialog.show(getChildFragmentManager(), "scanCamera",

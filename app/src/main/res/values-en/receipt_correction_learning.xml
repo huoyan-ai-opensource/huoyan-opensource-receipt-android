@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="receipt_line_saving">Saving receipt line</string>
+    <string name="receipt_line_saving">Saving receiving line…</string>
     <string name="receipt_correction_learning_work">Saving line and learning corrected image</string>
     <string name="receipt_correction_learning_hint">Confirm to learn this crop as “%1$s”.</string>
     <string name="receipt_correction_learning_success">Saved and learned as “%1$s”.</string>

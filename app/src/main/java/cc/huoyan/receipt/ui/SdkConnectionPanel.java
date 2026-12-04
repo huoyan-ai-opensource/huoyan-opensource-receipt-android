@@ -26,6 +26,7 @@ import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.common.LocalePreference;
 import cc.huoyan.receipt.common.ui.AlertConfirmDialogListener;
 import cc.huoyan.receipt.common.ui.AlertDialog;
+import cc.huoyan.receipt.common.ui.LoadingDialog;
 import cc.huoyan.receipt.data.SPManager;
 import cc.huoyan.receipt.data.SPManager.SdkConnectionMode;
 import cc.huoyan.receipt.sdk.client.HuoyanReceiptClient;
@@ -159,6 +160,7 @@ final class SdkConnectionPanel implements SdkConnectionPresenter.View {
 
     @Override
     public void resetQuery() {
+        closeLoading();
         setBusy(false);
         status.setText(R.string.land_connection_untested);
         showAddresses(java.util.Collections.emptyList());
@@ -166,24 +168,46 @@ final class SdkConnectionPanel implements SdkConnectionPresenter.View {
 
     @Override
     public void querying(boolean scan, String ip) {
+        closeLoading();
         setBusy(true);
         showAddresses(java.util.Collections.emptyList());
-        status.setText(scan ? activity.getString(R.string.ws_scanning) : activity.getString(R.string.ws_testing, ip));
+        status.setText(R.string.land_connection_untested);
+        if (activity.getSupportFragmentManager().isStateSaved()) return;
+        LoadingDialog loading = new LoadingDialog(scan ? activity.getString(R.string.ws_scanning)
+                : activity.getString(R.string.ws_testing, ip));
+        loading.setCancelAction(() -> {
+            presenter.cancel();
+            resetQuery();
+        });
+        loading.showNow(activity.getSupportFragmentManager(), "sdkQuery");
     }
 
     @Override
     public void queryResult(boolean scan, String ip, SdkConnectionResult result, List<String> found) {
+        closeLoading();
         setBusy(false);
         if (scan) {
-            status.setText(found.isEmpty() ? activity.getString(R.string.ws_not_found)
-                    : activity.getString(R.string.ws_found, found.size()));
             showAddresses(found);
-        } else if (result.isConnected())
-            status.setText(activity.getString(R.string.ws_test_success, ip));
-        else if (!result.objectConnected && !result.faceConnected)
-            status.setText(activity.getString(R.string.ws_test_failed, ip));
-        else status.setText(activity.getString(R.string.receipt_sdk_partial, ip,
-                    connectionLabel(result.objectConnected), connectionLabel(result.faceConnected)));
+            if (found.isEmpty()) activity.error(activity.getString(R.string.ws_not_found));
+            else activity.success(activity.getString(R.string.ws_found, found.size()));
+        } else {
+            status.setText(result.isConnected() ? R.string.receipt_sdk_available : R.string.receipt_sdk_unavailable);
+            if (result.isConnected())
+                activity.success(activity.getString(R.string.ws_test_success, ip));
+            else if (!result.objectConnected && !result.faceConnected)
+                activity.error(activity.getString(R.string.ws_test_failed, ip));
+            else activity.error(activity.getString(R.string.receipt_sdk_partial, ip,
+                        connectionLabel(result.objectConnected), connectionLabel(result.faceConnected)));
+        }
+    }
+
+    /**
+     * 页面离开、取消和回执共用关闭路径，重建时也清除旧查询的等待遮罩。
+     */
+    private void closeLoading() {
+        androidx.fragment.app.Fragment previous = activity.getSupportFragmentManager().findFragmentByTag("sdkQuery");
+        if (previous instanceof LoadingDialog)
+            ((LoadingDialog) previous).dismissAllowingStateLoss();
     }
 
     @Override
@@ -257,6 +281,7 @@ final class SdkConnectionPanel implements SdkConnectionPresenter.View {
     }
 
     void close() {
+        closeLoading();
         presenter.detach();
         worker.shutdownNow();
         ui.removeCallbacksAndMessages(null);

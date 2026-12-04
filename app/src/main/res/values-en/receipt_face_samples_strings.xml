@@ -2,14 +2,14 @@
 <resources>
     <string name="receipt_face_learning">Face enrollment</string>
     <string name="receipt_face_learning_for">Face enrollment · %1$s</string>
-    <string name="receipt_face_learn_photo">Capture and enroll</string>
+    <string name="receipt_face_learn_photo">Capture and learn</string>
     <string name="receipt_face_learned">Face sample saved</string>
     <string name="receipt_face_learning_expired">The camera frame changed. Take another photo.</string>
-    <string name="receipt_face_samples_loading">Loading face samples</string>
+    <string name="receipt_face_samples_loading">Loading face samples…</string>
     <string name="receipt_face_samples_empty">No face samples</string>
     <string name="receipt_face_samples_title">Enrolled samples</string>
-    <string name="receipt_face_samples_empty_hint">Face the camera and tap “Capture and enroll” to add a sample.</string>
-    <string name="receipt_face_samples_unavailable">Samples unavailable</string>
+    <string name="receipt_face_samples_empty_hint">Face the camera and tap “Capture and learn” to enroll.</string>
+    <string name="receipt_face_samples_unavailable">Samples are temporarily unavailable</string>
     <string name="receipt_face_samples_retry_hint">Retrying automatically. Please wait.</string>
     <string name="receipt_face_switch_camera">Switch camera</string>
     <string name="receipt_face_close">Close</string>

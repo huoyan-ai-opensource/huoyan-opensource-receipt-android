@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/dp_2"
+    android:baselineAligned="false"
+    android:gravity="bottom"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/masterUnitGroup"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/dp_8"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/masterUnitLabel"
+            style="@style/ReceiptMasterDialogLabel"
+            android:layout_marginBottom="@dimen/dp_4"
+            android:text="@string/receipt_master_unit" />
+
+        <Spinner
+            android:id="@+id/masterUnit"
+            style="@style/ReceiptMasterDialogUnit" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="@dimen/dp_26"
+        android:layout_weight="1"
+        android:background="@drawable/land_field"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/dp_8">
+
+        <TextView
+            style="@style/ReceiptText"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
+            android:text="@string/receipt_master_status"
+            android:textColor="#637187"
+            android:textSize="@dimen/sp_8" />
+
+        <TextView
+            android:id="@+id/masterEnabledText"
+            style="@style/ReceiptText"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="@dimen/dp_6"
+            android:gravity="center_vertical"
+            android:text="@string/receipt_master_enabled"
+            android:textSize="@dimen/sp_8" />
+
+        <cc.huoyan.receipt.common.ui.LandscapeSwitch
+            android:id="@+id/masterEnabled"
+            android:layout_width="@dimen/dp_26"
+            android:layout_height="@dimen/dp_26"
+            android:showText="false"
+            android:splitTrack="false"
+            android:switchMinWidth="@dimen/dp_26"
+            android:thumb="@drawable/land_switch_thumb"
+            android:thumbTint="@null"
+            android:track="@drawable/land_switch_track"
+            android:trackTint="@null" />
+    </LinearLayout>
+</LinearLayout>

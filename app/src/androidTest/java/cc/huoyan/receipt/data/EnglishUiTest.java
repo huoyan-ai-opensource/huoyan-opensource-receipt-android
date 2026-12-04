@@ -3,6 +3,7 @@ package cc.huoyan.receipt.data;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Intent;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.SystemClock;
@@ -39,6 +40,7 @@ import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.common.LocalePreference;
 import cc.huoyan.receipt.domain.Records.Master;
 import cc.huoyan.receipt.ui.MaintenanceActivity;
+import cc.huoyan.receipt.ui.ReceiptText;
 import cc.huoyan.receipt.ui.WorkspaceActivity;
 
 import static androidx.test.espresso.Espresso.onData;
@@ -53,6 +55,29 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class EnglishUiTest {
     private final Instrumentation instrument = InstrumentationRegistry.getInstrumentation();
+
+    @Test
+    public void englishRuntimeMessagesTranslateNestedDetailsAndCameraLabelsWithoutChangingBusinessNames() throws Exception {
+        try (Fixture fixture = new Fixture("en")) {
+            Context context = LocalePreference.wrap(fixture.app);
+            assertEquals("Rear camera 0", ReceiptText.message(context, "后置摄像头 0"));
+            assertEquals("Front camera 1", ReceiptText.message(context, "前置摄像头 1"));
+            assertEquals("Built-in camera external", ReceiptText.message(context, "系统摄像头 external"));
+            assertEquals("Could not open the built-in camera: The built-in camera timed out",
+                    ReceiptText.get(R.string.receipt_runtime_camera_open_failed, "原生相机启动超时"));
+            assertEquals("Could not open the built-in camera: 外部设备的原始原因",
+                    ReceiptText.get(R.string.receipt_runtime_camera_open_failed, "外部设备的原始原因"));
+            assertEquals("Face detection landmarks length does not match the detection count",
+                    ReceiptText.message(context, "人脸检测 landmarks 长度与条数不符"));
+            String licenseFailure = ReceiptText.message(context, "SDK 授权时间字段无效：issued_at");
+            assertFalse(hasChinese(licenseFailure));
+            assertTrue("动态协议字段须保留", licenseFailure.endsWith("issued_at"));
+            assertFalse(hasChinese(ReceiptText.message(context,
+                    "称重物料不能与不同物料、规格或单位一起结算，请分开放置后重新识别")));
+            assertFalse(hasChinese(ReceiptText.message(context, "电子秤连接已中断，请重新连接")));
+            assertEquals("识别之外的业务名称", ReceiptText.message(context, "识别之外的业务名称"));
+        }
+    }
 
     @Test
     public void selectingEnglishRecreatesThePageAndFiltersWithStableStoredKeys() throws Exception {

@@ -12,10 +12,10 @@
     <TextView
         android:id="@+id/dialogLineTitle"
         style="@style/ReceiptText"
-        android:layout_marginBottom="@dimen/dp_12"
+        android:layout_marginBottom="@dimen/dp_10"
         android:accessibilityHeading="true"
-        android:gravity="center"
-        android:textColor="@color/black"
+        android:gravity="start|center_vertical"
+        android:textColor="#293A51"
         android:textSize="@dimen/sp_10"
         android:textStyle="bold" />
 
@@ -39,11 +39,14 @@
             android:id="@+id/dialogLineRemove"
             style="@style/ReceiptLineDialogAction"
             android:layout_marginEnd="@dimen/dp_5"
+            android:textColor="@color/home_checkout_missing"
             android:text="@string/receipt_layout_remove_line" />
 
         <TextView
             android:id="@+id/dialogLineCancel"
             style="@style/ReceiptLineDialogAction"
+            android:background="@drawable/land_soft"
+            android:textColor="@color/home_checkout_primary"
             android:text="@string/receipt_layout_cancel" />
 
         <TextView

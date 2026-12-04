@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_scale_tare">Tare</string>
+    <string name="receipt_scale_zero">Zero</string>
+    <string name="receipt_scale_command_unavailable">Connect a Hengding scale that supports tare and zero first.</string>
+    <string name="receipt_scale_command_failed">Failed to send the %1$s command. Check the scale connection and try again.</string>
+    <string name="receipt_scale_command_sent">%1$s command sent. Check the next reading from the scale.</string>
+    <string name="receipt_scale_command_waiting">Waiting for a new scale reading</string>
+    <string name="receipt_negative_weight_warning">The weight is negative. Check the platform and tare setting. Recognition can continue, but weigh again or enter a verified positive weight before adding the line.</string>
+    <string name="receipt_negative_weight_status">Negative weight; check tare</string>
+    <string name="receipt_material_weight_required">No valid positive weight was captured. Weigh again or enter a verified positive weight before adding the line.</string>
+</resources>

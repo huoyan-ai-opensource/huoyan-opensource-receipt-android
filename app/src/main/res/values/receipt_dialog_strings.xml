@@ -241,6 +241,91 @@
         <item>人脸服务：</item>
         <item>识别服务：</item>
         <item>"SDK 回执缺少 "</item>
+        <item>"不支持的语言模式"</item>
+        <item>"选项文案和值数量不一致"</item>
+        <item>"不支持的数据库升级："</item>
+        <item>"识别确认次数须在 1 至 10 之间"</item>
+        <item>"保存统一识别服务地址失败"</item>
+        <item>"尺寸不能为负"</item>
+        <item>"后置摄像头 "</item>
+        <item>"前置摄像头 "</item>
+        <item>"系统摄像头 "</item>
+        <item>"未知相机类型"</item>
+        <item>"NV21 图像尺寸或数据不合法"</item>
+        <item>"转换器已释放"</item>
+        <item>"YUV 裁剪必须为偶数边界"</item>
+        <item>"只支持直角旋转"</item>
+        <item>"命令完成回调不能为空"</item>
+        <item>"当前电子秤协议不支持去皮或置零"</item>
+        <item>"电子秤尚未连接，请连接后重试"</item>
+        <item>"电子秤指令正在发送，请稍后再试"</item>
+        <item>"电子秤指令发送超时，请重新连接后重试"</item>
+        <item>"电子秤连接已关闭"</item>
+        <item>"电子秤连接已中断"</item>
+        <item>"电子秤连接已中断，请重新连接"</item>
+        <item>"人脸确认次数必须为正数"</item>
+        <item>"请先选择所有物料"</item>
+        <item>"物料编号、编码或单位无效，请重新选择物料"</item>
+        <item>"识别数量无效，请重新识别"</item>
+        <item>"识别数量超出支持范围，请分批收菜"</item>
+        <item>"称重物料不能与不同物料、规格或单位一起结算，请分开放置后重新识别"</item>
+        <item>"称重物料需要有效的电子秤稳定重量"</item>
+        <item>"识别计件"</item>
+        <item>"识别结果缺少员工标识"</item>
+        <item>"物料确认次数须为 1 到 10"</item>
+        <item>"样本图片读取失败"</item>
+        <item>"样本原图过大"</item>
+        <item>"物料照片编码失败"</item>
+        <item>"物料检测回执无效"</item>
+        <item>"物料检测框无效"</item>
+        <item>"物料检测框超出图像"</item>
+        <item>"手工录入，人工选择物料"</item>
+        <item>"识别未确认，人工选择物料"</item>
+        <item>"AIDL 连接需要 Application Context"</item>
+        <item>"SDK 应用更新查询未取得结果，请稍后重新查询"</item>
+        <item>"SDK 操作必须在后台线程调用"</item>
+        <item>"应用通道须为 1 至 50 位小写字母、数字或下划线，且以字母开头"</item>
+        <item>"应用版本号必须为正整数"</item>
+        <item>"缺少更新信息"</item>
+        <item>"available 必须为布尔值"</item>
+        <item>"缺少 latest_version_code"</item>
+        <item>"应用通道与请求不一致"</item>
+        <item>"目标版本未高于当前版本"</item>
+        <item>"安装包地址无效"</item>
+        <item>"安装包 SHA-256 无效"</item>
+        <item>"安装包大小无效"</item>
+        <item>"强制更新标记无效"</item>
+        <item>"文字字段无效："</item>
+        <item>"文字字段为空："</item>
+        <item>"版本字段无效："</item>
+        <item>"整数类型字段无效："</item>
+        <item>"整数范围字段无效："</item>
+        <item>"SDK 更新回执无效："</item>
+        <item>"SDK 授权时间戳不能为负数"</item>
+        <item>"SDK 缺少授权详情"</item>
+        <item>"SDK 授权时间字段无效："</item>
+        <item>"SDK 授权文字字段无效："</item>
+        <item>"SDK 语言只支持 zh 或 en"</item>
+        <item>"AIDL 连接请通过客户端 connect() 检查"</item>
+        <item>"探测结束"</item>
+        <item>"当前 SDK 不支持应用更新查询，请先升级 SDK"</item>
+        <item>"更新载荷必须为对象"</item>
+        <item>"SDK 更新回执载荷无效"</item>
+        <item>"SDK 未初始化"</item>
+        <item>"操作要求先激活"</item>
+        <item>"证书已到期，识别、检测和学习不可用"</item>
+        <item>"人脸关键点必须包含 10 个坐标值"</item>
+        <item>"人脸检测条目不完整"</item>
+        <item>"人脸检测 "</item>
+        <item>" 长度与条数不符"</item>
+        <item>"人脸检测平行数组长度与条数不符"</item>
+        <item>"人脸检测条数超出实际载荷"</item>
+        <item>"人脸帧载体无效："</item>
+        <item>"boxes 不能为空"</item>
+        <item>"反序列化数据非法：items 为 null"</item>
+        <item>"candidates 不能为空"</item>
+        <item>"不支持的 RecognitionItemParcel 版本："</item>
+        <item>"items 不能为空"</item>
     </string-array>
     <item name="rd_error_translations" type="array">@array/rd_error_originals</item>
 </resources>

@@ -32,13 +32,13 @@
     <string name="rd_confirm_close">Confirm closure</string>
     <string name="rd_confirm_delete">Confirm deletion</string>
     <string name="rd_close_reason_required">Enter a reason for closing</string>
-    <string name="rd_check_input">Check your input</string>
+    <string name="rd_check_input">Check your input.</string>
     <string name="rd_loading_models">Loading models…</string>
     <string name="rd_activating">Activating…</string>
-    <string name="rd_choose_model">Choose model</string>
-    <string name="rd_choose_model_hint">Choose the recognition model to use</string>
+    <string name="rd_choose_model">Select model</string>
+    <string name="rd_choose_model_hint">Select the recognition model to use</string>
     <string name="rd_activation_camera_permission">Allow camera access to scan an activation code</string>
-    <string name="rd_activation_qr_invalid">This QR code does not contain valid activation details</string>
+    <string name="rd_activation_qr_invalid">The QR code does not contain valid activation details</string>
     <string name="rd_production_date_hint">Select production date (optional)</string>
     <string name="rd_date_pattern">EEE, d MMM yyyy</string>
     <string name="rd_year_range">%1$d–%2$d</string>
@@ -77,7 +77,7 @@
         <item>This purchase order has completed receipts and cannot be deleted</item>
         <item>Delete the linked receiving drafts first</item>
         <item>Enter a reason for closing</item>
-        <item>Purchase order is closed or no longer exists</item>
+        <item>The purchase order is closed or no longer exists.</item>
         <item>Completed documents cannot be edited. Void the document and enter it again.</item>
         <item>Invalid draft status</item>
         <item>Only drafts can be deleted</item>
@@ -91,7 +91,7 @@
         <item>Supplier does not match the purchase order</item>
         <item>Only planned materials and their original units are allowed for this purchase order</item>
         <item>This receipt exceeds the purchase plan. Confirm the excess quantity.</item>
-        <item>Enter a reason for voiding</item>
+        <item>Enter a reason for voiding this receipt.</item>
         <item>Only completed receipts can be voided</item>
         <item>Invalid face image. Take another photo.</item>
         <item>Face registration failed. Take another photo.</item>
@@ -123,34 +123,34 @@
         <item>Shelf life cannot be negative</item>
         <item>Use yyyy-MM-dd for the production date</item>
         <item>Invalid learning image. Take another photo.</item>
-        <item>Invalid material detection box. Take another photo.</item>
+        <item>Invalid detection box. Take another photo.</item>
         <item>Could not encode the cropped learning image. Take another photo.</item>
         <item>Select an available Aclas scale serial port first</item>
         <item>Invalid Aclas scale reading</item>
         <item>Aclas scale connection failed: </item>
-        <item>Select a valid device serial port path</item>
+        <item>Select a valid device serial port path.</item>
         <item>The serial port has no read/write permission. Check the device configuration.</item>
-        <item>Serial port is closed</item>
+        <item>The serial port is closed</item>
         <item>Device serial port connection failed: </item>
         <item>USB scale permission is missing. Enter quantity manually.</item>
         <item>The configured scale was not found. Enter quantity manually.</item>
         <item>Could not open the scale</item>
         <item>Scale connection interrupted: </item>
-        <item>Allow camera access in system settings</item>
-        <item>The selected system camera is unavailable</item>
-        <item>System camera disconnected</item>
-        <item>System camera could not open (</item>
-        <item>System camera startup timed out</item>
-        <item>System camera could not open: </item>
-        <item>System camera capture failed: </item>
-        <item>This preview configuration is unsupported. Change the resolution.</item>
-        <item>Could not create a system camera session: </item>
-        <item>Could not read the system camera image: </item>
+        <item>Allow camera access in Android Settings</item>
+        <item>The selected built-in camera is unavailable</item>
+        <item>The built-in camera disconnected</item>
+        <item>Could not open the built-in camera (</item>
+        <item>The built-in camera timed out</item>
+        <item>Could not open the built-in camera:</item>
+        <item>Could not capture a frame from the built-in camera:</item>
+        <item>The built-in camera does not support this preview configuration. Change the resolution.</item>
+        <item>Could not create the built-in camera session:</item>
+        <item>Could not read the built-in camera image:</item>
         <item>USB camera permission was cancelled</item>
         <item>USB camera disconnected</item>
-        <item>USB camera could not open: </item>
-        <item>No models are available</item>
-        <item>The model list is incomplete. Try again.</item>
+        <item>Could not open the USB camera:</item>
+        <item>No models available</item>
+        <item>Incomplete model list. Try again.</item>
         <item>Activation successful</item>
         <item>Operation failed. Try again.</item>
         <item>Operation failed</item>
@@ -162,7 +162,7 @@
         <item>SDK communication was interrupted or timed out. Check the result before retrying.</item>
         <item>SDK disconnected</item>
         <item>Local AIDL requires Android 8.1 or later</item>
-        <item>Could not bind the receiving SDK. Install cc.huoyan.</item>
+        <item>Could not connect to FireEyes SDK. Install FireEyes SDK and try again.</item>
         <item>SDK service interface mismatch. Install the matching receiving SDK.</item>
         <item>SDK service disconnected. Try the operation again.</item>
         <item>Service binding timed out. Check whether the SDK starts normally.</item>
@@ -183,7 +183,7 @@
         <item>SDK configuration is required</item>
         <item>SDK model list is incomplete</item>
         <item>SDK model list contains duplicate codes</item>
-        <item>Activation code is required</item>
+        <item>Enter an activation code</item>
         <item>Model code is required</item>
         <item>SDK domain is required</item>
         <item>No material recognized. Select and confirm it manually.</item>
@@ -241,5 +241,90 @@
         <item>Face service: </item>
         <item>Recognition service: </item>
         <item>"SDK response is missing "</item>
+        <item>"Unsupported language mode"</item>
+        <item>"Option labels and values do not match"</item>
+        <item>"Unsupported database upgrade: "</item>
+        <item>"Recognition confirmations must be between 1 and 10"</item>
+        <item>"Could not save the recognition service address"</item>
+        <item>"Image dimensions cannot be negative"</item>
+        <item>"Rear camera "</item>
+        <item>"Front camera "</item>
+        <item>"Built-in camera "</item>
+        <item>"Unknown camera type"</item>
+        <item>"Invalid NV21 image size or data"</item>
+        <item>"The image converter has been released"</item>
+        <item>"YUV cropping requires even boundaries"</item>
+        <item>"Only right-angle rotations are supported"</item>
+        <item>"A command completion callback is required"</item>
+        <item>"The selected scale protocol does not support tare or zero"</item>
+        <item>"The scale is disconnected. Connect it and try again."</item>
+        <item>"A scale command is being sent. Try again shortly."</item>
+        <item>"The scale command timed out. Reconnect the scale and try again."</item>
+        <item>"The scale connection is closed"</item>
+        <item>"The scale connection was interrupted"</item>
+        <item>"The scale connection was interrupted. Reconnect the scale."</item>
+        <item>"Face confirmations must be positive"</item>
+        <item>"Select all materials first"</item>
+        <item>"The material ID, code or unit is invalid. Select the material again."</item>
+        <item>"The recognized count is invalid. Recognize again."</item>
+        <item>"The recognized count exceeds the supported limit. Receive the materials in smaller batches."</item>
+        <item>"Weighed materials cannot share a weight with different materials, specifications or units. Separate them and recognize again."</item>
+        <item>"A weighed material requires a valid stable scale reading"</item>
+        <item>"Recognized count"</item>
+        <item>"The recognition result has no staff ID"</item>
+        <item>"Material confirmations must be between 1 and 10"</item>
+        <item>"Could not load the sample image"</item>
+        <item>"The original sample image is too large"</item>
+        <item>"Could not encode the material photo"</item>
+        <item>"The material detection response is invalid"</item>
+        <item>"The material detection box is invalid"</item>
+        <item>"The material detection box is outside the image"</item>
+        <item>"Manual entry; material selected manually"</item>
+        <item>"Recognition not confirmed; select the material manually"</item>
+        <item>"AIDL connections require an Application Context"</item>
+        <item>"The SDK update check returned no result. Try again later."</item>
+        <item>"SDK operations must run on a background thread"</item>
+        <item>"The app channel must start with a letter and contain 1–50 lowercase letters, digits or underscores"</item>
+        <item>"The app version code must be a positive integer"</item>
+        <item>"Update information is missing"</item>
+        <item>"The available field must be a Boolean"</item>
+        <item>"The latest_version_code field is missing"</item>
+        <item>"The app channel does not match the request"</item>
+        <item>"The target version is not newer than the current version"</item>
+        <item>"The installation package URL is invalid"</item>
+        <item>"The installation package SHA-256 is invalid"</item>
+        <item>"The installation package size is invalid"</item>
+        <item>"The mandatory update flag is invalid"</item>
+        <item>"Invalid text field: "</item>
+        <item>"Empty text field: "</item>
+        <item>"Invalid version field: "</item>
+        <item>"Invalid integer field type: "</item>
+        <item>"Integer field is out of range: "</item>
+        <item>"Invalid SDK update response: "</item>
+        <item>"SDK license timestamps cannot be negative"</item>
+        <item>"SDK license details are missing"</item>
+        <item>"Invalid SDK license time field: "</item>
+        <item>"Invalid SDK license text field: "</item>
+        <item>"The SDK language must be zh or en"</item>
+        <item>"Check the AIDL connection using the client connect() method"</item>
+        <item>"Discovery finished"</item>
+        <item>"This SDK does not support app update checks. Update FireEyes SDK first."</item>
+        <item>"The update payload must be an object"</item>
+        <item>"The SDK update response payload is invalid"</item>
+        <item>"The SDK is not initialized"</item>
+        <item>"Activate the SDK before this operation"</item>
+        <item>"The license has expired. Recognition, detection and learning are unavailable."</item>
+        <item>"Face landmarks must contain 10 coordinate values"</item>
+        <item>"Incomplete face detection item"</item>
+        <item>"Face detection "</item>
+        <item>" length does not match the detection count"</item>
+        <item>"The face detection arrays do not match the detection count"</item>
+        <item>"The face detection count exceeds the payload"</item>
+        <item>"Invalid face frame: "</item>
+        <item>"The boxes field is required"</item>
+        <item>"Invalid serialized data: items is null"</item>
+        <item>"The candidates field is required"</item>
+        <item>"Unsupported RecognitionItemParcel version: "</item>
+        <item>"The items field is required"</item>
     </string-array>
 </resources>

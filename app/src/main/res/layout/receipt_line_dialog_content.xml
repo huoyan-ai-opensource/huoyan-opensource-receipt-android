@@ -4,6 +4,8 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
+    <include layout="@layout/receipt_line_dialog_material" />
+
     <ImageView
         android:id="@+id/dialogMaterialPhoto"
         android:layout_width="match_parent"

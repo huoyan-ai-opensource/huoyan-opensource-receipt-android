@@ -44,6 +44,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 
+import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.device.camera.AutoFitTextureView;
 import cc.huoyan.receipt.device.camera.CameraController;
@@ -138,19 +139,19 @@ public final class ReceiptLiveCaptureUiTest {
         try (Fixture fixture = new Fixture(2)) {
             fixture.stabilize("1.25");
             fixture.round();
-            assertEquals("识别确认（1/2）", fixture.statuses.get(fixture.statuses.size() - 1));
+            assertEquals(fixture.app.getString(R.string.receipt_pages_recognition_confirmation, 1, 2), fixture.statuses.get(fixture.statuses.size() - 1));
             assertTrue(fixture.committed.isEmpty());
             fixture.round();
             assertEquals(1, fixture.committed.size());
-            assertEquals("请重新放置物料", fixture.statuses.get(fixture.statuses.size() - 1));
+            assertEquals(fixture.app.getString(R.string.receipt_pages_material_replace), fixture.statuses.get(fixture.statuses.size() - 1));
 
             SystemClock.sleep(1600);
             fixture.round();
-            assertEquals("等待电子秤连接", fixture.statuses.get(fixture.statuses.size() - 1));
+            assertEquals(fixture.app.getString(R.string.receipt_pages_waiting_scale), fixture.statuses.get(fixture.statuses.size() - 1));
             assertTrue(fixture.statusError);
             assertTrue(fixture.cycle.isLocked());
             fixture.weight("1.25", true);
-            assertEquals("请重新放置物料", fixture.statuses.get(fixture.statuses.size() - 1));
+            assertEquals(fixture.app.getString(R.string.receipt_pages_material_replace), fixture.statuses.get(fixture.statuses.size() - 1));
             assertFalse(fixture.statusError);
 
             instrument.runOnMainSync(() -> {
@@ -158,14 +159,14 @@ public final class ReceiptLiveCaptureUiTest {
                 fixture.capture.pauseRecognition();
                 fixture.capture.unavailable();
             });
-            assertEquals("失联时立即更新红色提示", "等待电子秤连接",
+            assertEquals("失联时立即更新红色提示", fixture.app.getString(R.string.receipt_pages_waiting_scale),
                     fixture.statuses.get(fixture.statuses.size() - 1));
             assertTrue(fixture.statusError);
             fixture.round();
-            assertEquals("弹窗期间保持失联提示", "等待电子秤连接", fixture.statuses.get(fixture.statuses.size() - 1));
+            assertEquals("弹窗期间保持失联提示", fixture.app.getString(R.string.receipt_pages_waiting_scale), fixture.statuses.get(fixture.statuses.size() - 1));
             fixture.weight("1.255", true);
             fixture.round();
-            assertEquals("请重新放置物料", fixture.statuses.get(fixture.statuses.size() - 1));
+            assertEquals(fixture.app.getString(R.string.receipt_pages_material_replace), fixture.statuses.get(fixture.statuses.size() - 1));
             assertFalse(fixture.statusError);
             assertEquals("弹窗期间供帧不能继续检测", 2, fixture.sdk.detections.size());
             assertEquals("同重量保持上次的框", 1, fixture.lastBoxes.size());
@@ -208,7 +209,7 @@ public final class ReceiptLiveCaptureUiTest {
     }
 
     @Test
-    public void retryUnlocksTheSameWeightAndRequiresTheConfiguredNumberOfNewAutomaticResults() throws Exception {
+    public void retryUnlocksTheSameWeightAndRequiresTheConfiguredNumberOfNewFrames() throws Exception {
         try (Fixture fixture = new Fixture(2)) {
             fixture.stabilize("1.25");
             fixture.round();
@@ -232,20 +233,18 @@ public final class ReceiptLiveCaptureUiTest {
             assertEquals("点击不能直接提交单帧识别", recognitionsBeforeRetry, fixture.sdk.recognitions.size());
             assertEquals(1, fixture.committed.size());
 
-            // 注入的帧和秤包必须晚于点击时间，重新建立稳定段后再计数。
+            // 主动识物仍要求新帧连续确认，第一帧无稳定重量也能识别；重量仅作为可选快照。
             SystemClock.sleep(15);
-            fixture.weight("1.25", true);
+            fixture.weight("1.25", false);
             fixture.round();
-            assertEquals("新重量尚未连续稳定时不能识别", recognitionsBeforeRetry, fixture.sdk.recognitions.size());
+            assertEquals(recognitionsBeforeRetry + 1, fixture.sdk.recognitions.size());
+            assertEquals("第一帧不能跳过配置的确认次数", 1, fixture.committed.size());
             fixture.stabilize("1.25");
-            for (int count = 1; count <= 2; count++) {
-                fixture.weight("1.25", true);
-                fixture.round();
-                assertEquals(recognitionsBeforeRetry + count, fixture.sdk.recognitions.size());
-                assertEquals("重识别也必须达到配置次数才入单", count == 2 ? 2 : 1, fixture.committed.size());
-            }
+            fixture.round();
+            assertEquals(recognitionsBeforeRetry + 2, fixture.sdk.recognitions.size());
+            assertEquals("第二个新帧达到配置次数后才提交", 2, fixture.committed.size());
             Commit retried = fixture.committed.get(1);
-            assertEquals(ReceiptLiveCapture.Mode.AUTOMATIC, retried.mode);
+            assertEquals(ReceiptLiveCapture.Mode.RETRY, retried.mode);
             assertEquals(0, new BigDecimal("1.25").compareTo(retried.weight.kg));
             assertTrue(fixture.cycle.isLocked());
             fixture.round();
@@ -280,19 +279,19 @@ public final class ReceiptLiveCaptureUiTest {
             fixture.stabilize("1.25");
             fixture.round();
             assertTrue("旧周期累计次数不能混入新周期", fixture.committed.isEmpty());
-            assertEquals("识别确认（1/2）", fixture.statuses.get(fixture.statuses.size() - 1));
+            assertEquals(fixture.app.getString(R.string.receipt_pages_recognition_confirmation, 1, 2), fixture.statuses.get(fixture.statuses.size() - 1));
             fixture.weight("1.25", true);
             fixture.round();
             assertEquals(1, fixture.committed.size());
             assertEquals(4, fixture.sdk.recognitions.size());
-            assertEquals(ReceiptLiveCapture.Mode.AUTOMATIC, fixture.committed.get(0).mode);
+            assertEquals(ReceiptLiveCapture.Mode.RETRY, fixture.committed.get(0).mode);
             fixture.round();
             assertEquals("连续点击最终只能完成一个新周期", 1, fixture.committed.size());
         }
     }
 
     @Test
-    public void retryConfirmationRestartsAfterSdkFailureClassChangeAndUnstableWeight() throws Exception {
+    public void retryConfirmationRestartsAfterSdkFailureAndClassChangeWithoutConsumingUnstableWeight() throws Exception {
         try (Fixture fixture = new Fixture(2)) {
             fixture.stabilize("1.25");
             instrument.runOnMainSync(fixture.capture::retry);
@@ -309,27 +308,123 @@ public final class ReceiptLiveCaptureUiTest {
             fixture.weight("1.25", true);
             fixture.round();
             assertTrue("SDK 恢复后的第一次必须重新计数", fixture.committed.isEmpty());
-            assertEquals("识别确认（1/2）", fixture.statuses.get(fixture.statuses.size() - 1));
+            assertEquals(fixture.app.getString(R.string.receipt_pages_recognition_confirmation, 1, 2), fixture.statuses.get(fixture.statuses.size() - 1));
 
             fixture.sdk.materialCode = "potato";
             fixture.weight("1.25", true);
             fixture.round();
             assertTrue("识别变品不能累计上个物料的次数", fixture.committed.isEmpty());
-            assertEquals("识别确认（1/2）", fixture.statuses.get(fixture.statuses.size() - 1));
+            assertEquals(fixture.app.getString(R.string.receipt_pages_recognition_confirmation, 1, 2), fixture.statuses.get(fixture.statuses.size() - 1));
             int beforeUnstable = fixture.sdk.recognitions.size();
-            fixture.weight("1.25", false);
+            fixture.weight("-0.25", false);
             fixture.round();
-            assertEquals("重量不稳时只能检测，不能识别累计", beforeUnstable, fixture.sdk.recognitions.size());
-            assertTrue(fixture.committed.isEmpty());
-
-            fixture.stabilize("1.25");
-            fixture.round();
-            assertTrue("恢复稳定后的第一次必须重新计数", fixture.committed.isEmpty());
-            fixture.weight("1.25", true);
-            fixture.round();
+            assertEquals("主动识物不因负重或失稳停止识别", beforeUnstable + 1, fixture.sdk.recognitions.size());
             assertEquals(1, fixture.committed.size());
             assertEquals("potato", fixture.committed.get(0).code);
-            assertEquals(ReceiptLiveCapture.Mode.AUTOMATIC, fixture.committed.get(0).mode);
+            assertEquals(ReceiptLiveCapture.Mode.RETRY, fixture.committed.get(0).mode);
+            assertNull("负重与失稳不能用作结算重量", fixture.committed.get(0).weight);
+            assertEquals(1, fixture.negativeWeightWarnings);
+        }
+    }
+
+    @Test
+    public void negativeWeightOnlyAllowsExplicitRetryAndWarnsOnceForItsContinuousConfirmation() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            fixture.weight("-1.25", true);
+            fixture.round();
+            fixture.round();
+            assertEquals("负重量自动模式只能检测，不能识别入单", 0, fixture.sdk.recognitions.size());
+            assertTrue(fixture.committed.isEmpty());
+            assertEquals("自动画框不能反复弹负重提示", 0, fixture.negativeWeightWarnings);
+            instrument.runOnMainSync(fixture.capture::retry);
+            SystemClock.sleep(15);
+            for (int count = 1; count <= 3; count++) {
+                fixture.weight("-1.25", true);
+                fixture.round();
+                assertEquals(count, fixture.sdk.recognitions.size());
+                assertEquals("负重重新识别仍须达到配置确认次数", count == 3 ? 1 : 0, fixture.committed.size());
+                assertEquals("一次主动操作只提示一次，不能逐帧弹提示", 1, fixture.negativeWeightWarnings);
+            }
+            Commit retried = fixture.committed.get(0);
+            assertEquals(ReceiptLiveCapture.Mode.RETRY, retried.mode);
+            assertEquals("corn", retried.code);
+            assertNull("负重量不能作为待结算数量", retried.weight);
+            fixture.round();
+            assertEquals("确认后同一放置仍只回调一次", 1, fixture.committed.size());
+        }
+    }
+
+    @Test
+    public void explicitRetryCanRecognizeAtZeroOrWithoutScaleButDoesNotInventAWeight() throws Exception {
+        for (String kilograms : new String[]{"0", null}) {
+            try (Fixture fixture = new Fixture(1)) {
+                if (kilograms != null) fixture.weight(kilograms, true);
+                fixture.round();
+                assertEquals(0, fixture.sdk.recognitions.size());
+                instrument.runOnMainSync(fixture.capture::retry);
+                SystemClock.sleep(15);
+                fixture.round();
+                assertEquals(1, fixture.sdk.recognitions.size());
+                assertEquals(1, fixture.committed.size());
+                assertEquals(ReceiptLiveCapture.Mode.RETRY, fixture.committed.get(0).mode);
+                assertNull(fixture.committed.get(0).weight);
+                assertEquals(0, fixture.negativeWeightWarnings);
+            }
+        }
+    }
+
+    @Test
+    public void negativeWeightPromptIsNotLostWhenTheSnapshotExpiresOrThePacketSharesTheRetryTimestamp() throws Exception {
+        for (boolean expired : new boolean[]{true, false}) {
+            try (Fixture fixture = new Fixture(1)) {
+                if (expired) {
+                    fixture.weight("-1.25", true);
+                    SystemClock.sleep(1600);
+                } else fixture.stabilize("1.25");
+                instrument.runOnMainSync(() -> {
+                    fixture.capture.retry();
+                    if (!expired) {
+                        try {
+                            Field retryAt = ReceiptLiveCapture.class.getDeclaredField("retryAt");
+                            retryAt.setAccessible(true);
+                            fixture.capture.weight(new ScaleReading(new BigDecimal("-1.25"), true,
+                                    retryAt.getLong(fixture.capture)), true);
+                        } catch (ReflectiveOperationException failure) {
+                            throw new AssertionError("无法提交与重识别点击同毫秒的隔离秤包", failure);
+                        }
+                    }
+                });
+                SystemClock.sleep(15);
+                fixture.round();
+                assertEquals("负重提示不能因快照过期或同毫秒读数而消失", 1, fixture.negativeWeightWarnings);
+                assertEquals(1, fixture.committed.size());
+                assertNull("提示负重不能使过期重量成为有效快照", fixture.committed.get(0).weight);
+            }
+        }
+    }
+
+    @Test
+    public void pausingExplicitRetryDiscardsItsOutstandingReplyAndRequiresAnotherUserRequest() throws Exception {
+        try (Fixture fixture = new Fixture(2)) {
+            fixture.weight("-1.25", true);
+            instrument.runOnMainSync(fixture.capture::retry);
+            SystemClock.sleep(15);
+            fixture.round();
+            assertEquals(1, fixture.sdk.recognitions.size());
+            instrument.runOnMainSync(fixture::processCurrentFrame);
+            fixture.awaitIdle();
+            assertEquals("主动重识别也不能重复累计缓存帧", 1, fixture.sdk.recognitions.size());
+            fixture.sdk.holdNextRecognition = true;
+            fixture.submit();
+            assertTrue(fixture.sdk.recognitionEntered.await(5, TimeUnit.SECONDS));
+            instrument.runOnMainSync(fixture.capture::pauseRecognition);
+            fixture.sdk.releaseRecognition.countDown();
+            fixture.awaitIdle();
+            assertTrue("生命周期暂停后的主动回执不能入单", fixture.committed.isEmpty());
+            fixture.weight("-1.25", true);
+            fixture.round();
+            assertEquals("恢复后不能在后台重新执行已取消的主动请求", 2, fixture.sdk.recognitions.size());
+            assertTrue(fixture.committed.isEmpty());
         }
     }
 
@@ -371,15 +466,112 @@ public final class ReceiptLiveCaptureUiTest {
 
             fixture.sdk.boxCount = 2;
             fixture.round();
-            assertEquals("多件检测不应提交单件识别", 1, fixture.sdk.recognitions.size());
+            assertEquals("同帧多件须分别识别，不能只识别第一件", 3, fixture.sdk.recognitions.size());
             assertTrue(fixture.committed.isEmpty());
             fixture.sdk.boxCount = 1;
             for (int count = 1; count <= 3; count++) {
                 fixture.weight("1.25", true);
                 fixture.round();
-                assertEquals("多件检测必须清除之前累计的次数", count == 3 ? 1 : 0,
+                assertEquals("识别件数变化必须清除之前累计的次数", count == 3 ? 1 : 0,
                         fixture.committed.size());
             }
+        }
+    }
+
+    @Test
+    public void multipleObjectsUsePerBoxCropsAndConfirmTheWholeBatchRegardlessOfReturnOrder() throws Exception {
+        try (Fixture fixture = new Fixture(2)) {
+            fixture.sdk.boxCount = 2;
+            fixture.sdk.materialCodes = Arrays.asList("corn", "potato");
+            fixture.stabilize("1.25");
+            fixture.round();
+            assertTrue("第一帧不能提前提交部分结果", fixture.batches.isEmpty());
+            fixture.sdk.materialCodes = Arrays.asList("potato", "corn");
+            fixture.weight("1.25", true);
+            fixture.round();
+            assertEquals("返回顺序变化仍属于相同分类和数量的批次", 1, fixture.batches.size());
+            List<MaterialRecognition> batch = fixture.batches.get(0);
+            assertEquals(2, batch.size());
+            assertEquals("potato", batch.get(0).code);
+            assertEquals("corn", batch.get(1).code);
+            assertTrue("每件物料保留自己的检测框", batch.get(0).bounds[0] < batch.get(1).bounds[0]);
+            assertEquals(4, fixture.sdk.recognitions.size());
+            for (Round round : fixture.sdk.recognitions) {
+                Bitmap detected = BitmapFactory.decodeByteArray(round.detected, 0, round.detected.length);
+                Bitmap recognized = BitmapFactory.decodeByteArray(round.recognized, 0, round.recognized.length);
+                try {
+                    assertNotNull(detected);
+                    assertNotNull(recognized);
+                    assertTrue("多件不能把整张图用于每件识别", recognized.getWidth() < detected.getWidth());
+                    assertTrue(recognized.getHeight() <= detected.getHeight());
+                } finally {
+                    if (detected != null) detected.recycle();
+                    if (recognized != null) recognized.recycle();
+                }
+            }
+            assertTrue(fixture.cycle.isLocked());
+        }
+    }
+
+    @Test
+    public void partialFailureOrEmptyCodeNeverCommitsAnIncompleteBatch() throws Exception {
+        try (Fixture fixture = new Fixture(1)) {
+            fixture.sdk.boxCount = 2;
+            fixture.sdk.materialCodes = Arrays.asList("corn", "potato");
+            fixture.sdk.failRecognitionIndex = 1;
+            fixture.stabilize("1.25");
+            fixture.round();
+            assertTrue("第二件失败不能提交第一件", fixture.batches.isEmpty());
+            assertFalse("整批失败不能锁定本次放置", fixture.cycle.isLocked());
+
+            fixture.sdk.failRecognitionIndex = -1;
+            fixture.sdk.materialCodes = Arrays.asList("corn", "");
+            fixture.weight("1.25", true);
+            fixture.round();
+            assertTrue("空分类不能被忽略后合并结算", fixture.batches.isEmpty());
+            assertFalse(fixture.cycle.isLocked());
+
+            fixture.sdk.materialCodes = Arrays.asList("corn", "potato");
+            fixture.weight("1.25", true);
+            fixture.round();
+            assertEquals(1, fixture.batches.size());
+            assertEquals(2, fixture.batches.get(0).size());
+        }
+    }
+
+    @Test
+    public void invalidDetectionBoxDoesNotReachRecognitionOrCommit() throws Exception {
+        try (Fixture fixture = new Fixture(1)) {
+            fixture.sdk.invalidBox = true;
+            fixture.stabilize("1.25");
+            fixture.round();
+            assertEquals(0, fixture.sdk.recognitions.size());
+            assertTrue(fixture.batches.isEmpty());
+            fixture.sdk.invalidBox = false;
+            fixture.weight("1.25", true);
+            fixture.round();
+            assertEquals(1, fixture.batches.size());
+        }
+    }
+
+    @Test
+    public void confirmedBatchKeepsTheStableWeightSnapshotFromItsOwnRequest() throws Exception {
+        try (Fixture fixture = new Fixture(1)) {
+            fixture.stabilize("1.25");
+            final ScaleReading[] requestWeight = new ScaleReading[1];
+            instrument.runOnMainSync(() -> {
+                requestWeight[0] = new ScaleReading(new BigDecimal("1.25"), true, SystemClock.elapsedRealtime());
+                fixture.capture.weight(requestWeight[0], true);
+            });
+            fixture.sdk.holdNextRecognition = true;
+            fixture.submit();
+            assertTrue(fixture.sdk.recognitionEntered.await(5, TimeUnit.SECONDS));
+            SystemClock.sleep(20);
+            fixture.weight("1.25", true);
+            fixture.sdk.releaseRecognition.countDown();
+            fixture.awaitIdle();
+            assertEquals(1, fixture.committed.size());
+            assertSame("新到的同重量秤包不能替换照片采集时的快照", requestWeight[0], fixture.committed.get(0).weight);
         }
     }
 
@@ -473,6 +665,7 @@ public final class ReceiptLiveCaptureUiTest {
         final MaterialSdk sdk = new MaterialSdk();
         final WeighingCycle cycle = new WeighingCycle();
         final List<Commit> committed = new CopyOnWriteArrayList<>();
+        final List<List<MaterialRecognition>> batches = new CopyOnWriteArrayList<>();
         final List<String> statuses = new CopyOnWriteArrayList<>();
         final Constructor<CameraFrame> frameConstructor;
         final Field latest;
@@ -484,6 +677,7 @@ public final class ReceiptLiveCaptureUiTest {
         int detectedCallbacks;
         int frameIndex;
         int placementChanges;
+        int negativeWeightWarnings;
         boolean recognitionAllowed = true;
         volatile boolean statusError;
 
@@ -528,6 +722,11 @@ public final class ReceiptLiveCaptureUiTest {
                         }
 
                         @Override
+                        public void negativeWeight() {
+                            negativeWeightWarnings++;
+                        }
+
+                        @Override
                         public void detected(List<float[]> boxes, CameraFrame frame) {
                             lastBoxes = new ArrayList<>(boxes);
                             detectedCallbacks++;
@@ -536,6 +735,13 @@ public final class ReceiptLiveCaptureUiTest {
                         @Override
                         public void captured(byte[] jpeg, String code, ScaleReading weight, ReceiptLiveCapture.Mode mode) {
                             committed.add(new Commit(code, weight, mode));
+                        }
+
+                        @Override
+                        public void capturedBatch(byte[] jpeg, List<MaterialRecognition> results, ScaleReading weight,
+                                                  ReceiptLiveCapture.Mode mode) {
+                            batches.add(new ArrayList<>(results));
+                            captured(jpeg, results.isEmpty() ? "" : results.get(0).code, weight, mode);
                         }
                     }, confirmations, () -> new HuoyanReceiptClient(app,
                     SdkConfig.websocket("ws://127.0.0.1:" + sdk.getPort() + "/ws"))));
@@ -661,11 +867,15 @@ public final class ReceiptLiveCaptureUiTest {
         volatile boolean holdNextRecognition;
         volatile boolean failNextRecognition;
         volatile String materialCode = "corn";
+        volatile List<String> materialCodes = Collections.emptyList();
         volatile int boxCount = 1;
+        volatile boolean invalidBox;
+        volatile int failRecognitionIndex = -1;
         volatile long recognitionDelayMs;
         volatile Exception error;
         byte[] detected;
         long detectedAt;
+        int recognitionWithinDetection;
 
         MaterialSdk() {
             super(new InetSocketAddress("127.0.0.1", 0), 1);
@@ -727,19 +937,23 @@ public final class ReceiptLiveCaptureUiTest {
             if ("detect".equals(command)) {
                 detected = image;
                 detectedAt = SystemClock.elapsedRealtime();
+                recognitionWithinDetection = 0;
                 detections.add(image);
                 Bitmap bitmap = BitmapFactory.decodeByteArray(image, 0, image.length);
                 if (bitmap == null) throw new IllegalStateException("协议桩未收到 JPEG");
-                JsonObject box = new JsonObject();
-                box.addProperty("x", bitmap.getWidth() * 0.25f);
-                box.addProperty("y", bitmap.getHeight() * 0.25f);
-                box.addProperty("w", bitmap.getWidth() * 0.5f);
-                box.addProperty("h", bitmap.getHeight() * 0.5f);
-                bitmap.recycle();
                 JsonArray boxes = new JsonArray();
-                for (int index = 0; index < boxCount; index++) boxes.add(box.deepCopy());
+                for (int index = 0; index < boxCount; index++) {
+                    JsonObject box = new JsonObject();
+                    box.addProperty("x", bitmap.getWidth() * (boxCount == 1 ? 0.25f : index / (float) boxCount));
+                    box.addProperty("y", bitmap.getHeight() * 0.25f);
+                    box.addProperty("w", invalidBox ? -1 : bitmap.getWidth() * (boxCount == 1 ? 0.5f : 1f / boxCount));
+                    box.addProperty("h", bitmap.getHeight() * 0.5f);
+                    boxes.add(box);
+                }
+                bitmap.recycle();
                 data.add("boxes", boxes);
             } else if ("recognize".equals(command)) {
+                int recognitionIndex = recognitionWithinDetection++;
                 if (recognitionDelayMs > 0) SystemClock.sleep(recognitionDelayMs);
                 if (holdNextRecognition) {
                     holdNextRecognition = false;
@@ -753,7 +967,7 @@ public final class ReceiptLiveCaptureUiTest {
                     }
                 }
                 recognitions.add(new Round(detected, image, SystemClock.elapsedRealtime() - detectedAt));
-                if (failNextRecognition) {
+                if (failNextRecognition || recognitionIndex == failRecognitionIndex) {
                     failNextRecognition = false;
                     JsonObject failure = new JsonObject();
                     failure.addProperty("requestId", id);
@@ -763,7 +977,8 @@ public final class ReceiptLiveCaptureUiTest {
                     return;
                 }
                 JsonObject item = new JsonObject();
-                item.addProperty("clazz", materialCode);
+                item.addProperty("clazz", materialCodes.isEmpty() ? materialCode
+                        : materialCodes.get(recognitionIndex % materialCodes.size()));
                 JsonArray items = new JsonArray();
                 items.add(item);
                 data.add("items", items);

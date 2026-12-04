@@ -32,11 +32,11 @@ import cc.huoyan.receipt.sdk.ReceiptSdk;
 import cc.huoyan.receipt.sdk.client.HuoyanReceiptClient;
 
 /**
- * 取景与称重持续运行。改变重量和主动重新识别共用同一称重确认流程。
+ * 自动收菜等待稳定正重量；主动重新识别独立确认物料，重量有效时才附带秤快照。
  */
 final class ReceiptLiveCapture implements AutoCloseable {
     enum Mode {
-        AUTOMATIC, MANUAL
+        AUTOMATIC, RETRY, MANUAL
     }
 
     interface Listener {
@@ -46,10 +46,21 @@ final class ReceiptLiveCapture implements AutoCloseable {
 
         void captured(byte[] jpeg, String code, ScaleReading weight, Mode mode);
 
+        default void capturedBatch(byte[] jpeg, List<MaterialRecognition> results, ScaleReading weight, Mode mode) {
+            captured(jpeg, results.isEmpty() ? "" : results.get(0).code, weight, mode);
+        }
+
         default void detected(List<float[]> boxes, CameraFrame frame) {
         }
 
         default void recognized(List<float[]> boxes, CameraFrame frame, String code) {
+        }
+
+        default void recognizedBatch(List<MaterialRecognition> results, CameraFrame frame) {
+            List<float[]> boxes = new ArrayList<>();
+            for (MaterialRecognition item : results)
+                if (item.bounds != null) boxes.add(item.bounds.clone());
+            recognized(boxes, frame, results.isEmpty() ? "" : results.get(0).code);
         }
 
         default void status(String text, boolean error) {
@@ -59,6 +70,9 @@ final class ReceiptLiveCapture implements AutoCloseable {
         }
 
         default void previewReady() {
+        }
+
+        default void negativeWeight() {
         }
     }
 
@@ -76,6 +90,13 @@ final class ReceiptLiveCapture implements AutoCloseable {
     private boolean recognitionPaused;
     private Mode activeMode;
     private boolean manualPending;
+    private boolean lastReportedNegativeWeight;
+    private boolean retryPending;
+    private boolean negativeWeightNotified;
+    private String retryCode = "";
+    private int retryCount;
+    private long retryLastFrameAt = -1;
+    private long retryPlacement = -1;
     private ScaleReading weight;
     private long lastDispatchedAt = -1;
     private long requestGeneration;
@@ -143,7 +164,10 @@ final class ReceiptLiveCapture implements AutoCloseable {
     }
 
     void weight(ScaleReading value, boolean isStable) {
-        if (closed || value.receivedAt <= retryAt) return;
+        if (closed) return;
+        // 读数提示与结算快照分别处理，点击同毫秒的负重包也不能静默吞掉。
+        lastReportedNegativeWeight = value.kg.signum() < 0;
+        if (value.receivedAt <= retryAt) return;
         boolean wasLocked = cycle.isLocked();
         cycle.weight(value.kg, isStable);
         weight = value;
@@ -162,6 +186,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
     void unavailable() {
         if (closed) return;
         weight = null;
+        lastReportedNegativeWeight = false;
         matches.unavailable();
         showWeightStatus(SystemClock.elapsedRealtime());
     }
@@ -184,17 +209,26 @@ final class ReceiptLiveCapture implements AutoCloseable {
         CameraFrame frame = latest;
         if (!fresh(frame, now)) {
             matches.reset();
+            resetRetryMatches();
             clearBoxes();
             if (matches.hasFreshWeight(now))
                 updateStatus(preview.getContext().getString(R.string.receipt_pages_waiting_material_camera), true);
             else showWeightStatus(now);
             return;
         }
-        if (matches.count() == 0 && (!preview.getContext().getString(R.string.receipt_pages_material_not_detected).equals(lastStatus) || !matches.settled(now)))
+        if (!retryPending && matches.count() == 0 && (!preview.getContext().getString(R.string.receipt_pages_material_not_detected).equals(lastStatus) || !matches.settled(now)))
             showWeightStatus(now);
         if (working) return;
         if (frame.getCapturedAt() <= lastDispatchedAt) return;
         lastDispatchedAt = frame.getCapturedAt();
+        if (retryPending) {
+            if (!negativeWeightNotified && lastReportedNegativeWeight) {
+                negativeWeightNotified = true;
+                listener.negativeWeight();
+            }
+            recognize(frame, Mode.RETRY, true);
+            return;
+        }
         boolean identifying = weight != null && cycle.ready(weight.kg) && matches.ready(now, frame.getCapturedAt());
         recognize(frame, Mode.AUTOMATIC, identifying);
     }
@@ -207,6 +241,8 @@ final class ReceiptLiveCapture implements AutoCloseable {
         recognitionPaused = true;
         requestGeneration++;
         manualPending = false;
+        retryPending = false;
+        resetRetryMatches();
         matches.reset();
     }
 
@@ -232,12 +268,15 @@ final class ReceiptLiveCapture implements AutoCloseable {
         if (closed || !listener.ready() || manualPending || (working && activeMode == Mode.MANUAL))
             return;
         long now = SystemClock.elapsedRealtime();
-        // 连续点击只开启一次，不能不断延长新一轮的稳定等待。
+        // 连续点击只开启一次，不能不断清空新一轮的连续确认。
         if (retryAt >= 0 && now - retryAt < RETRY_TAP_WINDOW_MS) return;
         retryAt = now;
         lastDispatchedAt = Math.max(lastDispatchedAt, now);
         recognitionPaused = false;
         requestGeneration++;
+        retryPending = true;
+        negativeWeightNotified = false;
+        resetRetryMatches();
         cycle.restart();
         matches.restart();
         clearBoxes();
@@ -249,6 +288,8 @@ final class ReceiptLiveCapture implements AutoCloseable {
         if (closed || !listener.ready()) return;
         if (working && activeMode == Mode.MANUAL) return;
         recognitionPaused = false;
+        retryPending = false;
+        resetRetryMatches();
         matches.reset();
         ++requestGeneration;
         if (working) {
@@ -281,39 +322,45 @@ final class ReceiptLiveCapture implements AutoCloseable {
         ScaleReading snapshot = matches.settled(now) ? weight : null;
         ReceiptApplication.getInstance().worker.execute(() -> {
             byte[] jpeg = null;
-            String code = "";
             String failure = "";
             List<float[]> boxes = Collections.emptyList();
+            List<MaterialRecognition> results = new ArrayList<>();
             try {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 if (!new YuvImage(frame.getNv(), ImageFormat.NV21, frame.getWidth(), frame.getHeight(), null)
                         .compressToJpeg(new Rect(0, 0, frame.getWidth(), frame.getHeight()), 95, out))
-                    throw new IllegalStateException("物料照片编码失败");
+                    throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_encode_the_material_photo));
                 jpeg = out.toByteArray();
                 if (mode != Mode.MANUAL) {
                     Rect crop = effectiveArea(frame);
                     byte[] image = crop(jpeg, crop, frame.getWidth(), frame.getHeight());
                     try (HuoyanReceiptClient sdk = sdkFactory.get()) {
-                        List<float[]> detected = sdk.detect(image, crop.width(), crop.height());
+                        List<float[]> detected = checkedBoxes(sdk.detect(image, crop.width(), crop.height()));
                         boxes = restore(detected, crop, frame.getWidth(), frame.getHeight());
-                        if (identifying && detected.size() == 1)
-                            code = sdk.recognize(image);
+                        if (identifying)
+                            for (int index = 0; index < detected.size(); index++) {
+                                // 每个物料的裁剪和凭证都来自本轮同一帧，不复用后续预览。
+                                byte[] instance = detected.size() == 1 ? image : crop(image,
+                                        pixelBounds(detected.get(index), crop.width(), crop.height()),
+                                        crop.width(), crop.height());
+                                results.add(new MaterialRecognition(sdk.recognize(instance), boxes.get(index)));
+                            }
                     }
                 }
             } catch (Exception e) {
                 failure = preview.getContext().getString(R.string.receipt_pages_recognition_manual_fallback);
             }
             byte[] fullImage = jpeg;
-            String result = code;
             String message = failure;
             List<float[]> detections = boxes;
+            List<MaterialRecognition> recognized = Collections.unmodifiableList(results);
             main.post(() -> complete(frame, mode, identifying, request, token, placement,
-                    fullImage, result, message, detections, snapshot, weightAtRequest));
+                    fullImage, recognized, message, detections, snapshot, weightAtRequest));
         });
     }
 
     private void complete(CameraFrame frame, Mode mode, boolean identifying, long request, long token,
-                          long placement, byte[] image, String code, String failure, List<float[]> boxes,
+                          long placement, byte[] image, List<MaterialRecognition> results, String failure, List<float[]> boxes,
                           ScaleReading snapshot, BigDecimal weightAtRequest) {
         working = false;
         if (closed) return;
@@ -329,14 +376,18 @@ final class ReceiptLiveCapture implements AutoCloseable {
             pauseRecognition();
             return;
         }
-        if (placement != cycle.generation()) return;
+        if (placement != cycle.generation()) {
+            resetRetryMatches();
+            return;
+        }
         if (!camera.isCurrent(frame) || !fresh(latest, now) || now - frame.getCapturedAt() >= 5000) {
             matches.reset();
+            resetRetryMatches();
             if (!cycle.isLocked()) clearBoxes();
             return;
         }
         matches.expire(now);
-        if (mode != Mode.AUTOMATIC) {
+        if (mode == Mode.MANUAL) {
             if (weightAtRequest != null && matches.hasFreshWeight(now)
                     && WeighingCycle.weightChanged(weightAtRequest, weight.kg)) {
                 listener.error(preview.getContext().getString(R.string.receipt_pages_weight_changed));
@@ -348,30 +399,71 @@ final class ReceiptLiveCapture implements AutoCloseable {
             }
             cycle.lock();
             publishDetection(boxes, frame, now);
-            listener.recognized(boxes, frame, code);
+            listener.recognizedBatch(results, frame);
             showWeightStatus(now);
             if (!failure.isEmpty()) listener.error(failure);
-            listener.captured(image, code, token == matches.generation() ? snapshot : null, mode);
+            listener.capturedBatch(image, results, token == matches.generation() ? snapshot : null, mode);
+            return;
+        }
+        if (mode == Mode.RETRY) {
+            if (!retryPending || cycle.isLocked()) return;
+            publishDetection(boxes, frame, now);
+            if (!failure.isEmpty() || boxes.isEmpty() || results.size() != boxes.size()) {
+                resetRetryMatches();
+                updateStatus(preview.getContext().getString(R.string.receipt_pages_material_not_detected), true);
+                return;
+            }
+            String signature = batchSignature(results);
+            if (signature.isEmpty()) {
+                resetRetryMatches();
+                return;
+            }
+            if (frame.getCapturedAt() <= retryAt || frame.getCapturedAt() <= retryLastFrameAt)
+                return;
+            retryLastFrameAt = frame.getCapturedAt();
+            if (placement != retryPlacement || !signature.equals(retryCode)) {
+                retryPlacement = placement;
+                retryCode = signature;
+                retryCount = 0;
+            }
+            retryCount = Math.min(matches.requiredMatches(), retryCount + 1);
+            listener.recognizedBatch(results, frame);
+            updateStatus(preview.getContext().getString(R.string.receipt_pages_recognition_confirmation,
+                    retryCount, matches.requiredMatches()), false);
+            if (retryCount == matches.requiredMatches()) {
+                // 主动识物不以秤状态阻断，但不能把负重、失稳或在途变化后的重量用于结算。
+                ScaleReading capturedWeight = token == matches.generation() ? snapshot : null;
+                retryPending = false;
+                resetRetryMatches();
+                cycle.lock();
+                matches.reset();
+                showWeightStatus(now);
+                listener.capturedBatch(image, results, capturedWeight, Mode.RETRY);
+            }
             return;
         }
         if (cycle.isLocked() || token != matches.generation()) return;
         publishDetection(boxes, frame, now);
-        if (!failure.isEmpty() || boxes.size() != 1) {
+        if (!failure.isEmpty() || boxes.isEmpty()) {
             matches.reset();
             if (identifying)
                 updateStatus(preview.getContext().getString(R.string.receipt_pages_material_not_detected), true);
             return;
         }
         if (!identifying) return;
-        boolean confirmed = matches.accept(code, frame.getCapturedAt(), token, placement, now);
+        if (results.size() != boxes.size()) {
+            matches.reset();
+            return;
+        }
+        boolean confirmed = matches.accept(batchSignature(results), frame.getCapturedAt(), token, placement, now);
         if (matches.count() == 0) return;
-        listener.recognized(boxes, frame, code);
+        listener.recognizedBatch(results, frame);
         updateStatus(preview.getContext().getString(R.string.receipt_pages_recognition_confirmation, matches.count(), matches.requiredMatches()), false);
         if (confirmed) {
             cycle.lock();
             matches.reset();
             showWeightStatus(now);
-            listener.captured(image, code, weight, Mode.AUTOMATIC);
+            listener.capturedBatch(image, results, snapshot, Mode.AUTOMATIC);
         }
     }
 
@@ -379,6 +471,56 @@ final class ReceiptLiveCapture implements AutoCloseable {
         listener.detected(boxes, frame);
         showingBoxes = !boxes.isEmpty();
         boxesAt = now;
+    }
+
+    private void resetRetryMatches() {
+        retryCode = "";
+        retryCount = 0;
+        retryLastFrameAt = -1;
+        retryPlacement = -1;
+    }
+
+    private static String batchSignature(List<MaterialRecognition> results) {
+        List<String> codes = new ArrayList<>();
+        for (MaterialRecognition result : results) {
+            if (result.code.isEmpty()) return "";
+            codes.add(result.code);
+        }
+        Collections.sort(codes);
+        StringBuilder signature = new StringBuilder();
+        // 分类和件数都参与连续确认，检测框返回顺序变化不影响累计。
+        for (String code : codes)
+            signature.append(code.length()).append(':').append(code).append(';');
+        return signature.toString();
+    }
+
+    private static List<float[]> checkedBoxes(List<float[]> detected) {
+        if (detected == null)
+            throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_the_material_detection_response_is_invalid));
+        List<float[]> checked = new ArrayList<>();
+        for (float[] box : detected) {
+            if (box == null || box.length < 4)
+                throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_the_material_detection_box_is_invalid));
+            for (int index = 0; index < 4; index++)
+                if (Float.isNaN(box[index]) || Float.isInfinite(box[index]))
+                    throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_the_material_detection_box_is_invalid));
+            if (box[2] <= 0 || box[3] <= 0)
+                throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_the_material_detection_box_is_invalid));
+            float left = Math.max(0, box[0]), top = Math.max(0, box[1]);
+            float right = Math.min(1, box[0] + box[2]), bottom = Math.min(1, box[1] + box[3]);
+            if (left >= right || top >= bottom)
+                throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_the_material_detection_box_is_outside_the_image));
+            checked.add(new float[]{left, top, right - left, bottom - top});
+        }
+        return checked;
+    }
+
+    private static Rect pixelBounds(float[] box, int width, int height) {
+        int left = Math.max(0, Math.min(width - 1, (int) Math.floor(box[0] * width)));
+        int top = Math.max(0, Math.min(height - 1, (int) Math.floor(box[1] * height)));
+        int right = Math.max(left + 1, Math.min(width, (int) Math.ceil((box[0] + box[2]) * width)));
+        int bottom = Math.max(top + 1, Math.min(height, (int) Math.ceil((box[1] + box[3]) * height)));
+        return new Rect(left, top, right, bottom);
     }
 
     private static Rect effectiveArea(CameraFrame frame) {
@@ -394,13 +536,14 @@ final class ReceiptLiveCapture implements AutoCloseable {
         if (area.left == 0 && area.top == 0 && area.width() == width && area.height() == height)
             return jpeg;
         Bitmap source = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-        if (source == null) throw new IllegalStateException("物料照片解码失败");
+        if (source == null)
+            throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_material_photo));
         Bitmap cropped = null;
         try {
             cropped = Bitmap.createBitmap(source, area.left, area.top, area.width(), area.height());
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             if (!cropped.compress(Bitmap.CompressFormat.JPEG, 95, bytes))
-                throw new IllegalStateException("物料区域编码失败");
+                throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_encode_the_material_crop));
             return bytes.toByteArray();
         } finally {
             if (cropped != null && cropped != source) cropped.recycle();
@@ -426,6 +569,8 @@ final class ReceiptLiveCapture implements AutoCloseable {
     public void close() {
         closed = true;
         ++requestGeneration;
+        retryPending = false;
+        resetRetryMatches();
         matches.reset();
         main.removeCallbacks(tick);
         latest = null;

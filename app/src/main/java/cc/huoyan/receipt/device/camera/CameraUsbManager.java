@@ -1,5 +1,8 @@
 package cc.huoyan.receipt.device.camera;
 
+import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.ui.ReceiptText;
+
 import android.graphics.SurfaceTexture;
 import android.hardware.usb.UsbDevice;
 import android.os.Build;
@@ -252,7 +255,8 @@ public class CameraUsbManager {
         @Override
         public void onCancel(UsbDevice device) {
             cameraRestarting = false;
-            if (errorListener != null) errorListener.accept("USB 相机授权已取消");
+            if (errorListener != null)
+                errorListener.accept(ReceiptText.get(R.string.receipt_runtime_usb_camera_permission_was_cancelled));
         }
 
     };
@@ -299,7 +303,7 @@ public class CameraUsbManager {
                 mStateListener.onDetach(d);
                 String id = d.getDeviceId() + "_" + d.getVendorId() + "_" + d.getProductId();
                 if (id.equals(currentCameraId) && errorListener != null)
-                    errorListener.accept("USB 相机已断开");
+                    errorListener.accept(ReceiptText.get(R.string.receipt_runtime_usb_camera_disconnected));
             }
 
             /** 用户取消授权后停止在途标志。 */
@@ -314,7 +318,7 @@ public class CameraUsbManager {
                 if (token != sessionGeneration) return;
                 cameraRestarting = false;
                 if (errorListener != null)
-                    errorListener.accept("USB 相机打开失败：" + e.getMessage());
+                    errorListener.accept(ReceiptText.get(R.string.receipt_runtime_usb_camera_open_failed, e.getMessage()));
             }
         };
     }

@@ -3,5 +3,5 @@
     <string name="receipt_recognition_settings_title">Recognition settings</string>
     <string name="receipt_recognition_settings_face">Consecutive face matches</string>
     <string name="receipt_recognition_settings_material">Consecutive material matches</string>
-    <string name="receipt_recognition_settings_count">%1$d</string>
+    <string name="receipt_recognition_settings_count">%1$d times</string>
 </resources>

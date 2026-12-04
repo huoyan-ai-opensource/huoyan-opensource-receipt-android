@@ -1,12 +1,14 @@
 package cc.huoyan.receipt.ui;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
@@ -46,6 +48,9 @@ public final class MasterEditDialog extends DialogFragment {
     private TextView enabledText;
     private String baseline;
     private boolean submitting;
+    private View observedDecor;
+    private ViewTreeObserver.OnGlobalLayoutListener windowBoundsListener;
+    private int availableHeight;
 
     static MasterEditDialog create(Master master, boolean exists, String destination) {
         MasterEditDialog dialog = new MasterEditDialog();
@@ -74,6 +79,14 @@ public final class MasterEditDialog extends DialogFragment {
         bind(root, R.id.masterCategory, "category", getString(R.string.receipt_material_category_hint), original.category, false);
         bind(root, R.id.masterBarcode, "barcode", getString(R.string.rd_barcode), original.barcode, false);
         bind(root, R.id.masterPrice, "price", getString(R.string.rd_reference_price), money(original.priceFen), true);
+        EditText finalInput = fields.get(material ? "price" : "name");
+        finalInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                | android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        finalInput.setOnEditorActionListener((view, action, event) -> {
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+            hideKeyboard();
+            return true;
+        });
         root.findViewById(R.id.materialFields).setVisibility(material ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.masterUnitGroup).setVisibility(material ? View.VISIBLE : View.GONE);
         unit = root.findViewById(R.id.masterUnit);
@@ -222,6 +235,9 @@ public final class MasterEditDialog extends DialogFragment {
         Window window = requireDialog().getWindow();
         if (window == null) return;
         window.setBackgroundDrawableResource(android.R.color.transparent);
+        // 资料弹窗不能继承页面全屏标志，否则旧版 Android 会忽略键盘的 resize。
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         int inset = getResources().getDimensionPixelSize(R.dimen.dp_16);
@@ -229,11 +245,39 @@ public final class MasterEditDialog extends DialogFragment {
         int preferred = "material".equals(original.kind) ? R.dimen.dp_360 : R.dimen.dp_280;
         window.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - inset,
                 getResources().getDimensionPixelSize(preferred)), ViewGroup.LayoutParams.WRAP_CONTENT);
+        observedDecor = window.getDecorView();
+        availableHeight = 0;
+        windowBoundsListener = this::updateAvailableHeight;
+        observedDecor.getViewTreeObserver().addOnGlobalLayoutListener(windowBoundsListener);
+        observedDecor.post(this::updateAvailableHeight);
         requireDialog().setOnKeyListener((dialog, key, event) -> {
             if (key != KeyEvent.KEYCODE_BACK) return false;
             if (event.getAction() == KeyEvent.ACTION_UP) requestClose();
             return true;
         });
+    }
+
+    private void updateAvailableHeight() {
+        if (getView() == null || observedDecor == null) return;
+        Rect visible = new Rect();
+        observedDecor.getWindowVisibleDisplayFrame(visible);
+        if (visible.height() <= 0) return;
+        int inset = getResources().getDimensionPixelSize(R.dimen.dp_16);
+        int height = Math.max(1, visible.height() - inset);
+        if (height == availableHeight) return;
+        availableHeight = height;
+        // 所有资料项一起收缩进滚动区，只有取消和保存按钮留在键盘上方。
+        ((BoundedDialogLayout) requireView()).setMaxHeight(height);
+    }
+
+    @Override
+    public void onStop() {
+        if (observedDecor != null && windowBoundsListener != null
+                && observedDecor.getViewTreeObserver().isAlive())
+            observedDecor.getViewTreeObserver().removeOnGlobalLayoutListener(windowBoundsListener);
+        observedDecor = null;
+        windowBoundsListener = null;
+        super.onStop();
     }
 
     @Override

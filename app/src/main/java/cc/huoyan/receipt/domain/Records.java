@@ -70,6 +70,14 @@ public final class Records {
         public String quantity = "";
         public Long priceFen;
         public String quantitySource = "手工录入";
+        /**
+         * 本轮同一物料的识别个数；0 表示手工选择，不以秤重量替代件数。
+         */
+        public int recognizedCount;
+        /**
+         * 本轮电子秤的千克快照，物料单位换算后仍保留原始值供展示与恢复。
+         */
+        public String capturedKilograms = "";
         public boolean manualConfirmation;
         public String productionDate = "";
         public Integer shelfLifeDays;

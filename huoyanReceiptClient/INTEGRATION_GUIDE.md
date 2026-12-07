@@ -1,6 +1,6 @@
 # 火眼收菜客户端接入指南
 
-适用版本：App 2.0.0（versionCode 2），客户端 JAR 2.1.1。
+适用版本：App 2.0.1（versionCode 3），客户端 JAR 2.1.1。
 
 ## 版本与接入范围
 
@@ -8,7 +8,7 @@
 
 | 交付项 | 本次版本与作用 |
 | --- | --- |
-| 收菜 App | 2.0.0，versionCode 2；完整开源业务客户端。 |
+| 收菜 App | 2.0.1，versionCode 3；完整开源业务客户端。 |
 | 客户端 JAR | huoyan-receipt-client-2.1.1.jar；公共包 cc.huoyan.receipt.sdk.client。 |
 | 交付 ZIP | huoyan-receipt-client-2.1.1.zip；包含客户端、运行库、示例、接入指南及许可。 |
 | 外部 SDK APK | 安装包名 cc.huoyan；与 App 分别安装，设备授权和模型由 SDK 管理。 |
@@ -18,16 +18,16 @@
 
 从 GitHub Releases 下载同一版本的附件并校验 SHA256SUMS。向火眼确认设备、芯片、宿主包名、激活方式以及物料和人脸模型支持；请勿把连接成功等同于模型可以识别。API 24 至 26 的宿主应使用 WS。
 
-App 2.0.0 与 JAR 分别版本化；当前 2.1.1 为 `develop` 分支开发版本，开源收菜 App 和内部客户端统一引用本版 JAR。不要因 App 发布 2.0.0 而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
+App 2.0.1 与 JAR 分别版本化；本次沿用当前 2.1.1 JAR，不再升级客户端版本。已发布 App 2.0.0 / JAR 2.1.0 的附件保持不变。不要因 App 版本号不同而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
 
-SDK 初始化的 `app_version` 读取传入 Context 所属 APK 的实际 `versionName`，不会上报 JAR 版本或添加 `receipt-` 前缀。AIDL 与 WS 的 Android 宿主均应使用 `new HuoyanReceiptClient(context, config)`；当前开源 App 上报 `2.0.0`。无 Context 的 WS 实例或包版本不可查时不提供版本，SDK 保留已有版本，不用客户端版本兜底。
+SDK 初始化的 `app_version` 读取传入 Context 所属 APK 的实际 `versionName`，不会上报 JAR 版本或添加 `receipt-` 前缀。AIDL 与 WS 的 Android 宿主均应使用 `new HuoyanReceiptClient(context, config)`；当前开源 App 上报 `2.0.1`。无 Context 的 WS 实例或包版本不可查时不提供版本，SDK 保留已有版本，不用客户端版本兜底。
 
 ### 源码与许可
 
 本项目自有源码使用 Apache License 2.0；第三方库、字体及供应商组件遵循各自声明。随库 Demo 签名仅供非商业实验与测试，不是商用签名，也不授予外部 SDK 的运行许可。识别功能需要配套 SDK 的有效授权。
 
 发布与源码：https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android
-版本附件：https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.0
+版本附件（发布后）：https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.1
 
 ## 宿主工程配置
 
@@ -256,7 +256,7 @@ App 纠正学习以照片请求与目标物料编码去重；先保存收菜明�
 
 | 交付与检查 | 验收内容 |
 | --- | --- |
-| App APK | 版本名 2.0.0、versionCode 2、包名 cc.huoyan.opensource.receipt；签名及 SHA-256 符合发布信息。 |
+| App APK | 版本名 2.0.1、versionCode 3、包名 cc.huoyan.opensource.receipt；签名及 SHA-256 符合发布信息。 |
 | JAR 与 ZIP | 客户端版本 2.1.1；ZIP 内 JAR 与 App 引用字节一致，运行库、示例和许可齐全。 |
 | 中英文指南 | 两份 Word 保持原始文件名，ZIP 与 Release Assets 中的字节一致。 |
 | 真实设备 | 按部署通道验证物料识别、学习、人员识别、样本查询、断线恢复及退出重进。 |
@@ -270,4 +270,4 @@ JAR 不提供云业务、登录、备份、电子秤或收菜单据存储。App 
 
 源码示例：huoyanReceiptClient/samples/ReceiptClientExample.java
 更多接口与错误契约：huoyanReceiptClient/README.md
-版本附件与校验：GitHub Releases v2.0.0。
+版本附件与校验：GitHub Releases v2.0.1（发布后）。

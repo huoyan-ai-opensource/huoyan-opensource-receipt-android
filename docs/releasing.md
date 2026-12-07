@@ -8,32 +8,34 @@
 
 | 产物 | 本次版本 | 配置 |
 | --- | --- | --- |
-| App | `2.0.0`，`versionCode=2` | `app/build.gradle` 的 `appVersionName` 默认值和 `defaultConfig.versionCode` |
-| 客户端 JAR | `2.1.1`（开发分支） | `huoyanReceiptClient/build.gradle` 的 `clientVersion`，App 的 JAR 依赖同步维护 |
+| App | `2.0.1`，`versionCode=3` | `app/build.gradle` 的 `appVersionName` 默认值和 `defaultConfig.versionCode` |
+| 客户端 JAR | `2.1.1` | `huoyanReceiptClient/build.gradle` 的 `clientVersion`，App 的 JAR 依赖同步维护 |
 | SDK 与模型 | 由配套 SDK 实际交付决定 | 运行时查询能力、授权和模型状态，见兼容说明 |
 
-`-PappVersionName` 仅用于显式本地构建，须符合 `MAJOR.MINOR.PATCH`。正式发布 tag 可为 `2.0.0` 或 `v2.0.0`，必须与该 tag 源码中的默认版本完全一致，不能通过命令行覆盖版本来掩盖不匹配。每次新的安装包发布都应递增 `versionCode`。
+`-PappVersionName` 仅用于显式本地构建，须符合 `MAJOR.MINOR.PATCH`。本次正式发布 tag 可为 `2.0.1` 或 `v2.0.1`，必须与该 tag 源码中的默认版本完全一致，不能通过命令行覆盖版本来掩盖不匹配。每次新的安装包发布都应递增 `versionCode`。
+
+本轮未运行测试或设备验收，实际构建与附件核对以 Release 记录为准。
 
 ## 发版分支与 Tag
 
-本次 GitHub 采用当前源码快照的一次初始化提交，在其基础上创建 `develop` 完成公开文档及版本交付准备。将发布代码先提交并推送 `develop`，检查后合并 `main`；`v2.0.0` 指向合并后的实际发布提交。创建 Tag 前先核对两个分支和目标提交，不将 CNB 旧历史附加到新 GitHub 初始化历史。
+首个 GitHub 版本采用源码快照初始化历史，`v2.0.0` 指向 `2ece6d9`，当时发布 App 2.0.0 / code 2 与 JAR 2.1.0。该历史基线及附件保持不变，不将 CNB 旧历史附加到 GitHub 历史。
 
 后续版本继续在 `develop` 完成代码、版本、文档、验证和交付资产准备，合并 `main` 后再标记对应 tag。不要移动已公开版本的 tag 或静默替换用户下载过的附件。
 
 ## 附件约定
 
-已发布的 2.0.0 基线使用客户端 2.1.0，附件如下；后续正式发布须按当前客户端版本重新生成 ZIP 和双语 Word，不静默替换既有附件。Assets 直接展示文件名，不设置 `label` 或 `#label`：
+本次 App 2.0.1 / JAR 2.1.1 必须提供以下六项，Assets 直接展示文件名，不设置 `label` 或 `#label`：
 
 | 附件 | 内容 |
 | --- | --- |
-| `huoyan-receipt-2.0.0-release.apk` | 完整收菜客户端，默认公开 Demo 签名 |
-| `huoyan-receipt-client-2.1.0.zip` | JAR、运行库、双语接入文档、示例、混淆规则和许可 |
-| `huoyan-receipt-client-2.1.0.jar` | 独立客户端 JAR，宿主仍需配套运行库 |
-| `huoyan-receipt-client-2.1.0-integration-guide.zh-CN.docx` | 中文 Word 接入指南 |
-| `huoyan-receipt-client-2.1.0-integration-guide.en.docx` | 英文 Word 接入指南 |
+| `huoyan-receipt-2.0.1-release.apk` | 完整收菜客户端，默认公开 Demo 签名 |
+| `huoyan-receipt-client-2.1.1.zip` | JAR、运行库、双语接入文档、示例、混淆规则和许可 |
+| `huoyan-receipt-client-2.1.1.jar` | 独立客户端 JAR，宿主仍需配套运行库 |
+| [huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx](../app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx) | 中文 Word 接入指南 |
+| [huoyan-receipt-client-2.1.1-integration-guide.en.docx](../app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.en.docx) | 英文 Word 接入指南 |
 | `SHA256SUMS` | 其余五项实际附件的 SHA-256，不包含清单自身 |
 
-两份 Word 的源码位于 `app/src/main/libs/`。ZIP 的 `docs/` 和 Release Assets 必须保留相同文件名与内容，文件名中的版本使用 JAR `2.1.0`，不能替换成 App `2.0.0`。ZIP 根目录同时提供 `INTEGRATION_GUIDE.md`、`INTEGRATION_GUIDE.en.md`；缺少或为空时 `clientDistribution` 拒绝打包。
+两份 Word 的源码位于 `app/src/main/libs/`。ZIP 的 `docs/` 和 Release Assets 必须保留相同文件名与内容，文件名中的版本使用 JAR `2.1.1`，不能替换成 App `2.0.1`。ZIP 根目录同时提供 `INTEGRATION_GUIDE.md`、`INTEGRATION_GUIDE.en.md`；缺少或为空时 `clientDistribution` 拒绝打包。
 
 `scripts/prepare-release.py` 从实际构建结果生成六项附件，核对 ZIP、JAR 和两份指南的对应关系，并写入摘要。附件有变更时须重新整理并同步发布说明，不能沿用旧 `SHA256SUMS`。
 
@@ -51,10 +53,12 @@ $env:GRADLE_USER_HOME = 'D:/Gradle'
   :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest `
   :app:lintDebug :app:lintRelease `
   :huoyanReceiptClient:lintDebug :huoyanReceiptClient:lintRelease
-python scripts/prepare-release.py --output build/distributions/release
+python scripts/prepare-release.py --output ../codexFile/opensource-release-20261207/receipt/assets
 ```
 
 Linux / macOS 使用 `bash gradlew`；首次环境缺少依赖时先按项目配置完成工具链及依赖安装。上述本机 `--offline` 是复用已预置缓存，不是要求全新 GitHub runner 离线构建。
+
+上述命令列出完整检查范围，实际执行范围以 Release 记录为准。附件输出使用独立 `assets/` 目录；整理脚本会拒绝混有正文等非附件文件的目录。
 
 修改客户端源码后先单独执行 `:huoyanReceiptClient:updateAppSdkJar` 并提交 JAR，再运行整组校验。发布前核对 APK 的包名、版本、安装版本号、签名，检查 ZIP 和中英文指南，再完成指定设备的业务回归。协议桩或合成帧回归不等同于真实 SDK 推理验收，未覆盖的相机、电子秤及模型范围需在发布说明列明。
 

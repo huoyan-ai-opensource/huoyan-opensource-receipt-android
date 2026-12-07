@@ -1,6 +1,6 @@
 # 火眼收菜
 
-- 独立开源 App，applicationId 为 cc.huoyan.opensource.receipt，Java namespace 保留 cc.huoyan.receipt，2.0.0；仅改本工程，不改 SDK 壳、Core 或旧收菜。
+- 独立开源 App，applicationId 为 cc.huoyan.opensource.receipt，Java namespace 保留 cc.huoyan.receipt，App 2.0.1（versionCode 3），独立客户端 JAR 2.1.1；仅改本工程，不改 SDK 壳、Core 或旧收菜。
 - UI 复用同级识物开源 App 的资源、全部 dimen 限定符、字体、组件和横竖屏参数。
 - 页面和控件结构优先 XML，集合使用 RecyclerView，不用 Java addView 拼静态布局；dp/sp 使用 dimen，固定值不能套用会随 sw 缩放的 dp_N。Java / XML 交付前用 Android Studio 格式化。
 - 业务全部本地；无登录、云业务、备份、导入导出和打印。

@@ -24,7 +24,7 @@ App 通过 `app/src/main/libs/huoyan-receipt-client-2.1.1.jar` 里的 `HuoyanRec
 | --- | --- |
 | `connect()` | 经所选连接查询公共能力和状态，分别返回物料和人脸的连接结果 |
 | `inspect()` | 查询公共 getCapabilities 和 getStatus，分别展示业务能力、授权及模型状态 |
-| `initialize()` | 每次新连接执行一次公共 init，传入 app_version=receipt-2.1.1，随后可检查激活和模型状态 |
+| `initialize()` | 每次新连接执行一次公共 init，`app_version` 读取宿主 APK 的实际 `versionName`（当前 App 为 `2.0.1`）；无 Context 或无法读取时省略，不用 JAR 版本兜底，随后可检查激活和模型状态 |
 | `recognize(jpeg)` | 物料域 recognize，JPEG；只接受单件 clazz，保留前导零 |
 | `learn(clazz,jpeg)` | 物料域 itemLearn，JPEG；clazz 是本地物料 code，返回有效正数 UID |
 | `detectSingleFace(rgb,w,h)` | 人脸域 detectFace，format=rgb、width、height、max_faces=8。紧凑 RGB888，恰好一张合法且有画内面积的人脸框才通过。AIDL 与 WS 使用同一校验，右、下边超出画面时只保留画内部分 |

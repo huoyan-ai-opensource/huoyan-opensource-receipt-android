@@ -15,4 +15,4 @@
 | 组件与字体许可 | [第三方声明](../THIRD_PARTY_NOTICES.md) · [许可证原文](licenses/THIRD_PARTY_LICENSES.txt) |
 | 贡献和私密问题 | [获取帮助](../SUPPORT.md) · [贡献指南](../CONTRIBUTING.md) · [安全说明](../SECURITY.md) |
 
-`docs/images/` 展示当前 App 的中英文实机界面，采集设备和脱敏范围见截图说明。
+`docs/images/` 保留 App 2.0.0 的中英文实机界面，采集设备和脱敏范围见截图说明；不表示 2.0.1 已重新采集或验收。

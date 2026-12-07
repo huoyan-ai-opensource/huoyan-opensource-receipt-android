@@ -12,10 +12,12 @@ The project's own App and client JAR source code is available under [Apache Lice
 | --- | --- |
 | Run the complete App | [Quick start](QUICKSTART.md) in Chinese: install the App and SDK, activate models, wait for readiness, configure materials and staff, learn materials, then receive goods |
 | Integrate the client JAR into your App | [English integration guide](huoyanReceiptClient/INTEGRATION_GUIDE.en.md), [SDK overview](huoyanReceiptClient/README.md), and [Java example](huoyanReceiptClient/samples/ReceiptClientExample.java) |
-| Read the Word integration guide offline | [English](app/src/main/libs/huoyan-receipt-client-2.1.0-integration-guide.en.docx) · [Chinese](app/src/main/libs/huoyan-receipt-client-2.1.0-integration-guide.zh-CN.docx) |
+| Read the Word integration guides | [English 2.1.1](app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.en.docx) · [Chinese 2.1.1](app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx); the guides in the [App 2.0.0 historical assets](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.0) remain at 2.1.0 |
 | Build or contribute | [Build setup](docs/build.md), [testing](docs/testing.md), and [contributing](CONTRIBUTING.md) in Chinese |
 
 The App package is `cc.huoyan.opensource.receipt`; the client JAR package is `cc.huoyan.receipt.sdk.client`; the separately installed recognition SDK package is `cc.huoyan`. The JAR provides communication without the recognition engine or models.
+
+The current version is App **2.0.1** (`versionCode=3`) with client JAR **2.1.1**. Changes since 2.0.0 cover language support, authorization details, face preview and receiving/weighing; see the [changelog](CHANGELOG.md). Available downloads are determined by the actual Release assets.
 
 ## Interface
 
@@ -42,7 +44,7 @@ Debug and default Release APKs use a publicly shared experimental signing key, r
 
 ## Releases and support
 
-Download the App APK, standalone JAR, client JAR ZIP, Chinese and English Word integration guides, and SHA-256 checksums from [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases), or build from source. Both Word guides retain their project filenames inside the ZIP and as separate Release Assets; see the [release requirements](docs/releasing.md) (Chinese). App 2.0.0, client JAR 2.1.0 and SDK versions are independently managed; see the [compatibility notes](docs/version-compatibility.md) and [changelog](CHANGELOG.md).
+Download the App APK, standalone JAR, client JAR ZIP, Chinese and English Word integration guides, and SHA-256 checksums from [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases), or build from source. Both Word guides retain their project filenames inside the ZIP and as separate Release Assets; see the [release requirements](docs/releasing.md) (Chinese). App 2.0.1, client JAR 2.1.1 and SDK versions are independently managed; see the [compatibility notes](docs/version-compatibility.md) and [changelog](CHANGELOG.md).
 
 The App supports Android API 24+; local AIDL requires API 27+. The WebSocket address defaults to `ws://127.0.0.1:18086/ws`. Receiving requires both material and face capabilities, valid authorization and ready models. Connection, initialization or activation success alone does not prove readiness; see [SDK integration](docs/sdk-integration.md) (Chinese).
 

@@ -6,11 +6,11 @@ WS 支持 Android API 24+，本机 AIDL 支持 API 27+。客户端使用 Java 11
 
 [中文完整接入指南](INTEGRATION_GUIDE.md) · [English Integration Guide](INTEGRATION_GUIDE.en.md) · [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases)
 
-JAR 版本 `2.1.1` 与 App `2.0.0` 独立。发行 ZIP 同时提供运行依赖、示例、混淆规则、中英文 Markdown 和 Word 指南，Word 使用源码 `app/src/main/libs/` 中的原始文件名；Release Assets 单独附上相同指南及 JAR，摘要见 `SHA256SUMS`。
+JAR 版本 `2.1.1` 与 App `2.0.1`（versionCode 3）独立。发行 ZIP 同时提供运行依赖、示例、混淆规则、中英文 Markdown 和 Word 指南，Word 使用源码 `app/src/main/libs/` 中的原始文件名；Release Assets 单独附上相同指南及 JAR，摘要见 `SHA256SUMS`。
 
-当前 2.1.1 为 `develop` 分支的客户端开发版本，开源收菜 App 与内部客户端统一引用本版 JAR；已发布附件不变，正式发行 ZIP 与 Word 指南在发布准备时生成。
+本版提供 [2.1.1 中文 Word 指南](../app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx)和 [2.1.1 English Word Guide](../app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.en.docx)。已发布 App 2.0.0 / JAR 2.1.0 的历史附件保持不变。
 
-SDK 初始化时的 `app_version` 使用传入 Context 所属 APK 的实际 `versionName`，AIDL 与 WS 相同，不使用客户端 JAR 版本。Android 宿主应采用 `new HuoyanReceiptClient(context, config)`，例如当前开源 App 上报 `2.0.0`；无 Context 的 WS 实例或包版本不可查时不提供该字段，SDK 不覆盖已知版本。
+SDK 初始化时的 `app_version` 使用传入 Context 所属 APK 的实际 `versionName`，AIDL 与 WS 相同，不使用客户端 JAR 版本。Android 宿主应采用 `new HuoyanReceiptClient(context, config)`，例如当前开源 App 上报 `2.0.1`；无 Context 的 WS 实例或包版本不可查时不提供该字段，SDK 不覆盖已知版本。
 
 ## 接入
 

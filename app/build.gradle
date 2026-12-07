@@ -6,7 +6,7 @@ import org.objectweb.asm.Opcodes
 plugins { id 'com.android.application' }
 
 // 发布 tag 必须与源码默认版本一致；本地构建可显式覆盖符合格式的版本名。
-def appVersionName = providers.gradleProperty('appVersionName').getOrElse('2.0.0')
+def appVersionName = providers.gradleProperty('appVersionName').getOrElse('2.0.1')
 if (!(appVersionName ==~ /(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)/)) {
     throw new GradleException('版本号必须为 MAJOR.MINOR.PATCH，例如 2.0.0。')
 }
@@ -44,7 +44,7 @@ android {
         applicationId 'cc.huoyan.opensource.receipt'
         minSdk 24
         targetSdk 28
-        versionCode 2
+        versionCode 3
         versionName appVersionName
         resValue 'string', 'app_name', "火眼收菜客户端v${appVersionName}"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'

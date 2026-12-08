@@ -8,6 +8,7 @@ import com.google.gson.*;
 import cc.huoyan.receipt.sdk.client.internal.AidlChannel;
 import cc.huoyan.receipt.sdk.client.internal.WsChannel;
 import cc.huoyan.receipt.sdk.client.internal.SdkMessages;
+import cc.huoyan.receipt.sdk.client.internal.BundledAccount;
 
 /**
  * 收菜 SDK 的单一业务入口。一个实例的全部方法及 close 必须在同一个后台线程串行调用。
@@ -97,6 +98,37 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     }
 
     /**
+     * 将外部门店或账号唯一标识绑定至发行 JAR 内置客户账号；不初始化、不激活、不自动重发。
+     * 默认发行包未配置账号时在发送前失败，调用方不能通过此方法覆盖 accountId。
+     */
+    public SdkBindingResult bindDevice(String shopId) throws Exception {
+        return bindDevice(shopId, null, null);
+    }
+
+    /**
+     * 显式绑定一次并返回 SDK 真实回执；外部 shopId 原字符串保留，门店名称和编号均可选。
+     * 非零 code 不能视为成功；结果未知或云端已完成而本地保存失败时须核对，不自动重放。
+     */
+    public SdkBindingResult bindDevice(String shopId, String shopName, String shopNo) throws Exception {
+        requireWorker();
+        if (shopId == null || shopId.trim().isEmpty()) throw argument("外部门店或账号标识不能为空");
+        long accountId = BundledAccount.getAccountId();
+        JsonObject params = new JsonObject();
+        params.addProperty("account_id", accountId);
+        params.addProperty("shop_id", shopId);
+        if (shopName != null) params.addProperty("shop_name", shopName);
+        if (shopNo != null) params.addProperty("shop_no", shopNo);
+        JsonObject result = object.call("bindDevice", params, null);
+        try {
+            return SdkBindingResult.parse(result);
+        } catch (RuntimeException invalid) {
+            // 已取得通道回执但内容损坏时不能认定写入未发生。
+            throw messages.failure(new SdkException("SDK 绑定回执无效，请核对绑定结果后再操作",
+                    null, true, invalid));
+        }
+    }
+
+    /**
      * 只读连接检查。AIDL 按需绑定；WS 连接配置的地址。
      */
     public SdkConnectionResult connect() throws Exception {
@@ -178,6 +210,32 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * JPEG 识别单件物料，返回原始 clazz 字符串；多物料或空结果由宿主人工确认。
      */
     public String recognize(byte[] jpeg) throws Exception {
+        JsonObject item = recognitionItem(jpeg);
+        String clazz = WsChannel.text(item, "clazz");
+        validateClazz(clazz);
+        return clazz;
+    }
+
+    /**
+     * 只调用一次 SDK，返回单框主结果和同框候选；主结果始终在首位，后续顺序与重复原样保留。
+     * 多个真实检测框仍拒绝，不能把候选列表当成多个物料；旧 SDK 无 cand 时返回一条主结果。
+     */
+    public java.util.List<SdkRecognitionCandidate> recognizeCandidates(byte[] jpeg) throws Exception {
+        JsonObject item = recognitionItem(jpeg);
+        java.util.List<SdkRecognitionCandidate> candidates = new java.util.ArrayList<>();
+        candidates.add(recognitionCandidate(item));
+        JsonElement alternatives = item.get("cand");
+        if (alternatives != null && !alternatives.isJsonNull()) {
+            if (!alternatives.isJsonArray()) throw state("SDK 同框候选列表无效");
+            for (JsonElement entry : alternatives.getAsJsonArray()) {
+                if (!entry.isJsonObject()) throw state("SDK 同框候选条目无效");
+                candidates.add(recognitionCandidate(entry.getAsJsonObject()));
+            }
+        }
+        return java.util.Collections.unmodifiableList(candidates);
+    }
+
+    private JsonObject recognitionItem(byte[] jpeg) throws Exception {
         requireWorker();
         validateImage(jpeg);
         object.prepare("recognize");
@@ -185,9 +243,25 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         JsonArray items = array(result, "items");
         if (items.size() != 1) throw state(items.size() == 0
                 ? "未识别到物料，请人工确认" : "检测到多件物料，请分开称重并人工确认");
-        String clazz = WsChannel.text(items.get(0).getAsJsonObject(), "clazz");
-        validateClazz(clazz);
-        return clazz;
+        if (!items.get(0).isJsonObject()) throw state("SDK 识别结果条目无效");
+        return items.get(0).getAsJsonObject();
+    }
+
+    private SdkRecognitionCandidate recognitionCandidate(JsonObject item) {
+        String code = WsChannel.text(item, "clazz");
+        validateClazz(code);
+        return new SdkRecognitionCandidate(code, recognitionScore(item, "distance"),
+                recognitionScore(item, "rank"), recognitionScore(item, "square"));
+    }
+
+    private double recognitionScore(JsonObject item, String field) {
+        JsonElement value = item.get(field);
+        if (value == null || value.isJsonNull()) return Double.NaN;
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
+            throw state("SDK 候选分数字段无效：" + field);
+        double number = value.getAsDouble();
+        if (!Double.isFinite(number)) throw state("SDK 候选分数必须为有限数值：" + field);
+        return number;
     }
 
     /**

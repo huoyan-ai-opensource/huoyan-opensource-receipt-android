@@ -6,10 +6,12 @@
 
 ## 当前版本来源
 
+当前 develop 已将客户端升级至 2.1.2，App 仍为 2.0.1 / code 3；以下已发布附件表保留 v2.0.1 / JAR 2.1.1 的历史事实。本次仅推送开发代码，不创建 tag、不替换历史附件。后续新发布须使用当前 JAR、对应双语指南和新摘要。开源 JAR 的 `raw/config` 默认不配置客户号，客户定制文件及账号不进入公开仓库；操作见[账号配置与出包](../huoyanReceiptClient/PACKAGING.md)。
+
 | 产物 | 本次版本 | 配置 |
 | --- | --- | --- |
 | App | `2.0.1`，`versionCode=3` | `app/build.gradle` 的 `appVersionName` 默认值和 `defaultConfig.versionCode` |
-| 客户端 JAR | `2.1.1` | `huoyanReceiptClient/build.gradle` 的 `clientVersion`，App 的 JAR 依赖同步维护 |
+| 客户端 JAR | `2.1.2`（当前源码） | `huoyanReceiptClient/build.gradle` 的 `clientVersion`，App 的 JAR 依赖同步维护 |
 | SDK 与模型 | 由配套 SDK 实际交付决定 | 运行时查询能力、授权和模型状态，见兼容说明 |
 
 `-PappVersionName` 仅用于显式本地构建，须符合 `MAJOR.MINOR.PATCH`。本次正式发布 tag 可为 `2.0.1` 或 `v2.0.1`，必须与该 tag 源码中的默认版本完全一致，不能通过命令行覆盖版本来掩盖不匹配。每次新的安装包发布都应递增 `versionCode`。

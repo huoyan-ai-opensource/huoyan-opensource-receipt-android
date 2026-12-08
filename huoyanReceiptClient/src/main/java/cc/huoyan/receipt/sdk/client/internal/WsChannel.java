@@ -75,12 +75,23 @@ public final class WsChannel implements AutoCloseable {
                 buffer.putInt(key.length).put(key).put(image).flip();
                 current.send(buffer);
             }
-            // 更新查询在 SDK 内有 30 秒预算，留出回执传输余量，其他命令维持原预算。
-            JsonObject result = future.get("checkAppUpdate".equals(command) ? 40 : 30, TimeUnit.SECONDS);
+            // 绑定复用既有零售客户端六十秒预算；更新查询另留十秒传输余量，不自动重试。
+            int timeoutSeconds = "bindDevice".equals(command) ? 60 : "checkAppUpdate".equals(command) ? 40 : 30;
+            JsonObject result = future.get(timeoutSeconds, TimeUnit.SECONDS);
             if (!result.has("code") || !result.get("code").isJsonPrimitive()
                     || !result.getAsJsonPrimitive("code").isNumber())
                 throw new SdkException(localized("SDK 回执缺少有效错误码", "The SDK response has no valid error code."), null, true, null);
             int code = result.get("code").getAsBigDecimal().intValueExact();
+            if ("bindDevice".equals(command)) {
+                // 绑定保留错误码、原因与可得请求回显，不能以本地请求补造后端归属。
+                JsonObject binding = result.has("data") && result.get("data").isJsonObject()
+                        ? result.getAsJsonObject("data").deepCopy() : new JsonObject();
+                binding.addProperty("code", code);
+                String reason = text(result, "message");
+                if (reason.isEmpty()) reason = text(result, "reason");
+                binding.addProperty("reason", reason.isEmpty() ? null : reason);
+                return binding;
+            }
             if (code != 0) {
                 String reason = text(result, "message");
                 if (reason.isEmpty()) reason = text(result, "reason");

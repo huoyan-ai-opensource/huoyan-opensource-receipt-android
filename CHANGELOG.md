@@ -2,6 +2,13 @@
 
 App、独立客户端 JAR、配套 SDK APK 和模型分别管理版本。可下载文件以 [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases) 的实际附件为准。
 
+## 客户端 JAR 2.1.2 未发布
+
+- 新增可选设备归属绑定接口，客户账号从 JAR 内 Java 配置资源读取，外部标识和可选门店资料由调用方提供。AIDL 和 WS 均沿用所选连接，未知写入不自动重发。
+- 提供 Python 标准库发行工具，可为未签名 JAR 设置客户账号并生成独立文件。开源模板未配置账号，完整收菜 App 不使用此能力；客户专用配置不进入开源仓库。
+- 新增同框候选读取能力，保留主结果、原顺序和重复候选证据，旧单结果 API 不变。
+- App 版本仍为 2.0.1 / code 3；本次代码推送不创建新 tag 或替换历史 Release 附件。
+
 ## 2.0.1 — 2026-12-07
 
 App 安装版本号 `versionCode=3`，独立客户端 JAR 为 `2.1.1`。以下为开源版本相对 `v2.0.0` 的变化。

@@ -29,6 +29,8 @@ import cc.huoyan.receipt.sdk.client.internal.aidl.face.UserDetailParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.face.UserImageParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.BaseResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.AppUpdateResultParcel;
+import cc.huoyan.receipt.sdk.client.internal.aidl.object.BindingResultParcel;
+import cc.huoyan.app.aidl.BindDeviceParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.CapabilityParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.CertInfoParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.DetectBoxParcel;
@@ -41,6 +43,7 @@ import cc.huoyan.receipt.sdk.client.internal.aidl.object.LearnResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.LicenseModelParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.LicenseModelsParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.RecognitionItemParcel;
+import cc.huoyan.receipt.sdk.client.internal.aidl.object.RecognitionCandidateParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.RecognizeResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.StatusSnapshotParcel;
 
@@ -81,6 +84,8 @@ public final class AidlChannel implements AutoCloseable {
                     null, false, failure);
         }
         try {
+            if (!faceDomain && "bindDevice".equals(command))
+                return requestBinding(binder, params);
             if (!faceDomain && "checkAppUpdate".equals(command))
                 return requestAppUpdate(binder, params);
             if (!faceDomain && "configureLanguage".equals(command))
@@ -96,6 +101,34 @@ public final class AidlChannel implements AutoCloseable {
                     ? "SDK AIDL communication was interrupted. Verify the operation result."
                     : "SDK AIDL read failed. Please check the service connection.";
             throw new SdkException(message, null, unknown, error);
+        }
+    }
+
+    /**
+     * 绑定复用 SDK 已发布的第 18 号偏移，不在客户端旧 AIDL 接口中插入或重排方法。
+     */
+    private JsonObject requestBinding(IBinder binder, JsonObject params) throws Exception {
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+        boolean sent = false;
+        try {
+            data.writeInterfaceToken(IObjectService.DESCRIPTOR);
+            data.writeInt(1);
+            new BindDeviceParcel(params.get("account_id").getAsLong(), params.get("shop_id").getAsString(),
+                    params.has("shop_name") ? params.get("shop_name").getAsString() : null,
+                    params.has("shop_no") ? params.get("shop_no").getAsString() : null).writeToParcel(data, 0);
+            if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION + 18, data, reply, 0))
+                throw new SdkException("当前 SDK 不支持设备绑定，请先升级 SDK", null, false, null);
+            sent = true;
+            reply.readException();
+            if (reply.readInt() == 0)
+                throw new SdkException("SDK 绑定回执为空，请核对实际绑定结果", null, true, null);
+            return BindingResultParcel.read(reply);
+        } catch (RuntimeException invalid) {
+            // 手工解码发生运行时异常也不能把已发送绑定判成未执行。
+            throw new SdkException("SDK 绑定回执无法读取，请核对实际绑定结果", null, sent, invalid);
+        } finally {
+            reply.recycle();
+            data.recycle();
         }
     }
 
@@ -356,6 +389,19 @@ public final class AidlChannel implements AutoCloseable {
         for (RecognitionItemParcel recognition : result.getItems()) {
             JsonObject item = new JsonObject();
             item.addProperty("clazz", recognition.getClazz());
+            item.addProperty("distance", recognition.getDistance());
+            item.addProperty("rank", recognition.getRank());
+            item.addProperty("square", recognition.getSquare());
+            JsonArray candidates = new JsonArray();
+            for (RecognitionCandidateParcel candidate : recognition.getCandidates()) {
+                JsonObject alternative = new JsonObject();
+                alternative.addProperty("clazz", candidate.getClazz());
+                alternative.addProperty("distance", candidate.getDistance());
+                alternative.addProperty("rank", candidate.getRank());
+                alternative.addProperty("square", candidate.getSquare());
+                candidates.add(alternative);
+            }
+            item.add("cand", candidates);
             items.add(item);
         }
         JsonObject data = new JsonObject();
@@ -461,6 +507,7 @@ public final class AidlChannel implements AutoCloseable {
         switch (command) {
             case "init":
             case "configureLanguage":
+            case "bindDevice":
             case "activate":
             case "itemLearn":
             case "itemForget":

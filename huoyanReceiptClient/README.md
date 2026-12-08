@@ -1,4 +1,4 @@
-# 火眼收菜客户端 JAR 2.1.1
+# 火眼收菜客户端 JAR 2.1.2
 
 独立模块 `huoyanReceiptClient`，公共入口 `cc.huoyan.receipt.sdk.client.HuoyanReceiptClient`，用于调用 `huoyan-sdk-android-universal` 工程构建的复合 SDK。
 
@@ -6,11 +6,21 @@ WS 支持 Android API 24+，本机 AIDL 支持 API 27+。客户端使用 Java 11
 
 [中文完整接入指南](INTEGRATION_GUIDE.md) · [English Integration Guide](INTEGRATION_GUIDE.en.md) · [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases)
 
-JAR 版本 `2.1.1` 与 App `2.0.1`（versionCode 3）独立。发行 ZIP 同时提供运行依赖、示例、混淆规则、中英文 Markdown 和 Word 指南，Word 使用源码 `app/src/main/libs/` 中的原始文件名；Release Assets 单独附上相同指南及 JAR，摘要见 `SHA256SUMS`。
+JAR 版本 `2.1.2` 与 App `2.0.1`（versionCode 3）独立。发行 ZIP 同时提供运行依赖、示例、混淆规则、中英文 Markdown 和 Word 指南，Word 使用源码 `app/src/main/libs/` 中的原始文件名；Release Assets 单独附上相同指南及 JAR，摘要见 `SHA256SUMS`。
 
-本版提供 [2.1.1 中文 Word 指南](../app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx)和 [2.1.1 English Word Guide](../app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.en.docx)。已发布 App 2.0.0 / JAR 2.1.0 的历史附件保持不变。
+本版提供 [2.1.2 中文 Word 指南](../app/src/main/libs/huoyan-receipt-client-2.1.2-integration-guide.zh-CN.docx)和 [2.1.2 English Word Guide](../app/src/main/libs/huoyan-receipt-client-2.1.2-integration-guide.en.docx)。历史发布附件保持不变。
 
 SDK 初始化时的 `app_version` 使用传入 Context 所属 APK 的实际 `versionName`，AIDL 与 WS 相同，不使用客户端 JAR 版本。Android 宿主应采用 `new HuoyanReceiptClient(context, config)`，例如当前开源 App 上报 `2.0.1`；无 Context 的 WS 实例或包版本不可查时不提供该字段，SDK 不覆盖已知版本。
+
+## 2.1.2 的候选结果与可选设备绑定
+
+本版新增 `recognizeCandidates(jpeg)`：同一个物料框返回 `List<SdkRecognitionCandidate>`，主结果在第 0 项，后续保持 SDK 原顺序和重复候选；候选不代表多个物体。`code` 保留前导零，`distance`、`rank`、`square` 为 SDK 返回分数，未知为 `Double.NaN`，宿主序列化前须处理非有限值；客户端不改阈值或猜测新结果。
+
+新增可选 `SdkBindingResult bindDevice(String shopId)` 和 `bindDevice(String shopId, String shopName, String shopNo)`。账号只从当前 JAR 的 `raw/config` 资源读取，调用方不传 accountId。通用源码和 JAR 的单行配置为 `Account_id=`，没有客户账号；仅调用绑定时拒绝未配置，既有识别/学习/人脸功能照常使用。
+
+`SdkBindingResult.code == 0` 才表示 SDK 明确成功；非零保留真实 `reason`，`isResultUnknown()` 为 true 时不自动重发。`request` 是 SDK 请求回显；成功结果的 `accountId/accountName/shopId/shopName/shopNo/shopAddress/shopPhone` 来自后端，ID 保留字符串精度，缺失可选值保持 null，不用本地请求补造。返回的 `shopId` 是后端内部门店标识，不应覆盖调用时使用的外部 `request.shopId`。
+
+**开源收菜 App 不使用设备绑定功能**，不会新增 UI 或自动调用。需要绑定的宿主在明确业务操作后用后台串行线程调用，并依据真实 `SdkBindingResult` 或异常处理，断线、超时或 `SdkException.isResultUnknown()` 时不自动重放。客户账号只写入单独生成的定制 JAR，操作见[客户包打包说明](PACKAGING.md)。替换目标工程依赖后重新构建，不执行 `updateAppSdkJar` 覆盖定制包。
 
 ## 接入
 
@@ -27,7 +37,7 @@ android {
     }
 }
 dependencies {
-    implementation files('libs/huoyan-receipt-client-2.1.1.jar')
+    implementation files('libs/huoyan-receipt-client-2.1.2.jar')
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.2' // Gradle 自动带入 SLF4J API。
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
@@ -70,6 +80,8 @@ try (HuoyanReceiptClient sdk = new HuoyanReceiptClient(context, config)) {
 | `queryLicenseModels(SdkDomain,activationCode)` | 查询公共 Core 的真实模型列表，返回 code/name/chip；拒绝缺失及重复编码，不自动激活 |
 | `activate(SdkDomain,activationCode,modelCode)` | 用户明确选择模型后提交一次激活。断线或超时不重放，须核对状态后再操作；成功回执不代表两个领域模型已就绪 |
 | `recognize(jpeg)` | 单件物料的 clazz 字符串，保留前导零。无结果、多物料、非法编码或 SDK 错误均抛异常，人工选择物料由宿主处理 |
+| `recognizeCandidates(jpeg)` | 同一物料框的主结果与相似候选，原排序与重复项保留；不是多个物体 |
+| `bindDevice(shopId)` / `bindDevice(shopId,shopName,shopNo)` | 使用 JAR 内定制账号提交设备与门店绑定，返回真实 `SdkBindingResult`；开源 App 不调用 |
 | `learn(clazz, jpeg)` | 成功返回正数 long UID。clazz 为 1 至 50 位英文字母或数字；没有有效 UID 不视为成功 |
 | `learningImages(clazz,page,size)` | 查询 SDK 实际样本及原图 HTTP(S) 地址，页码从 1 开始，每页 1–100 张。返回不可变 `SdkLearningPage`；无原图的样本仍保留 UID |
 | `forget(clazz)` / `forgetImage(uid)` | 分别遗忘物料全部样本、删除一张正数 UID 样本。显式写操作，失败或超时不重发 |
@@ -125,9 +137,11 @@ AIDL 在既有物料服务描述符尾部新增第 42 号方法（`FIRST_CALL_TR
 .\gradlew.bat :huoyanReceiptClient:testDebugUnitTest :huoyanReceiptClient:updateAppSdkJar :huoyanReceiptClient:clientDistribution --offline
 ```
 
-- `clientJar` / `packageReleaseJar` 生成 `huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.1.jar`。
+- `clientJar` / `packageReleaseJar` 生成 `huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.2.jar`，通用账号配置为空。
 - `updateAppSdkJar`：显式更新 `app/src/main/libs/` 的 JAR；App 普通构建不依赖客户端源码编译。
 - `verifyAppSdkJar`：比对客户端源码构建的 JAR 与 App 实际引用字节，阻止忘记更新接入文件。
 - `clientDistribution`：输出包含 JAR、运行库、独立示例、接入说明和许可的 ZIP；示例仅引用交付 JAR 和 Android API 编译。
+
+这些任务面向开源 App 的通用模板。客户定制 JAR 先按 [PACKAGING.md](PACKAGING.md) 生成，再替换目标宿主依赖重新构建；重新运行 `updateAppSdkJar` 会使用源码模板，不能用它覆盖客户包。
 
 模块不依赖宿主 App；公共源码按 Apache 2.0，第三方组件许可见发行包声明。服务实际启动和模型推理须在安装配套 SDK 的设备验证，协议桩成功不代表真实识别成功。

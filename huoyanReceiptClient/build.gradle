@@ -1,6 +1,6 @@
 plugins { id 'com.android.library' }
 
-def clientVersion = '2.1.1'
+def clientVersion = '2.1.2'
 def integrationGuides = ['zh-CN', 'en'].collect { language ->
     rootProject.file("app/src/main/libs/huoyan-receipt-client-${clientVersion}-integration-guide.${language}.docx")
 }
@@ -45,6 +45,8 @@ def clientJar = tasks.register('clientJar', Jar) {
     archiveFileName = "huoyan-receipt-client-${clientVersion}.jar"
     destinationDirectory = layout.buildDirectory.dir('outputs/jar')
     from layout.buildDirectory.dir('intermediates/javac/release/classes')
+    // 归属账号是发行配置资源；开源模板不配置客户号，由发行工具生成客户专用 JAR。
+    from 'src/main/resources'
     from('consumer-rules.pro') {
         into 'META-INF/proguard'
         // Windows 检出可能使用 CRLF，JAR 内统一 LF，保证跨平台字节校验一致。
@@ -110,6 +112,8 @@ tasks.register('clientDistribution', Zip) {
     from(clientJar) { into 'libs' }
     from(configurations.releaseRuntimeClasspath) { into 'libs'; include '*.jar' }
     from 'README.md', 'consumer-rules.pro'
+    from 'PACKAGING.md'
+    from('tools/set_account.py') { into 'tools' }
     from markdownGuides
     from(integrationGuides) { into 'docs' }
     from(rootProject.file('LICENSE'), rootProject.file('THIRD_PARTY_NOTICES.md'))

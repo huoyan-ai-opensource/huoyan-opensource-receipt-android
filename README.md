@@ -16,7 +16,7 @@
 
 完整 App 使用 `cc.huoyan.opensource.receipt` 包名，JAR 使用 `cc.huoyan.receipt.sdk.client`。配套 SDK 是另行安装的应用，包名为 `cc.huoyan`；JAR 负责通信，不包含识别引擎或模型。
 
-当前版本为 App **2.0.1**（`versionCode=3`），独立客户端 JAR **2.1.1**。相对 2.0.0 的多语言、授权信息、人脸预览和收菜称重变化见[更新记录](CHANGELOG.md)；可下载版本以 Releases 的实际附件为准。
+当前源码为 App **2.0.1**（`versionCode=3`），独立客户端 JAR **2.1.2**。JAR 新增可选设备归属配置和同框候选读取；开源 App 不使用归属绑定，也不内置客户账号。已发布 `v2.0.1` 的历史附件仍为 JAR 2.1.1，可下载版本以 Releases 的实际附件为准，变化见[更新记录](CHANGELOG.md)。
 
 ## 功能与界面
 
@@ -37,7 +37,7 @@
 
 App APK、独立 JAR、JAR 交付 ZIP、中英文 Word 接入指南和 SHA-256 摘要通过 [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases) 提供。ZIP 内和 Assets 中的两份 Word 均使用项目原始文件名，交付约定见[发布规则](docs/releasing.md)。也可按[构建指南](docs/build.md)从源码构建。
 
-配套 SDK 的当前默认[下载入口](http://f.huoyan.cc/apk/object_sdk_lastest.apk)也已集成在 App 系统维护中。下载前通过[官网](https://www.huoyan.cc)联系火眼，确认设备、芯片、包名登记、激活以及物料和人脸模型支持。下载入口沿用既有文件名 `lastest`，不表示任意版本都配套；App 2.0.1 与客户端 JAR 2.1.1 独立维护，版本关系见[兼容说明](docs/version-compatibility.md)。
+配套 SDK 的当前默认[下载入口](http://f.huoyan.cc/apk/object_sdk_lastest.apk)也已集成在 App 系统维护中。下载前通过[官网](https://www.huoyan.cc)联系火眼，确认设备、芯片、包名登记、激活以及物料和人脸模型支持。下载入口沿用既有文件名 `lastest`，不表示任意版本都配套；App 与客户端 JAR 独立维护，版本关系见[兼容说明](docs/version-compatibility.md)。
 
 `connect()` 成功、`initialize()` 返回成功、`activate()` 返回成功都不能单独证明模型可用。通过 `inspect()` 分别检查物料和人脸状态：所需能力可用、状态为 `READY` 或 `OFFLINE`、证书有效、模型就绪且未报告私钥丢失后，才开放收菜入口。完整步骤见[快速开始](QUICKSTART.md)。
 
@@ -59,7 +59,7 @@ bash gradlew :app:assembleDebug
 bash gradlew :app:testDebugUnitTest :huoyanReceiptClient:testDebugUnitTest
 ```
 
-App 使用已打包的 `app/src/main/libs/huoyan-receipt-client-2.1.1.jar`，构建不会自动更新它。修改 JAR 源码后，先运行 `:huoyanReceiptClient:updateAppSdkJar`，再构建 App；完整交付包由 `:huoyanReceiptClient:clientDistribution` 生成。
+App 使用已打包的 `app/src/main/libs/huoyan-receipt-client-2.1.2.jar`，构建不会自动更新它。修改 JAR 源码后，先运行 `:huoyanReceiptClient:updateAppSdkJar`，再构建 App；完整交付包由 `:huoyanReceiptClient:clientDistribution` 生成。客户专用 JAR 的配置步骤见[账号配置与出包](huoyanReceiptClient/PACKAGING.md)，不要用通用打包任务覆盖已定制的 JAR。
 
 Debug 和默认 Release 均使用公开的[实验签名](signing/README.md)，仅供非商业实验与测试。正式发布使用自己的签名，通过未入库的 `local.properties` 配置；该实验签名限制不等同于 App 自有源码的使用规则。
 
@@ -70,7 +70,7 @@ Debug 和默认 Release 均使用公开的[实验签名](signing/README.md)，�
 | 运行与使用 | [快速开始](QUICKSTART.md) · [SDK 与设备接入](docs/sdk-integration.md) · [使用与激活](USAGE.md) |
 | 开发与交付 | [构建](docs/build.md) · [测试](docs/testing.md) · [版本兼容](docs/version-compatibility.md) · [发布](docs/releasing.md) · [更新记录](CHANGELOG.md) |
 | JAR 交付 | [客户端与打包](huoyanReceiptClient/README.md) · [中文接入指南](huoyanReceiptClient/INTEGRATION_GUIDE.md) · [English Integration Guide](huoyanReceiptClient/INTEGRATION_GUIDE.en.md) |
-| Word 对接文档 | [2.1.1 中文指南](app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx) · [2.1.1 English Guide](app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.en.docx)；[2.0.0 历史附件](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.0)中的指南仍为 2.1.0 |
+| Word 对接文档 | [2.1.2 中文指南](app/src/main/libs/huoyan-receipt-client-2.1.2-integration-guide.zh-CN.docx) · [2.1.2 English Guide](app/src/main/libs/huoyan-receipt-client-2.1.2-integration-guide.en.docx)；历史 Release 附件保留对应版本 |
 | 支持与贡献 | [联系与支持](SUPPORT.md) · [贡献指南](CONTRIBUTING.md) · [安全问题](SECURITY.md) · [交流约定](CODE_OF_CONDUCT.md) |
 
 普通问题和 PR 可在 [GitHub](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android) 提交，CNB 上的原有仓库也保留。报告问题时附所用平台和提交号；已有跨平台讨论时附原链接。激活码、人脸照片、业务凭证和安全漏洞通过[私密反馈渠道](SECURITY.md)处理。

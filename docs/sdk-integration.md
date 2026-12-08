@@ -2,7 +2,7 @@
 
 配套 SDK 在 `huoyan-sdk-android-universal` 工程构建，安装包名为 `cc.huoyan`。开源收菜 App 使用 `cc.huoyan.opensource.receipt`，两个 APK 分别安装。
 
-App 通过 `app/src/main/libs/huoyan-receipt-client-2.1.1.jar` 里的 `HuoyanReceiptClient` 调用。`sdk/ReceiptSdk` 负责读取公共端点偏好及注入 Application Context，协议与服务生命周期由客户端模块管理。[客户端接入配置和打包方法](../huoyanReceiptClient/README.md)
+App 通过 `app/src/main/libs/huoyan-receipt-client-2.1.2.jar` 里的 `HuoyanReceiptClient` 调用。`sdk/ReceiptSdk` 负责读取公共端点偏好及注入 Application Context，协议与服务生命周期由客户端模块管理。开源 App 不使用新增的可选客户绑定能力，也不包含客户账号。[客户端接入配置和打包方法](../huoyanReceiptClient/README.md)
 
 物料和人脸共用一套设备身份、授权及模型生命周期。主页“开始收菜”卡片和当前页激活弹窗统一展示“识别能力”，查询模型和激活都经当前所选连接执行。
 

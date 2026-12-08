@@ -1,6 +1,6 @@
 # 火眼收菜客户端接入指南
 
-适用版本：App 2.0.1（versionCode 3），客户端 JAR 2.1.1。
+适用版本：App 2.0.1（versionCode 3），客户端 JAR 2.1.2。
 
 ## 版本与接入范围
 
@@ -9,8 +9,8 @@
 | 交付项 | 本次版本与作用 |
 | --- | --- |
 | 收菜 App | 2.0.1，versionCode 3；完整开源业务客户端。 |
-| 客户端 JAR | huoyan-receipt-client-2.1.1.jar；公共包 cc.huoyan.receipt.sdk.client。 |
-| 交付 ZIP | huoyan-receipt-client-2.1.1.zip；包含客户端、运行库、示例、接入指南及许可。 |
+| 客户端 JAR | huoyan-receipt-client-2.1.2.jar；公共包 cc.huoyan.receipt.sdk.client。 |
+| 交付 ZIP | huoyan-receipt-client-2.1.2.zip；包含客户端、运行库、示例、接入指南及许可。 |
 | 外部 SDK APK | 安装包名 cc.huoyan；与 App 分别安装，设备授权和模型由 SDK 管理。 |
 | 宿主环境 | Java 11 源码；WS 适用于 API 24+，本机 AIDL 适用于 API 27+。 |
 
@@ -18,7 +18,7 @@
 
 从 GitHub Releases 下载同一版本的附件并校验 SHA256SUMS。向火眼确认设备、芯片、宿主包名、激活方式以及物料和人脸模型支持；请勿把连接成功等同于模型可以识别。API 24 至 26 的宿主应使用 WS。
 
-App 2.0.1 与 JAR 分别版本化；本次沿用当前 2.1.1 JAR，不再升级客户端版本。已发布 App 2.0.0 / JAR 2.1.0 的附件保持不变。不要因 App 版本号不同而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
+App 2.0.1 与 JAR 分别版本化；本指南对应 2.1.2，本次增加同框候选与可选设备绑定。历史发布附件保持不变。不要因 App 版本号不同而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
 
 SDK 初始化的 `app_version` 读取传入 Context 所属 APK 的实际 `versionName`，不会上报 JAR 版本或添加 `receipt-` 前缀。AIDL 与 WS 的 Android 宿主均应使用 `new HuoyanReceiptClient(context, config)`；当前开源 App 上报 `2.0.1`。无 Context 的 WS 实例或包版本不可查时不提供版本，SDK 保留已有版本，不用客户端版本兜底。
 
@@ -30,6 +30,24 @@ SDK 初始化的 `app_version` 读取传入 Context 所属 APK 的实际 `versio
 版本附件（发布后）：https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.1
 
 ## 宿主工程配置
+
+### 可选设备绑定与客户账号
+
+2.1.2 仅在客户端增加以下能力，开源收菜 App 本身不调用、不增加绑定 UI，也不自动绑定：
+
+```java
+SdkBindingResult binding = sdk.bindDevice(shopId);
+// 或同时提供本次门店名称与编号。
+SdkBindingResult named = sdk.bindDevice(shopId, shopName, shopNo);
+```
+
+在与其他客户端调用相同的后台串行线程中执行，成功使用真实回执；SDK 错误、通信中断、超时及未知写入均如实处理，不自动重发，不把已连接或已激活当作绑定成功。SDK 需支持配套绑定契约，旧 SDK 不支持时不能伪造结果或切换通道。
+
+回执必须先检查 `binding.code == 0`；非零使用真实 `reason`，`binding.isResultUnknown()` 或异常标记未知时先核对、不重放。`request` 为可空的 SDK 请求回显，其中 `accountId` 是精确 long、`shopId` 是调用方的外部标识。成功结果的 `accountId/accountName/shopId/shopName/shopNo/shopAddress/shopPhone` 为后端真实字段，ID 按字符串保留，缺失可选字段为 null。后端 `shopId` 与请求外部 `request.shopId` 含义不同，不互相覆盖，不按输入推造归属。
+
+账号只从 JAR 根目录 `raw/config` 的 `Account_id` 读取，API 不接收 accountId。公开模板单行内容为 `Account_id=`；未配置时只有 `bindDevice` 拒绝执行，物料识别、学习、人脸及其他 API 不受影响。客户账号不能提交到开源库；使用[账号打包脚本](PACKAGING.md)在库外交付独立定制 JAR，再替换目标宿主依赖、重新构建 APK。
+
+客户包如 `huoyan-receipt-client-2.1.2-zsmart.jar` 与通用包只能二选一，保留 `raw/config` Java 资源，不能另放同名配置。定制完成后不要执行 `:huoyanReceiptClient:updateAppSdkJar` 覆盖它；该任务生成的是源码中的空账号模板，不会保留客户配置。脚本仅改配置，class 和 Manifest 版本由正式客户端构建决定。
 
 ### 应用更新查询
 
@@ -62,7 +80,7 @@ android {
     }
 }
 dependencies {
-    implementation files('libs/huoyan-receipt-client-2.1.1.jar')
+    implementation files('libs/huoyan-receipt-client-2.1.2.jar')
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.2'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
@@ -83,9 +101,12 @@ JAR 不合并 Manifest。ws:// 和 SDK 返回的 HTTP 图片需要宿主允许�
 
 ```
 -keep class cc.huoyan.receipt.sdk.client.** { *; }
+-keep class cc.huoyan.app.aidl.BindDeviceParcel { *; }
 ```
 
 启用 R8 或 ProGuard 时采用随包 consumer-rules.pro；同样的规则已嵌入 JAR 的 META-INF/proguard。请在实际混淆构建上验证 AIDL、WS 和样本图片查询。
+
+`BindDeviceParcel` 通过跨进程类名及 `CREATOR` 读取绑定回执，必须保留原类名与成员，不能只保留客户端公共包。
 
 ## 连接与线程生命周期
 
@@ -151,6 +172,10 @@ SdkSnapshot after = sdk.inspect();
 离线状态同样需要有效证书、可用模型和未丢失的设备密钥。离线运行能力由实际 SDK 策略决定，App 本地保存业务不等于 SDK 的全部内部行为离线。激活超时或断线后先查询状态，不自动重复提交。
 
 ## 物料识别与小图学习
+
+### 同一框的相似候选（2.1.2）
+
+`List<SdkRecognitionCandidate> candidates = sdk.recognizeCandidates(jpeg)` 返回一个物料框的主结果和候选，第0项为主结果，后续按 SDK 原排序保留重复样本候选，不将它们当多件物料。`code` 为字符串；`distance`、`rank`、`square` 为原始分数，未知为 `Double.NaN`，转 JSON 时须处理非有限值。宿主负责业务选项和同帧裁图确认，JAR 不额外识别、不去重排序或修改阈值；原 `recognize(jpeg)` 调用继续兼容。
 
 物料编码 clazz 使用 1 至 50 位英文字母或数字，保留前导零，不转换成整数。业务名称、单位、采购计划和价格由宿主管理。JPEG 输入须非空且不超过 32 MiB；detect 的 width、height 必须对应传入 JPEG 的实际像素尺寸。
 
@@ -257,7 +282,7 @@ App 纠正学习以照片请求与目标物料编码去重；先保存收菜明�
 | 交付与检查 | 验收内容 |
 | --- | --- |
 | App APK | 版本名 2.0.1、versionCode 3、包名 cc.huoyan.opensource.receipt；签名及 SHA-256 符合发布信息。 |
-| JAR 与 ZIP | 客户端版本 2.1.1；ZIP 内 JAR 与 App 引用字节一致，运行库、示例和许可齐全。 |
+| JAR 与 ZIP | 通用客户端版本 2.1.2；ZIP 内 JAR 与开源 App 引用字节一致，运行库、示例和许可齐全；客户账号包另行生成交付。 |
 | 中英文指南 | 两份 Word 保持原始文件名，ZIP 与 Release Assets 中的字节一致。 |
 | 真实设备 | 按部署通道验证物料识别、学习、人员识别、样本查询、断线恢复及退出重进。 |
 | 业务保护 | 采购范围、重量稳定、人工最终确认、每单人员及原图凭证由宿主验证。 |

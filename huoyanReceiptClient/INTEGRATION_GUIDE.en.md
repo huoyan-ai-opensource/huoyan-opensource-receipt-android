@@ -1,6 +1,6 @@
 # Huoyan Receipt Client Integration Guide
 
-Applies to App 2.0.1 (versionCode 3) and client JAR 2.1.1.
+Applies to App 2.0.1 (versionCode 3) and client JAR 2.1.2.
 
 ## Versions and integration scope
 
@@ -9,8 +9,8 @@ This guide is for Android developers integrating the Huoyan receipt client into 
 | Deliverable | Version and purpose |
 | --- | --- |
 | Receipt App | 2.0.1, versionCode 3. The complete open source business client. |
-| Client JAR | huoyan-receipt-client-2.1.1.jar. Public package cc.huoyan.receipt.sdk.client. |
-| Client ZIP | huoyan-receipt-client-2.1.1.zip. Client, runtime libraries, example, guides, and licenses. |
+| Client JAR | huoyan-receipt-client-2.1.2.jar. Public package cc.huoyan.receipt.sdk.client. |
+| Client ZIP | huoyan-receipt-client-2.1.2.zip. Client, runtime libraries, example, guides, and licenses. |
 | External SDK APK | Package cc.huoyan. Installed separately; authorization and models belong to the SDK. |
 | Host requirements | Java 11 source. WS requires API 24 or later; local AIDL requires API 27 or later. |
 
@@ -18,7 +18,7 @@ This guide is for Android developers integrating the Huoyan receipt client into 
 
 Download the assets from the same GitHub release and verify SHA256SUMS. Confirm the device, chipset, host package registration, activation process, and material and face model support with Huoyan. A connection does not establish that inference is available. Hosts on API 24 through 26 must use WS.
 
-The App and JAR have independent versions. App 2.0.1 keeps the current client JAR 2.1.1; this release preparation does not upgrade the JAR again. Published App 2.0.0 / JAR 2.1.0 assets remain unchanged. Do not replace the client with an older JAR merely because its number matches the App. Do not combine duplicate runtime libraries from the ZIP and another dependency source. Confirm the actual deployed SDK version and capabilities.
+The App and JAR have independent versions. This guide covers client 2.1.2, adding candidates for one detected item and optional device binding. Historical release assets remain unchanged. Do not replace the client with an older JAR merely because its number matches the App. Do not combine duplicate runtime libraries from the ZIP and another dependency source. Confirm the actual deployed SDK version and capabilities.
 
 SDK initialization reports the host APK's actual `versionName` as `app_version`, using the supplied Context. It does not report the JAR version or add a `receipt-` prefix. Android hosts should use `new HuoyanReceiptClient(context, config)` for both AIDL and WS; the current open source App reports `2.0.1`. WS clients without a Context, or hosts whose package version cannot be read, omit the version so the SDK retains its known value instead of substituting a library version.
 
@@ -30,6 +30,23 @@ Source: https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-androi
 Assets (after publication): https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.1
 
 ## Host project configuration
+
+### Optional device binding and customer accounts
+
+Client 2.1.2 adds the following APIs. The open source receiving App does not call them, add binding UI, or bind automatically:
+
+```java
+SdkBindingResult binding = sdk.bindDevice(shopId);
+SdkBindingResult named = sdk.bindDevice(shopId, shopName, shopNo);
+```
+
+Call these on the same background serial worker as the other client APIs, following an explicit host operation. Use the actual result or exception; connection and activation success do not establish binding success. Preserve SDK errors, communication failures, timeouts, and unknown write results. Do not automatically replay a request whose result is unknown or silently switch transports. The deployed SDK must support the matching binding contract.
+
+Check `binding.code == 0` before reporting success. Nonzero results retain the actual `reason`; when `binding.isResultUnknown()` or an exception marks the result as unknown, verify it without replaying the write. Nullable `request` is the SDK's request echo: its `accountId` is an exact long and `shopId` is the caller's external identifier. Successful `accountId/accountName/shopId/shopName/shopNo/shopAddress/shopPhone` fields come from the backend, preserving IDs as strings and missing optional values as null. The backend `shopId` is an internal shop identifier and must not overwrite the external `request.shopId`. Do not construct backend ownership from local inputs.
+
+The account is read only from the JAR resource `raw/config`, using the `Account_id` key. Neither overload accepts accountId. The public source and generic JAR contain the single line `Account_id=`. An unconfigured account rejects only `bindDevice`; recognition, learning, face, and other existing APIs remain available. Never commit a customer account to the open source repository. Use the standalone standard-library Python [packaging tool](PACKAGING.md) to create a separate customer JAR, replace the target host dependency, and rebuild its APK.
+
+Use either the generic JAR or a customized file such as `huoyan-receipt-client-2.1.2-zsmart.jar`, never both. Retain the Java resource `raw/config`; do not exclude it or supply another resource with the same path. Do not run `:huoyanReceiptClient:updateAppSdkJar` over a customized delivery: that task rebuilds the empty-account source template and does not retain the customer setting. The script changes only the resource; client classes and Manifest version come from the normal client build.
 
 ### Application update queries
 
@@ -62,7 +79,7 @@ android {
     }
 }
 dependencies {
-    implementation files('libs/huoyan-receipt-client-2.1.1.jar')
+    implementation files('libs/huoyan-receipt-client-2.1.2.jar')
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.2'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
@@ -83,9 +100,12 @@ The JAR does not merge a Manifest. Permit cleartext traffic for ws:// and HTTP s
 
 ```
 -keep class cc.huoyan.receipt.sdk.client.** { *; }
+-keep class cc.huoyan.app.aidl.BindDeviceParcel { *; }
 ```
 
 Apply consumer-rules.pro when using R8 or ProGuard. The rule is also embedded under META-INF/proguard in the JAR. Verify AIDL, WS, and sample queries in the actual shrunk build.
+
+`BindDeviceParcel` is read by its cross-process class name and `CREATOR`. Preserve that class name and its members; keeping only the public client package does not cover it.
 
 ## Connections and thread ownership
 
@@ -151,6 +171,10 @@ Model queries return actual code, name, and chip values without activating anyth
 OFFLINE still requires a valid certificate, available model, and an intact device key. Offline behavior depends on SDK policy. Local business storage does not establish that every SDK operation is offline. After activation times out or disconnects, inspect state before deciding what to do; do not automatically resend it.
 
 ## Material recognition and cropped learning
+
+### Similar candidates for one item (2.1.2)
+
+`List<SdkRecognitionCandidate> candidates = sdk.recognizeCandidates(jpeg)` returns the main result at index 0 followed by candidates in the SDK's original order, including repeated sample candidates. They belong to the same detected item and must not be counted as multiple objects. `code` remains a string. `distance`, `rank`, and `square` preserve SDK scores; unknown values are `Double.NaN` and require handling before JSON serialization. The host owns selection and confirmation against the same captured frame. The JAR does not recognize again, remove duplicates, reorder candidates, or adjust thresholds. Existing `recognize(jpeg)` calls remain compatible.
 
 A material clazz contains 1 to 50 ASCII letters or digits. Keep leading zeros and do not parse it as an integer. The host owns business names, units, purchasing plans, and prices. JPEG input must be nonempty and at most 32 MiB. The width and height passed to detect must match that JPEG.
 
@@ -257,7 +281,7 @@ Run the commands above in sequence in PowerShell. On macOS and Linux, replace th
 | Deliverable or check | Acceptance criteria |
 | --- | --- |
 | App APK | Version 2.0.1, versionCode 3, package cc.huoyan.opensource.receipt. Verify its signing certificate and SHA-256. |
-| Client JAR and ZIP | Version 2.1.1. ZIP and App JAR bytes agree; libraries, example, and licenses are present. |
+| Client JAR and ZIP | Generic version 2.1.2. ZIP and open source App JAR bytes agree; libraries, example, and licenses are present. Customer-account JARs are generated and delivered separately. |
 | Bilingual guides | Preserve original Word filenames. ZIP and Release Assets contain identical guide bytes. |
 | Actual device | Test recognition, learning, staff identification, sample queries, recovery, and leaving and reopening views. |
 | Business safeguards | The host validates purchase scope, stable weight, final confirmation, staff ownership, and evidence. |

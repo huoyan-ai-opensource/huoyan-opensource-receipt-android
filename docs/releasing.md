@@ -33,11 +33,11 @@
 | `huoyan-receipt-2.0.1-release.apk` | 完整收菜客户端，默认公开 Demo 签名 |
 | `huoyan-receipt-client-2.1.1.zip` | JAR、运行库、双语接入文档、示例、混淆规则和许可 |
 | `huoyan-receipt-client-2.1.1.jar` | 独立客户端 JAR，宿主仍需配套运行库 |
-| [huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx](../app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx) | 中文 Word 接入指南 |
-| [huoyan-receipt-client-2.1.1-integration-guide.en.docx](../app/src/main/libs/huoyan-receipt-client-2.1.1-integration-guide.en.docx) | 英文 Word 接入指南 |
+| [huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/download/v2.0.1/huoyan-receipt-client-2.1.1-integration-guide.zh-CN.docx) | 历史中文 Word 接入指南 |
+| [huoyan-receipt-client-2.1.1-integration-guide.en.docx](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/download/v2.0.1/huoyan-receipt-client-2.1.1-integration-guide.en.docx) | 历史英文 Word 接入指南 |
 | `SHA256SUMS` | 其余五项实际附件的 SHA-256，不包含清单自身 |
 
-两份 Word 的源码位于 `app/src/main/libs/`。ZIP 的 `docs/` 和 Release Assets 必须保留相同文件名与内容，文件名中的版本使用 JAR `2.1.1`，不能替换成 App `2.0.1`。ZIP 根目录同时提供 `INTEGRATION_GUIDE.md`、`INTEGRATION_GUIDE.en.md`；缺少或为空时 `clientDistribution` 拒绝打包。
+当前两份 Word 的源码位于 `app/src/main/libs/`，仅保留客户端 `2.1.2` 的指南；旧版 JAR 和指南从对应 GitHub Release 获取，不继续保存在当前源码树。每次发布时，ZIP 的 `docs/` 和 Release Assets 必须保留相同文件名与内容，文件名使用该次 JAR 版本，不能替换成 App 版本。ZIP 根目录同时提供 `INTEGRATION_GUIDE.md`、`INTEGRATION_GUIDE.en.md`；缺少或为空时 `clientDistribution` 拒绝打包。
 
 `scripts/prepare-release.py` 从实际构建结果生成六项附件，核对 ZIP、JAR 和两份指南的对应关系，并写入摘要。附件有变更时须重新整理并同步发布说明，不能沿用旧 `SHA256SUMS`。
 

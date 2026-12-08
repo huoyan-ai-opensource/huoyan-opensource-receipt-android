@@ -90,6 +90,8 @@ public final class AidlChannel implements AutoCloseable {
                 return requestAppUpdate(binder, params);
             if (!faceDomain && "configureLanguage".equals(command))
                 return requestLanguage(binder);
+            if (!faceDomain && ("uploadPhoto".equals(command) || "submitFeedback".equals(command)))
+                return requestFeedback(binder, command, params, image);
             return faceDomain ? requestFace(IFaceService.Stub.asInterface(binder), command, params, image)
                     : requestObject(IObjectService.Stub.asInterface(binder), command, params, image);
         } catch (RemoteException | BadParcelableException error) {
@@ -192,6 +194,37 @@ public final class AidlChannel implements AutoCloseable {
         }
     }
 
+    /**
+     * 复用识物 SDK 已发布的反馈与图片上传事务及其 Parcel 格式。
+     */
+    private static JsonObject requestFeedback(IBinder binder, String command, JsonObject params, byte[] image)
+            throws Exception {
+        boolean upload = "uploadPhoto".equals(command);
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+        boolean sent = false;
+        try (SharedMemory memory = upload ? copyFrame(image) : null) {
+            data.writeInterfaceToken(IObjectService.DESCRIPTOR);
+            data.writeInt(1);
+            if (upload) new ImageRequestParcel(memory, image.length).writeToParcel(data, 0);
+            else FeedbackWire.write(data, params);
+            if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION + (upload ? 15 : 14), data, reply, 0))
+                throw new SdkException("当前 SDK 不支持识别反馈，请先升级 SDK", null, false, null);
+            sent = true;
+            reply.readException();
+            if (reply.readInt() == 0) return base(null, command);
+            if (!upload) return base(BaseResultParcel.CREATOR.createFromParcel(reply), command);
+            checkCode(reply.readInt(), reply.readString());
+            JsonObject result = new JsonObject();
+            result.addProperty("photo_file_url", reply.readString());
+            return result;
+        } catch (RuntimeException invalid) {
+            throw new SdkException("SDK 反馈请求或回执无效：" + command, null, sent, invalid);
+        } finally {
+            reply.recycle();
+            data.recycle();
+        }
+    }
+
     private static JsonObject requestObject(IObjectService service, String command, JsonObject params,
                                             byte[] image) throws Exception {
         switch (command) {
@@ -224,17 +257,17 @@ public final class AidlChannel implements AutoCloseable {
             case "detect":
                 try (SharedMemory memory = copyFrame(image)) {
                     return detection(requireReply(service.detect(
-                            new ImageRequestParcel(memory, image.length)), command));
+                            objectFrame(memory, image.length, params)), command));
                 }
             case "recognize":
                 try (SharedMemory memory = copyFrame(image)) {
                     return recognition(requireReply(service.recognize(
-                            new ImageRequestParcel(memory, image.length), 0), command));
+                            objectFrame(memory, image.length, params), 0), command));
                 }
             case "itemLearn":
                 try (SharedMemory memory = copyFrame(image)) {
                     LearnResultParcel result = requireReply(service.itemLearn(
-                            new ImageRequestParcel(memory, image.length),
+                            objectFrame(memory, image.length, params),
                             params.get("clazz").getAsString()), command);
                     checkCode(result.getCode(), result.getReason());
                     return uid(result.getUid());
@@ -465,6 +498,13 @@ public final class AidlChannel implements AutoCloseable {
                 params.get("height").getAsInt());
     }
 
+    private static ImageRequestParcel objectFrame(SharedMemory memory, int size, JsonObject params) {
+        if ("rgb".equals(WsChannel.text(params, "format")))
+            return new ImageRequestParcel(memory, size, params.get("width").getAsInt(),
+                    params.get("height").getAsInt());
+        return new ImageRequestParcel(memory, size);
+    }
+
     // Binder 只传句柄。映射在发送前解除，调用返回后发送端关闭自己的 SharedMemory。
     private static SharedMemory copyFrame(byte[] image) throws Exception {
         SharedMemory memory = SharedMemory.create("huoyan-receipt-frame", image.length);
@@ -508,6 +548,8 @@ public final class AidlChannel implements AutoCloseable {
             case "init":
             case "configureLanguage":
             case "bindDevice":
+            case "uploadPhoto":
+            case "submitFeedback":
             case "activate":
             case "itemLearn":
             case "itemForget":

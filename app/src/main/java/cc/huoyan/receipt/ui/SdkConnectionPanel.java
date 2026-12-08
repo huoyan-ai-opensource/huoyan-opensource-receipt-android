@@ -288,7 +288,7 @@ final class SdkConnectionPanel implements SdkConnectionPresenter.View {
     }
 
     /**
-     * 仅保留 Application Context，查询结束即释放临时客户端和本机服务绑定。
+     * 仅保留 Application Context，借用进程会话检查当前本机服务绑定。
      */
     private static final class SdkGateway implements SdkConnectionPresenter.Gateway {
         private final Context context;
@@ -304,7 +304,7 @@ final class SdkConnectionPanel implements SdkConnectionPresenter.View {
                 return new SdkConnectionResult(false, false);
             SdkConfig config = preferences.getSdkConnection();
             if (!config.isAidl()) return new SdkConnectionResult(false, false);
-            try (HuoyanReceiptClient client = new HuoyanReceiptClient(context, config)) {
+            try (HuoyanReceiptClient client = cc.huoyan.receipt.sdk.ReceiptSdk.open(config)) {
                 return client.connect();
             }
         }

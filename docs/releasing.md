@@ -6,12 +6,12 @@
 
 ## 当前版本来源
 
-当前 develop 已将客户端升级至 2.1.2，App 仍为 2.0.1 / code 3；以下已发布附件表保留 v2.0.1 / JAR 2.1.1 的历史事实。本次仅推送开发代码，不创建 tag、不替换历史附件。后续新发布须使用当前 JAR、对应双语指南和新摘要。开源 JAR 的 `raw/config` 默认不配置客户号，客户定制文件及账号不进入公开仓库；操作见[账号配置与出包](../huoyanReceiptClient/PACKAGING.md)。
+当前本地实现将客户端升级至 2.1.3（未发布），App 仍为 2.0.1 / code 3；以下已发布附件表保留 v2.0.1 / JAR 2.1.1 的历史事实。本轮未推送代码、创建 tag 或替换历史附件。后续新发布须使用当前 JAR、对应双语指南和新摘要。开源 JAR 的 `raw/config` 默认不配置客户号，客户定制文件及账号不进入公开仓库；操作见[账号配置与出包](../huoyanReceiptClient/PACKAGING.md)。
 
 | 产物 | 本次版本 | 配置 |
 | --- | --- | --- |
 | App | `2.0.1`，`versionCode=3` | `app/build.gradle` 的 `appVersionName` 默认值和 `defaultConfig.versionCode` |
-| 客户端 JAR | `2.1.2`（当前源码） | `huoyanReceiptClient/build.gradle` 的 `clientVersion`，App 的 JAR 依赖同步维护 |
+| 客户端 JAR | `2.1.3`（当前源码） | `huoyanReceiptClient/build.gradle` 的 `clientVersion`，App 的 JAR 依赖同步维护 |
 | SDK 与模型 | 由配套 SDK 实际交付决定 | 运行时查询能力、授权和模型状态，见兼容说明 |
 
 `-PappVersionName` 仅用于显式本地构建，须符合 `MAJOR.MINOR.PATCH`。本次正式发布 tag 可为 `2.0.1` 或 `v2.0.1`，必须与该 tag 源码中的默认版本完全一致，不能通过命令行覆盖版本来掩盖不匹配。每次新的安装包发布都应递增 `versionCode`。
@@ -37,7 +37,7 @@
 | [huoyan-receipt-client-2.1.1-integration-guide.en.docx](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/download/v2.0.1/huoyan-receipt-client-2.1.1-integration-guide.en.docx) | 历史英文 Word 接入指南 |
 | `SHA256SUMS` | 其余五项实际附件的 SHA-256，不包含清单自身 |
 
-当前两份 Word 的源码位于 `app/src/main/libs/`，仅保留客户端 `2.1.2` 的指南；旧版 JAR 和指南从对应 GitHub Release 获取，不继续保存在当前源码树。每次发布时，ZIP 的 `docs/` 和 Release Assets 必须保留相同文件名与内容，文件名使用该次 JAR 版本，不能替换成 App 版本。ZIP 根目录同时提供 `INTEGRATION_GUIDE.md`、`INTEGRATION_GUIDE.en.md`；缺少或为空时 `clientDistribution` 拒绝打包。
+当前两份 Word 的源码位于 `app/src/main/libs/`，仅保留客户端 `2.1.3` 的指南；旧版 JAR 和指南从对应 GitHub Release 获取，不继续保存在当前源码树。每次发布时，ZIP 的 `docs/` 和 Release Assets 必须保留相同文件名与内容，文件名使用该次 JAR 版本，不能替换成 App 版本。ZIP 根目录同时提供 `INTEGRATION_GUIDE.md`、`INTEGRATION_GUIDE.en.md`；缺少或为空时 `clientDistribution` 拒绝打包。
 
 `scripts/prepare-release.py` 从实际构建结果生成六项附件，核对 ZIP、JAR 和两份指南的对应关系，并写入摘要。附件有变更时须重新整理并同步发布说明，不能沿用旧 `SHA256SUMS`。
 

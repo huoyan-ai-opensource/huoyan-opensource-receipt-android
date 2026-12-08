@@ -7,6 +7,7 @@ import cc.huoyan.receipt.data.ReceiptStore;
 import cc.huoyan.receipt.domain.RecognitionPolicy;
 import cc.huoyan.receipt.domain.StaffFaceService;
 import cc.huoyan.receipt.sdk.ReceiptFaceEngine;
+import cc.huoyan.receipt.sdk.ReceiptSdk;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -17,7 +18,9 @@ import java.util.concurrent.Executors;
 public final class ReceiptApplication extends Application {
     private static ReceiptApplication instance;
     public final ExecutorService worker = Executors.newSingleThreadExecutor();
-    /** 员工识别会话；进程内有效，退出应用即失效。 */
+    /**
+     * 员工识别会话；进程内有效，退出应用即失效。
+     */
     public final RecognitionPolicy recognition = new RecognitionPolicy();
     public ReceiptStore store;
     public StaffFaceService staffFaces;
@@ -33,5 +36,6 @@ public final class ReceiptApplication extends Application {
         ToastEx.initialize(this);
         store = new ReceiptStore(this);
         staffFaces = new StaffFaceService(store, new ReceiptFaceEngine());
+        ReceiptSdk.start();
     }
 }

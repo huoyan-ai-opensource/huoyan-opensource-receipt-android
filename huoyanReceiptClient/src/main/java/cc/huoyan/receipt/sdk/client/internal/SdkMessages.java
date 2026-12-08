@@ -24,6 +24,7 @@ public final class SdkMessages {
         KNOWN.put("检测到多件物料，请分开称重并人工确认", "Multiple materials were detected. Weigh them separately and confirm manually.");
         KNOWN.put("SDK 未返回有效样本编号，请核对学习结果后再操作", "The SDK returned no valid sample ID. Verify the learning result before continuing.");
         KNOWN.put("人脸图像尺寸不一致", "The face image dimensions do not match.");
+        KNOWN.put("RGB888 长度必须等于 width*height*3，且不超过 32MiB", "RGB888 must contain exactly width*height*3 bytes and must not exceed 32 MiB.");
         KNOWN.put("未检测到人脸，请重新拍照", "No face was detected. Please take another photo.");
         KNOWN.put("检测到多张人脸，请仅保留收菜人员", "Multiple faces were detected. Keep only the receiving staff member in view.");
         KNOWN.put("SDK 人脸结果不完整", "The SDK face result is incomplete.");

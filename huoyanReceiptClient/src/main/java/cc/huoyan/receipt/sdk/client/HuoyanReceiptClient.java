@@ -6,15 +6,17 @@ import android.os.Looper;
 import com.google.gson.*;
 
 import cc.huoyan.receipt.sdk.client.internal.AidlChannel;
+import cc.huoyan.receipt.sdk.client.internal.FeedbackWire;
 import cc.huoyan.receipt.sdk.client.internal.WsChannel;
 import cc.huoyan.receipt.sdk.client.internal.SdkMessages;
 import cc.huoyan.receipt.sdk.client.internal.BundledAccount;
 
 /**
- * 收菜 SDK 的单一业务入口。一个实例的全部方法及 close 必须在同一个后台线程串行调用。
+ * 收菜 SDK 的单一业务入口。业务方法在后台调用，同一实例的整次高层请求串行执行。
  * 不持有 Activity、不操作 UI；宿主负责把结果投递给仍在前台的页面。不会自动重发写请求。
  */
 public final class HuoyanReceiptClient implements AutoCloseable {
+    public static final int MAX_FEEDBACK_PHOTO_BYTES = 32 * 1024 * 1024;
     private final Context context;
     private final AidlChannel aidl;
     private final WsChannel websocket;
@@ -22,7 +24,8 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     private final Domain face;
     private final String language;
     private final SdkMessages messages;
-    private boolean closed;
+    private final boolean processOwned;
+    private volatile boolean closed;
 
     /**
      * 连接已运行的 WS 服务，不自动启动本机 SDK，适合远端或独立协议测试。
@@ -35,7 +38,16 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * 按配置选择 AIDL 或 WS。选择 AIDL 时须传入 Application Context。
      */
     public HuoyanReceiptClient(Context context, SdkConfig config) {
+        this(context, config, false);
+    }
+
+    static HuoyanReceiptClient processOwned(Context context, SdkConfig config) {
+        return new HuoyanReceiptClient(context, config, true);
+    }
+
+    private HuoyanReceiptClient(Context context, SdkConfig config, boolean processOwned) {
         if (config == null) throw new IllegalArgumentException("SDK 配置不能为空");
+        this.processOwned = processOwned;
         language = config.getLanguage();
         messages = new SdkMessages(language);
         this.context = context == null ? null : context.getApplicationContext();
@@ -50,7 +62,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 通过所选连接读取物料及人脸状态和能力。
      */
-    public SdkSnapshot inspect() throws Exception {
+    public synchronized SdkSnapshot inspect() throws Exception {
         requireWorker();
         SdkSnapshot.Domain snapshot = object.inspect();
         return new SdkSnapshot(snapshot, face == object ? snapshot : face.inspect());
@@ -59,7 +71,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 只读公共授权详情，不初始化、不激活，也不切换当前配置的 AIDL/WS 通道。
      */
-    public SdkCertificateInfo certificateInfo() throws Exception {
+    public synchronized SdkCertificateInfo certificateInfo() throws Exception {
         requireWorker();
         try {
             return SdkCertificateInfo.parse(object.call("getCertInfo", new JsonObject(), null));
@@ -71,7 +83,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 由 SDK 使用设备签名查询指定应用的更新；不初始化、不下载、不触发 SDK 自更新。
      */
-    public SdkAppUpdateInfo checkAppUpdate(String appChannel, int versionCode) throws Exception {
+    public synchronized SdkAppUpdateInfo checkAppUpdate(String appChannel, int versionCode) throws Exception {
         requireWorker();
         try {
             SdkAppUpdateInfo.validateRequest(appChannel, versionCode);
@@ -101,7 +113,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * 将外部门店或账号唯一标识绑定至发行 JAR 内置客户账号；不初始化、不激活、不自动重发。
      * 默认发行包未配置账号时在发送前失败，调用方不能通过此方法覆盖 accountId。
      */
-    public SdkBindingResult bindDevice(String shopId) throws Exception {
+    public synchronized SdkBindingResult bindDevice(String shopId) throws Exception {
         return bindDevice(shopId, null, null);
     }
 
@@ -109,7 +121,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * 显式绑定一次并返回 SDK 真实回执；外部 shopId 原字符串保留，门店名称和编号均可选。
      * 非零 code 不能视为成功；结果未知或云端已完成而本地保存失败时须核对，不自动重放。
      */
-    public SdkBindingResult bindDevice(String shopId, String shopName, String shopNo) throws Exception {
+    public synchronized SdkBindingResult bindDevice(String shopId, String shopName, String shopNo) throws Exception {
         requireWorker();
         if (shopId == null || shopId.trim().isEmpty()) throw argument("外部门店或账号标识不能为空");
         long accountId = BundledAccount.getAccountId();
@@ -131,7 +143,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 只读连接检查。AIDL 按需绑定；WS 连接配置的地址。
      */
-    public SdkConnectionResult connect() throws Exception {
+    public synchronized SdkConnectionResult connect() throws Exception {
         requireWorker();
         SdkConnectionResult connected = object.checkConnection();
         if (face == object) return connected;
@@ -141,7 +153,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 共用一次初始化；code=0 不代表已激活，须继续读取 inspect 的 modelReady。
      */
-    public void initialize() throws Exception {
+    public synchronized void initialize() throws Exception {
         requireWorker();
         object.initialize();
     }
@@ -149,7 +161,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 兼容领域参数；两个领域共用公共初始化。
      */
-    public void initialize(SdkDomain domain) throws Exception {
+    public synchronized void initialize(SdkDomain domain) throws Exception {
         requireWorker();
         domain(domain).initialize();
     }
@@ -157,7 +169,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 按指定领域查询激活码实际可用的模型；不激活、不替用户选择模型。
      */
-    public java.util.List<SdkLicenseModel> queryLicenseModels(SdkDomain domain, String activationCode) throws Exception {
+    public synchronized java.util.List<SdkLicenseModel> queryLicenseModels(SdkDomain domain, String activationCode) throws Exception {
         requireWorker();
         Domain target = domain(domain);
         String code = requiredText(activationCode, "激活码");
@@ -182,7 +194,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 显式提交一次指定领域的激活；超时后由调用方核对，不自动重放写请求。
      */
-    public void activate(SdkDomain domain, String activationCode, String modelCode) throws Exception {
+    public synchronized void activate(SdkDomain domain, String activationCode, String modelCode) throws Exception {
         requireWorker();
         Domain target = domain(domain);
         JsonObject params = new JsonObject();
@@ -209,8 +221,18 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * JPEG 识别单件物料，返回原始 clazz 字符串；多物料或空结果由宿主人工确认。
      */
-    public String recognize(byte[] jpeg) throws Exception {
+    public synchronized String recognize(byte[] jpeg) throws Exception {
         JsonObject item = recognitionItem(jpeg);
+        String clazz = WsChannel.text(item, "clazz");
+        validateClazz(clazz);
+        return clazz;
+    }
+
+    /**
+     * 识别已转正的紧凑 RGB888，不编码 JPEG；返回单框主分类。
+     */
+    public synchronized String recognizeRgb(byte[] rgb, int width, int height) throws Exception {
+        JsonObject item = recognitionRgbItem(rgb, width, height);
         String clazz = WsChannel.text(item, "clazz");
         validateClazz(clazz);
         return clazz;
@@ -220,8 +242,19 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * 只调用一次 SDK，返回单框主结果和同框候选；主结果始终在首位，后续顺序与重复原样保留。
      * 多个真实检测框仍拒绝，不能把候选列表当成多个物料；旧 SDK 无 cand 时返回一条主结果。
      */
-    public java.util.List<SdkRecognitionCandidate> recognizeCandidates(byte[] jpeg) throws Exception {
-        JsonObject item = recognitionItem(jpeg);
+    public synchronized java.util.List<SdkRecognitionCandidate> recognizeCandidates(byte[] jpeg) throws Exception {
+        return recognitionCandidates(recognitionItem(jpeg));
+    }
+
+    /**
+     * RGB888 单框识别；候选排序和重复样本证据与 JPEG 入口一致。
+     */
+    public synchronized java.util.List<SdkRecognitionCandidate> recognizeCandidatesRgb(
+            byte[] rgb, int width, int height) throws Exception {
+        return recognitionCandidates(recognitionRgbItem(rgb, width, height));
+    }
+
+    private java.util.List<SdkRecognitionCandidate> recognitionCandidates(JsonObject item) {
         java.util.List<SdkRecognitionCandidate> candidates = new java.util.ArrayList<>();
         candidates.add(recognitionCandidate(item));
         JsonElement alternatives = item.get("cand");
@@ -236,10 +269,20 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     }
 
     private JsonObject recognitionItem(byte[] jpeg) throws Exception {
+        return recognitionItem(jpeg, jpegParams());
+    }
+
+    private JsonObject recognitionRgbItem(byte[] rgb, int width, int height) throws Exception {
         requireWorker();
-        validateImage(jpeg);
+        requireMaterialRgbFrame(rgb, width, height);
+        return recognitionItem(rgb, rgbParams(width, height));
+    }
+
+    private JsonObject recognitionItem(byte[] image, JsonObject params) throws Exception {
+        requireWorker();
+        validateImage(image);
         object.prepare("recognize");
-        JsonObject result = object.call("recognize", jpegParams(), jpeg);
+        JsonObject result = object.call("recognize", params, image);
         JsonArray items = array(result, "items");
         if (items.size() != 1) throw state(items.size() == 0
                 ? "未识别到物料，请人工确认" : "检测到多件物料，请分开称重并人工确认");
@@ -267,14 +310,52 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 学习 JPEG 样本并返回正数 UID；超时或断线可能已经执行，须核对后再提交。
      */
-    public long learn(String clazz, byte[] jpeg) throws Exception {
+    public synchronized long learn(String clazz, byte[] jpeg) throws Exception {
+        return learnImage(clazz, jpeg, jpegParams());
+    }
+
+    /**
+     * 学习同帧小图的 RGB888；写入未知时不自动重发，UID 契约保持不变。
+     */
+    public synchronized long learnRgb(String clazz, byte[] rgb, int width, int height) throws Exception {
+        requireWorker();
+        requireMaterialRgbFrame(rgb, width, height);
+        return learnImage(clazz, rgb, rgbParams(width, height));
+    }
+
+    /**
+     * 后台上传识别原图 JPEG，返回平台确认的图片 URL。传输最多 32 MiB，压缩策略由 SDK 决定。
+     */
+    public synchronized String uploadFeedbackPhoto(byte[] jpeg) throws Exception {
+        requireWorker();
+        if (jpeg == null || jpeg.length < 3 || jpeg.length > MAX_FEEDBACK_PHOTO_BYTES
+                || jpeg[0] != (byte) 0xff || jpeg[1] != (byte) 0xd8 || jpeg[2] != (byte) 0xff)
+            throw argument("反馈原图须为不超过 32 MiB 的 JPEG");
+        object.initialize();
+        String url = WsChannel.text(object.call("uploadPhoto", jpegParams(), jpeg), "photo_file_url");
+        if (!FeedbackWire.validPhotoUrl(url))
+            throw messages.failure(new SdkException("SDK 反馈图片上传未返回有效地址", null, true, null));
+        return url;
+    }
+
+    /**
+     * 后台提交一张原图的反馈目标。requestId 表示本次识别事件，结果未知时保持原标识且不自动重发。
+     * 目标使用识物协议的 item_type、detect、result 及原图像素检测框。
+     */
+    public synchronized void submitFeedback(String requestId, String photoUrl, JsonArray items) throws Exception {
+        requireWorker();
+        JsonObject params = FeedbackWire.params(requestId, photoUrl, items);
+        object.initialize();
+        object.call("submitFeedback", params, null);
+    }
+
+    private long learnImage(String clazz, byte[] image, JsonObject params) throws Exception {
         requireWorker();
         validateClazz(clazz);
-        validateImage(jpeg);
+        validateImage(image);
         object.prepare("item_learn");
-        JsonObject params = jpegParams();
         params.addProperty("clazz", clazz);
-        JsonObject result = object.call("itemLearn", params, jpeg);
+        JsonObject result = object.call("itemLearn", params, image);
         try {
             String text = WsChannel.text(result, "uid");
             if (!text.matches("[0-9]+")) throw new IllegalArgumentException();
@@ -287,14 +368,14 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 检测冻结凭证的 RGB888；只有恰好一张有效人脸时正常返回，失败不允许人工跳过。
      */
-    public void detectSingleFace(byte[] rgb, int width, int height) throws Exception {
+    public synchronized void detectSingleFace(byte[] rgb, int width, int height) throws Exception {
         detectSingleFaceBounds(rgb, width, height);
     }
 
     /**
      * 返回已校验的单人脸归一化框 x、y、w、h，边缘跨界时仅返回画内部分。
      */
-    public float[] detectSingleFaceBounds(byte[] rgb, int width, int height) throws Exception {
+    public synchronized float[] detectSingleFaceBounds(byte[] rgb, int width, int height) throws Exception {
         requireWorker();
         long pixels = (long) width * height;
         if (width <= 0 || height <= 0 || pixels > (32 * 1024 * 1024) / 3
@@ -344,7 +425,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 读取实际 SDK 样本，页码从 1 开始。
      */
-    public SdkLearningPage learningImages(String clazz, int page, int size) throws Exception {
+    public synchronized SdkLearningPage learningImages(String clazz, int page, int size) throws Exception {
         requireWorker();
         validateClazz(clazz);
         if (page < 1 || size < 1 || size > 100)
@@ -384,7 +465,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 显式遗忘当前物料，不自动重发写请求。
      */
-    public void forget(String clazz) throws Exception {
+    public synchronized void forget(String clazz) throws Exception {
         requireWorker();
         validateClazz(clazz);
         object.prepare("item_forget");
@@ -396,7 +477,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 仅删除指定真实样本 UID。
      */
-    public void forgetImage(long uid) throws Exception {
+    public synchronized void forgetImage(long uid) throws Exception {
         requireWorker();
         if (uid <= 0) throw argument("样本编号无效");
         object.prepare("item_forget");
@@ -408,13 +489,26 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 检测预览 JPEG，返回经图像范围校验的归一化框。
      */
-    public java.util.List<float[]> detect(byte[] jpeg, int width, int height) throws Exception {
+    public synchronized java.util.List<float[]> detect(byte[] jpeg, int width, int height) throws Exception {
+        return detectImage(jpeg, width, height, jpegParams());
+    }
+
+    /**
+     * 检测 RGB888 预览帧，返回原尺寸图像中的归一化框。
+     */
+    public synchronized java.util.List<float[]> detectRgb(byte[] rgb, int width, int height) throws Exception {
         requireWorker();
-        validateImage(jpeg);
+        requireMaterialRgbFrame(rgb, width, height);
+        return detectImage(rgb, width, height, rgbParams(width, height));
+    }
+
+    private java.util.List<float[]> detectImage(byte[] image, int width, int height, JsonObject params) throws Exception {
+        requireWorker();
+        validateImage(image);
         if (width <= 0 || height <= 0) throw argument("预览尺寸无效");
         object.prepare("detect");
         java.util.List<float[]> boxes = new java.util.ArrayList<>();
-        for (JsonElement entry : array(object.call("detect", jpegParams(), jpeg), "boxes")) {
+        for (JsonElement entry : array(object.call("detect", params, image), "boxes")) {
             JsonObject box = entry.getAsJsonObject();
             float[] values = new float[4];
             String[] keys = {"x", "y", "w", "h"};
@@ -479,10 +573,20 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     }
 
     /**
-     * 操作结束后在所属工作线程释放公共连接及绑定，不能跨线程关闭在途写请求。
+     * 独立客户端在后台释放连接；进程会话拥有的客户端由会话统一管理，页面 close 不断链。
      */
     @Override
     public void close() {
+        // 页面可能在主线程结束；共享实例的无操作关闭不能等待在途推理锁。
+        if (processOwned) return;
+        closeConnection();
+    }
+
+    /**
+     * 会话切换或最终释放时等待当前高层调用结束，旧实例退休后不再接受请求。
+     */
+    synchronized void closeConnection() {
+        if (closed) return;
         closed = true;
         if (websocket != null) websocket.close();
         if (aidl != null) aidl.close();
@@ -496,7 +600,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * <p>uid 必须持久化——删除单条、重录回滚都按 uid 调用
      * {@link #faceForgetByUid(long)}；{@code personId} 是业务员工 ID。</p>
      */
-    public long faceRegister(byte[] rgb, int width, int height, long personId) throws Exception {
+    public synchronized long faceRegister(byte[] rgb, int width, int height, long personId) throws Exception {
         requireWorker();
         requireRgbFrame(rgb, width, height);
         if (personId <= 0) throw argument("员工标识必须为正整数");
@@ -514,7 +618,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 员工人脸 1:N 识别：{@code matched=false}（personId 0）是正常结果，不是异常。
      */
-    public SdkFaceIdentity faceIdentify(byte[] rgb, int width, int height) throws Exception {
+    public synchronized SdkFaceIdentity faceIdentify(byte[] rgb, int width, int height) throws Exception {
         requireWorker();
         requireRgbFrame(rgb, width, height);
         face.prepare("identify");
@@ -531,7 +635,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 按员工删除整组人脸（人走/重录前先删旧组）。
      */
-    public void faceForget(long personId) throws Exception {
+    public synchronized void faceForget(long personId) throws Exception {
         requireWorker();
         if (personId <= 0) throw argument("员工标识必须为正整数");
         face.prepare("forget");
@@ -543,7 +647,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 按 uid 删除单条人脸（注册失败回滚）。
      */
-    public void faceForgetByUid(long uid) throws Exception {
+    public synchronized void faceForgetByUid(long uid) throws Exception {
         requireWorker();
         if (uid <= 0) throw argument("uid 必须为正整数");
         face.prepare("forget");
@@ -555,7 +659,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     /**
      * 底库人数（管理页展示/诊断）。
      */
-    public int faceUserCount() throws Exception {
+    public synchronized int faceUserCount() throws Exception {
         requireWorker();
         face.prepare("user_query");
         JsonObject data = face.call("userCount", new JsonObject(), null);
@@ -567,7 +671,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * 查询员工在当前 SDK 中的实际样本及原图；明确未找到返回空列表，查询失败不能视为无样本。
      * 返回列表按 SDK 顺序去重且不可修改，缺少原图仍保留正整数 UID。
      */
-    public java.util.List<SdkLearningPage.Image> faceUserSamples(long personId) throws Exception {
+    public synchronized java.util.List<SdkLearningPage.Image> faceUserSamples(long personId) throws Exception {
         requireWorker();
         if (personId <= 0) throw argument("员工标识必须为正整数");
         face.prepare("user_query");
@@ -643,6 +747,14 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         long pixels = (long) width * height;
         if (width <= 0 || height <= 0 || rgb == null || pixels * 3 != rgb.length)
             throw argument("人脸图像尺寸不一致");
+        validateImage(rgb);
+    }
+
+    private void requireMaterialRgbFrame(byte[] rgb, int width, int height) {
+        long pixels = (long) width * height;
+        if (width <= 0 || height <= 0 || pixels > (32 * 1024 * 1024) / 3
+                || rgb == null || pixels * 3 != rgb.length)
+            throw argument("RGB888 长度必须等于 width*height*3，且不超过 32MiB");
         validateImage(rgb);
     }
 

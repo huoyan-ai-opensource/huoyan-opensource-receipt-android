@@ -1,6 +1,6 @@
 # Huoyan Receipt Client Integration Guide
 
-Applies to App 2.0.1 (versionCode 3) and client JAR 2.1.2.
+Applies to App 2.0.1 (versionCode 3) and client JAR 2.1.3.
 
 ## Versions and integration scope
 
@@ -9,8 +9,8 @@ This guide is for Android developers integrating the Huoyan receipt client into 
 | Deliverable | Version and purpose |
 | --- | --- |
 | Receipt App | 2.0.1, versionCode 3. The complete open source business client. |
-| Client JAR | huoyan-receipt-client-2.1.2.jar. Public package cc.huoyan.receipt.sdk.client. |
-| Client ZIP | huoyan-receipt-client-2.1.2.zip. Client, runtime libraries, example, guides, and licenses. |
+| Client JAR | huoyan-receipt-client-2.1.3.jar. Public package cc.huoyan.receipt.sdk.client. |
+| Client ZIP | huoyan-receipt-client-2.1.3.zip. Client, runtime libraries, example, guides, and licenses. |
 | External SDK APK | Package cc.huoyan. Installed separately; authorization and models belong to the SDK. |
 | Host requirements | Java 11 source. WS requires API 24 or later; local AIDL requires API 27 or later. |
 
@@ -18,7 +18,7 @@ This guide is for Android developers integrating the Huoyan receipt client into 
 
 Download the assets from the same GitHub release and verify SHA256SUMS. Confirm the device, chipset, host package registration, activation process, and material and face model support with Huoyan. A connection does not establish that inference is available. Hosts on API 24 through 26 must use WS.
 
-The App and JAR have independent versions. This guide covers client 2.1.2, adding candidates for one detected item and optional device binding. Historical release assets remain unchanged. Do not replace the client with an older JAR merely because its number matches the App. Do not combine duplicate runtime libraries from the ZIP and another dependency source. Confirm the actual deployed SDK version and capabilities.
+The App and JAR have independent versions. This guide covers client 2.1.3, adding a process-owned session and background startup connection while retaining same-box candidates and optional device binding introduced in 2.1.2. Historical release assets remain unchanged. Do not replace the client with an older JAR merely because its number matches the App. Do not combine duplicate runtime libraries from the ZIP and another dependency source. Confirm the actual deployed SDK version and capabilities.
 
 SDK initialization reports the host APK's actual `versionName` as `app_version`, using the supplied Context. It does not report the JAR version or add a `receipt-` prefix. Android hosts should use `new HuoyanReceiptClient(context, config)` for both AIDL and WS; the current open source App reports `2.0.1`. WS clients without a Context, or hosts whose package version cannot be read, omit the version so the SDK retains its known value instead of substituting a library version.
 
@@ -46,7 +46,7 @@ Check `binding.code == 0` before reporting success. Nonzero results retain the a
 
 The account is read only from the JAR resource `raw/config`, using the `Account_id` key. Neither overload accepts accountId. The public source and generic JAR contain the single line `Account_id=`. An unconfigured account rejects only `bindDevice`; recognition, learning, face, and other existing APIs remain available. Never commit a customer account to the open source repository. Use the standalone standard-library Python [packaging tool](PACKAGING.md) to create a separate customer JAR, replace the target host dependency, and rebuild its APK.
 
-Use either the generic JAR or a customized file such as `huoyan-receipt-client-2.1.2-zsmart.jar`, never both. Retain the Java resource `raw/config`; do not exclude it or supply another resource with the same path. Do not run `:huoyanReceiptClient:updateAppSdkJar` over a customized delivery: that task rebuilds the empty-account source template and does not retain the customer setting. The script changes only the resource; client classes and Manifest version come from the normal client build.
+Use either the generic JAR or a customized file such as `huoyan-receipt-client-2.1.3-zsmart.jar`, never both. Retain the Java resource `raw/config`; do not exclude it or supply another resource with the same path. Do not run `:huoyanReceiptClient:updateAppSdkJar` over a customized delivery: that task rebuilds the empty-account source template and does not retain the customer setting. The script changes only the resource; client classes and Manifest version come from the normal client build.
 
 ### Application update queries
 
@@ -79,7 +79,7 @@ android {
     }
 }
 dependencies {
-    implementation files('libs/huoyan-receipt-client-2.1.2.jar')
+    implementation files('libs/huoyan-receipt-client-2.1.3.jar')
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.2'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
@@ -108,6 +108,10 @@ Apply consumer-rules.pro when using R8 or ProGuard. The rule is also embedded un
 `BindDeviceParcel` is read by its cross-process class name and `CREATOR`. Preserve that class name and its members; keeping only the public client package does not cover it.
 
 ## Connections and thread ownership
+
+Keep one `HuoyanReceiptSession(applicationContext)` in the Application. At process startup, call `session.getClient(config).connect()` on a background thread. Pages and requests obtain the same client for the same channel, endpoint and language, preserving the connection and initialization cache. High-level methods are serialized internally. Calling `close()` on this shared client does not disconnect it, so page-scoped try-with-resources can remain.
+
+Only a configuration change or the process owner's final `session.close()` releases the old connection. Configuration changes wait for the in-flight high-level call, then retire the old client. Acquiring or closing the session requires a background thread. The OS reclaims resources when the process terminates; do not rely on `Application.onTerminate()` on devices. Reconnection must not replay writes. The independent-client examples below retain their original ownership: directly constructed clients really disconnect when closed. Prefer the process session for continuous App use.
 
 | Configuration | Conditions and endpoint |
 | --- | --- |
@@ -188,9 +192,9 @@ SdkLearningPage images = sdk.learningImages(selectedMaterialCode, 1, 24);
 
 ### Learn the selected item from the captured frame
 
-detect returns normalized [x,y,w,h] in the coordinates of its input. Keep the photo and its detection box together. Crop with floor for the top left, ceil for the bottom right, and bounds clamped to the image, then encode JPEG at quality 95. A box detected after cropping a recognition area belongs to that cropped image; convert coordinates before using it on the original.
+detect / detectRgb returns normalized [x,y,w,h] in the coordinates of its input. Keep the photo and its detection box together. Crop with floor for the top left, ceil for the bottom right, and bounds clamped to the image. The live path converts camera NV21 directly into original-size RGB888 and crops pixels for both recognition areas and samples; JPEG95 is only a separate evidence copy. A box detected after cropping a recognition area belongs to that cropped image; convert coordinates before using it on the original.
 
-The JAR learn() sends and saves exactly the JPEG supplied by the caller. It does not crop it. App learning management uses MaterialSampleCrop to learn each detection from one fixed frame. Record each confirmed UID. Stop after a failed box and keep samples already confirmed. No detections means no learning writes.
+The JAR learn() retains its JPEG input contract, while learnRgb() accepts tightly packed RGB888. Neither method crops for the host. App learning management uses MaterialRgbFrame to learn each RGB crop from one fixed frame. Record each confirmed UID. Stop after a failed box and keep samples already confirmed. No detections means no learning writes.
 
 For a receipt correction, learn the current single item crop as the final selected material. The App does so only after final line confirmation. Cancellation, manual entry, an unchanged recognized code, and quantity edits to old lines do not trigger learning. Keep the original photo as evidence; do not replace the sample with a new camera frame or a display thumbnail.
 
@@ -203,9 +207,15 @@ For a receipt correction, learn the current single item crop as the final select
 | Image.uid / available / url | Keep a UID even without an image. Use only the HTTP or HTTPS URL returned by the SDK. |
 | forgetImage(uid) / forget(clazz) | Delete one sample or all samples for a class. Require explicit intent; do not replay after failure or timeout. |
 
+### Upload the full image and submit recognition feedback
+
+Call `uploadFeedbackPhoto(jpeg)` on a worker thread with the full JPEG before cropping. Pass the returned URL to `submitFeedback(requestId, photoUrl, items)`. Each item carries `item_type`, `detect`, `result`, and the bounding box in full-image pixels. Keep the business request ID stable and avoid automatic retries when the result is unknown. The SDK stores full images under `feedback/` and learning crops under `learn/`.
+
 ## Staff samples and single face detection
 
 Face input is tightly packed RGB888 HWC with exactly width × height × 3 bytes. JPEG bytes are not RGB pixels. Keep orientation, mirroring, and dimensions consistent. The per-image limit is 32 MiB; scale very large images in the host. The employee business identifier and SDK sample UID are different identifiers.
+
+Live material detection, recognition, and learning also use original-size RGB888 through `detectRgb(rgb,w,h)`, `recognizeRgb(rgb,w,h)`, `recognizeCandidatesRgb(rgb,w,h)`, and `learnRgb(clazz,rgb,w,h)`. AIDL sends shared memory with the existing RGB format value and dimensions; WS sends binary pixels with `format=rgb`, `width`, and `height`. Existing JPEG methods retain their input contract. The App does not encode/decode JPEG in its live inference path. Evidence remains a separate image from the same frame; learning sends the pixels cropped from that frame's detected box. Candidate ordering, UIDs, and unknown-write handling remain unchanged.
 
 | Method | Meaning and host responsibility |
 | --- | --- |
@@ -281,7 +291,7 @@ Run the commands above in sequence in PowerShell. On macOS and Linux, replace th
 | Deliverable or check | Acceptance criteria |
 | --- | --- |
 | App APK | Version 2.0.1, versionCode 3, package cc.huoyan.opensource.receipt. Verify its signing certificate and SHA-256. |
-| Client JAR and ZIP | Generic version 2.1.2. ZIP and open source App JAR bytes agree; libraries, example, and licenses are present. Customer-account JARs are generated and delivered separately. |
+| Client JAR and ZIP | Generic version 2.1.3. ZIP and open source App JAR bytes agree; libraries, example, and licenses are present. Customer-account JARs are generated and delivered separately. |
 | Bilingual guides | Preserve original Word filenames. ZIP and Release Assets contain identical guide bytes. |
 | Actual device | Test recognition, learning, staff identification, sample queries, recovery, and leaving and reopening views. |
 | Business safeguards | The host validates purchase scope, stable weight, final confirmation, staff ownership, and evidence. |

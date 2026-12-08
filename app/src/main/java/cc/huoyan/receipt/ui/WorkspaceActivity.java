@@ -2308,16 +2308,16 @@ public final class WorkspaceActivity extends ScreenActivity {
             android.graphics.Bitmap source = android.graphics.BitmapFactory.decodeFile(line.photo.path);
             if (source == null)
                 throw new IllegalStateException(getString(R.string.receipt_ws_unable_to_decode_this_material_photo));
-            byte[] sample;
+            MaterialRgbFrame sample;
             try {
                 if (line.photo.materialBounds == null)
                     throw new IllegalStateException(getString(R.string.receipt_correction_learning_missing_bounds));
-                sample = MaterialSampleCrop.jpeg(source, line.photo.materialBounds);
+                sample = MaterialRgbFrame.fromBitmap(source).sample(line.photo.materialBounds);
             } finally {
                 source.recycle();
             }
             try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                line.correctionLearningUid = sdk.learn(material.code, sample);
+                line.correctionLearningUid = sdk.learnRgb(material.code, sample.pixels, sample.width, sample.height);
             }
             line.correctionLearningState = "learned";
         } catch (Exception failure) {

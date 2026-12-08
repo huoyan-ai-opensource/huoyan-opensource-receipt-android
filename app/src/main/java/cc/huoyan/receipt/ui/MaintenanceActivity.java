@@ -135,7 +135,7 @@ public final class MaintenanceActivity extends ScreenActivity {
             ((TextView) findViewById(id)).setText(R.string.text_unavailable);
         task(getString(R.string.receipt_auth_reading), () -> {
             AuthorizationData data = new AuthorizationData();
-            try (HuoyanReceiptClient sdk = new HuoyanReceiptClient(getApplicationContext(), config)) {
+            try (HuoyanReceiptClient sdk = cc.huoyan.receipt.sdk.ReceiptSdk.open(config)) {
                 // 状态和证书详情独立读取，旧 SDK 缺少详情时仍展示已取得的真实状态。
                 try {
                     data.snapshot = sdk.inspect();

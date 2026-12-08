@@ -5,12 +5,7 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.ImageFormat;
-import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
-import android.graphics.YuvImage;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.TextureView;
@@ -29,7 +24,6 @@ import org.java_websocket.server.WebSocketServer;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -55,7 +49,7 @@ import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.data.ReceiptStore;
 import cc.huoyan.receipt.device.camera.CameraController;
 import cc.huoyan.receipt.device.camera.CameraFrame;
-import cc.huoyan.receipt.device.camera.RecognizeAreaCrop;
+import cc.huoyan.receipt.device.camera.MaterialRgbFrame;
 import cc.huoyan.receipt.domain.Records.Master;
 import cc.huoyan.receipt.sdk.client.HuoyanReceiptClient;
 import cc.huoyan.receipt.sdk.client.SdkConfig;
@@ -284,10 +278,9 @@ public final class LearningPreviewContinuityUiTest {
         boolean found = false;
         for (CameraFrame frame : candidates) {
             if (frame == null) continue;
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            assertTrue(new YuvImage(frame.getNv(), ImageFormat.NV21, frame.getWidth(), frame.getHeight(), null)
-                    .compressToJpeg(new Rect(0, 0, frame.getWidth(), frame.getHeight()), 95, bytes));
-            if (Arrays.equals(RecognizeAreaCrop.cropJpeg(bytes.toByteArray()), submitted.detectedImage)) {
+            MaterialRgbFrame full = MaterialRgbFrame.fromCamera(frame);
+            MaterialRgbFrame cropped = full.crop(full.recognitionArea());
+            if (Arrays.equals(cropped.pixels, submitted.detectedImage)) {
                 found = true;
                 break;
             }
@@ -298,31 +291,25 @@ public final class LearningPreviewContinuityUiTest {
 
     private static void assertDetectedCrop(HeldLearn submitted) {
         assertNotNull("学习请求须沿用同一 SDK 连接的检测图片", submitted.detectedImage);
-        Bitmap source = BitmapFactory.decodeByteArray(submitted.detectedImage, 0, submitted.detectedImage.length);
-        Bitmap learned = BitmapFactory.decodeByteArray(submitted.learnedImage, 0, submitted.learnedImage.length);
-        assertNotNull(source);
-        assertNotNull(learned);
         assertNotNull(submitted.detection);
         assertTrue("每张学习图片须对应有效检测框", submitted.boxIndex >= 0
                 && submitted.boxIndex < submitted.detection.boxes.length);
         double[] box = submitted.detection.boxes[submitted.boxIndex];
-        int left = (int) Math.floor(source.getWidth() * box[0]);
-        int top = (int) Math.floor(source.getHeight() * box[1]);
-        int right = (int) Math.ceil(source.getWidth() * (box[0] + box[2]));
-        int bottom = (int) Math.ceil(source.getHeight() * (box[1] + box[3]));
-        Bitmap expected = Bitmap.createBitmap(source, left, top, right - left, bottom - top);
-        try {
-            assertEquals("保存图片宽度须等于检测框宽度", right - left, learned.getWidth());
-            assertEquals("保存图片高度须等于检测框高度", bottom - top, learned.getHeight());
-            assertTrue(learned.getWidth() < source.getWidth());
-            assertTrue(learned.getHeight() < source.getHeight());
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            assertTrue(expected.compress(Bitmap.CompressFormat.JPEG, 95, bytes));
-            assertArrayEquals("学习图片须是检测框内的同帧物料小图", bytes.toByteArray(), submitted.learnedImage);
-        } finally {
-            expected.recycle();
-            learned.recycle();
-            source.recycle();
+        int width = submitted.detection.width, height = submitted.detection.height;
+        int left = (int) Math.floor(width * box[0]);
+        int top = (int) Math.floor(height * box[1]);
+        int right = (int) Math.ceil(width * (box[0] + box[2]));
+        int bottom = (int) Math.ceil(height * (box[1] + box[3]));
+        assertEquals("保存图片宽度须等于检测框宽度", right - left, submitted.width);
+        assertEquals("保存图片高度须等于检测框高度", bottom - top, submitted.height);
+        assertTrue(submitted.width < width);
+        assertTrue(submitted.height < height);
+        int rowBytes = submitted.width * 3;
+        for (int row = 0; row < submitted.height; row++) {
+            int sourceOffset = ((top + row) * width + left) * 3;
+            assertArrayEquals("学习图片须是检测框内的同帧物料小图",
+                    Arrays.copyOfRange(submitted.detectedImage, sourceOffset, sourceOffset + rowBytes),
+                    Arrays.copyOfRange(submitted.learnedImage, row * rowBytes, (row + 1) * rowBytes));
         }
     }
 
@@ -533,6 +520,10 @@ public final class LearningPreviewContinuityUiTest {
             JsonObject data = new JsonObject();
             byte[] image = new byte[binary.remaining()];
             binary.get(image);
+            JsonObject params = request.getAsJsonObject("params");
+            int width = params.get("width").getAsInt(), height = params.get("height").getAsInt();
+            assertEquals("rgb", params.get("format").getAsString());
+            assertEquals(width * height * 3, image.length);
             if ("detect".equals(request.get("cmd").getAsString())) {
                 detectCalls.incrementAndGet();
                 double[][] normalized = boxCount == 0 ? new double[0][] : boxCount == 1
@@ -542,17 +533,14 @@ public final class LearningPreviewContinuityUiTest {
                         : new double[][]{{0.125d, 0.25d, 0.25d, 0.5d}, {0.625d, 0.125d, 0.25d, 0.25d},
                         {0.125d, 0.75d, 0.5d, 0.125d}};
                 int count = detectionCounts.computeIfAbsent(socket, key -> new AtomicInteger()).incrementAndGet();
-                detections.put(socket, new Detection(image, normalized, count));
-                BitmapFactory.Options size = new BitmapFactory.Options();
-                size.inJustDecodeBounds = true;
-                BitmapFactory.decodeByteArray(image, 0, image.length, size);
+                detections.put(socket, new Detection(image, width, height, normalized, count));
                 JsonArray boxes = new JsonArray();
                 for (double[] normalizedBox : normalized) {
                     JsonObject box = new JsonObject();
-                    box.addProperty("x", size.outWidth * normalizedBox[0]);
-                    box.addProperty("y", size.outHeight * normalizedBox[1]);
-                    box.addProperty("w", size.outWidth * normalizedBox[2]);
-                    box.addProperty("h", size.outHeight * normalizedBox[3]);
+                    box.addProperty("x", width * normalizedBox[0]);
+                    box.addProperty("y", height * normalizedBox[1]);
+                    box.addProperty("w", width * normalizedBox[2]);
+                    box.addProperty("h", height * normalizedBox[3]);
                     boxes.add(box);
                 }
                 data.add("boxes", boxes);
@@ -562,7 +550,7 @@ public final class LearningPreviewContinuityUiTest {
             long uid = 100L + learnCalls.incrementAndGet();
             Detection detection = detections.get(socket);
             int boxIndex = detection == null ? -1 : detection.learned.getAndIncrement();
-            held = new HeldLearn(socket, id, uid, detection, boxIndex, image);
+            held = new HeldLearn(socket, id, uid, detection, boxIndex, image, width, height);
             if (autoReject) release(-31);
         }
 
@@ -615,8 +603,10 @@ public final class LearningPreviewContinuityUiTest {
         final byte[] learnedImage;
         final Detection detection;
         final int boxIndex;
+        final int width, height;
 
-        HeldLearn(WebSocket socket, String requestId, long uid, Detection detection, int boxIndex, byte[] learnedImage) {
+        HeldLearn(WebSocket socket, String requestId, long uid, Detection detection, int boxIndex,
+                  byte[] learnedImage, int width, int height) {
             this.socket = socket;
             this.requestId = requestId;
             this.uid = uid;
@@ -624,17 +614,22 @@ public final class LearningPreviewContinuityUiTest {
             this.boxIndex = boxIndex;
             this.detectedImage = detection == null ? null : detection.image;
             this.learnedImage = learnedImage;
+            this.width = width;
+            this.height = height;
         }
     }
 
     private static final class Detection {
         final byte[] image;
+        final int width, height;
         final double[][] boxes;
         final int detectCount;
         final AtomicInteger learned = new AtomicInteger();
 
-        Detection(byte[] image, double[][] boxes, int detectCount) {
+        Detection(byte[] image, int width, int height, double[][] boxes, int detectCount) {
             this.image = image;
+            this.width = width;
+            this.height = height;
             this.boxes = boxes;
             this.detectCount = detectCount;
         }

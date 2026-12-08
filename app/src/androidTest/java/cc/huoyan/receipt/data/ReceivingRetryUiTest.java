@@ -330,7 +330,7 @@ public final class ReceivingRetryUiTest {
         await("达到配置次数后应打开确认弹窗", () -> lineDialog(page) != null
                 && page.getSupportFragmentManager().findFragmentByTag("work") == null);
         assertEquals("还未确认，不能保存收菜明细", existingLines, store.receipt(owner).lines.size());
-        int previewRed = jpegCenterRed(sdk.recognitionImages.get(initialRequests + CONFIRMATIONS - 1));
+        int previewRed = sdk.recognitionCenterRed.get(initialRequests + CONFIRMATIONS - 1);
         long protocolRequests = sdk.requests.get();
         instrument.runOnMainSync(() -> {
             assertSnapshot(page, previewRed);

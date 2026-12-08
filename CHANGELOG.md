@@ -2,6 +2,13 @@
 
 App、独立客户端 JAR、配套 SDK APK 和模型分别管理版本。可下载文件以 [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases) 的实际附件为准。
 
+## 客户端 JAR 2.1.3 未发布
+
+- 新增识物原图上传 `uploadFeedbackPhoto` 与识别反馈 `submitFeedback`，沿用已选 AIDL 或 WS 和既有 SDK 协议。开源收菜界面不自动上报。
+- 新增 `HuoyanReceiptSession` 进程会话；同配置共用客户端、连接及初始化缓存，页面和单次请求结束不再关闭共享连接，独立构造客户端保留原关闭语义。
+- App 启动后在后台连接并只读维护 SDK，不自动激活、学习或绑定；页面退出和切后台继续保留连接，进程终止由系统回收资源。
+- 配置切换等待旧高层调用结束后释放旧连接，旧任务不得切回已废弃端点；保留 AIDL/WS 故障重连和未知写入不自动重放。App 版本仍为 2.0.1 / code 3，未创建新发布或替换历史附件。
+
 ## 客户端 JAR 2.1.2 未发布
 
 - 新增可选设备归属绑定接口，客户账号从 JAR 内 Java 配置资源读取，外部标识和可选门店资料由调用方提供。AIDL 和 WS 均沿用所选连接，未知写入不自动重发。

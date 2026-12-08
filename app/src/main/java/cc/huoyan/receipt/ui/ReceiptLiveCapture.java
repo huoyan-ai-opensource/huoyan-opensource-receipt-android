@@ -1,7 +1,5 @@
 package cc.huoyan.receipt.ui;
 
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.ImageFormat;
 import android.graphics.Rect;
 import android.graphics.YuvImage;
@@ -24,6 +22,7 @@ import cc.huoyan.receipt.device.camera.AutoFitTextureView;
 import cc.huoyan.receipt.device.camera.CameraController;
 import cc.huoyan.receipt.device.camera.CameraDeviceInfo;
 import cc.huoyan.receipt.device.camera.CameraFrame;
+import cc.huoyan.receipt.device.camera.MaterialRgbFrame;
 import cc.huoyan.receipt.device.camera.RecognizeAreaCrop;
 import cc.huoyan.receipt.device.scale.ScaleReading;
 import cc.huoyan.receipt.domain.StableMaterialMatch;
@@ -326,29 +325,36 @@ final class ReceiptLiveCapture implements AutoCloseable {
             List<float[]> boxes = Collections.emptyList();
             List<MaterialRecognition> results = new ArrayList<>();
             try {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                if (!new YuvImage(frame.getNv(), ImageFormat.NV21, frame.getWidth(), frame.getHeight(), null)
-                        .compressToJpeg(new Rect(0, 0, frame.getWidth(), frame.getHeight()), 95, out))
-                    throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_encode_the_material_photo));
-                jpeg = out.toByteArray();
                 if (mode != Mode.MANUAL) {
                     Rect crop = effectiveArea(frame);
-                    byte[] image = crop(jpeg, crop, frame.getWidth(), frame.getHeight());
+                    MaterialRgbFrame image = MaterialRgbFrame.fromCamera(frame).crop(crop);
                     try (HuoyanReceiptClient sdk = sdkFactory.get()) {
-                        List<float[]> detected = checkedBoxes(sdk.detect(image, crop.width(), crop.height()));
+                        List<float[]> detected = checkedBoxes(sdk.detectRgb(image.pixels, image.width, image.height));
                         boxes = restore(detected, crop, frame.getWidth(), frame.getHeight());
                         if (identifying)
                             for (int index = 0; index < detected.size(); index++) {
                                 // 每个物料的裁剪和凭证都来自本轮同一帧，不复用后续预览。
-                                byte[] instance = detected.size() == 1 ? image : crop(image,
-                                        pixelBounds(detected.get(index), crop.width(), crop.height()),
-                                        crop.width(), crop.height());
-                                results.add(new MaterialRecognition(sdk.recognize(instance), boxes.get(index)));
+                                MaterialRgbFrame instance = detected.size() == 1
+                                        ? image : image.crop(pixelBounds(detected.get(index), image.width, image.height));
+                                results.add(new MaterialRecognition(sdk.recognizeRgb(instance.pixels,
+                                        instance.width, instance.height), boxes.get(index)));
                             }
                     }
                 }
             } catch (Exception e) {
                 failure = preview.getContext().getString(R.string.receipt_pages_recognition_manual_fallback);
+            }
+            // 仅有可能提交明细的帧才编码凭证，画框预览帧只转换 RGB。
+            if (mode == Mode.MANUAL || (failure.isEmpty() && identifying && !results.isEmpty())) {
+                try {
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    if (!new YuvImage(frame.getNv(), ImageFormat.NV21, frame.getWidth(), frame.getHeight(), null)
+                            .compressToJpeg(new Rect(0, 0, frame.getWidth(), frame.getHeight()), 95, out))
+                        throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_encode_the_material_photo));
+                    jpeg = out.toByteArray();
+                } catch (Exception e) {
+                    failure = preview.getContext().getString(R.string.receipt_pages_recognition_manual_fallback);
+                }
             }
             byte[] fullImage = jpeg;
             String message = failure;
@@ -530,25 +536,6 @@ final class ReceiptLiveCapture implements AutoCloseable {
                 || area.width() >= width * 0.98f && area.height() >= height * 0.98f)
             return new Rect(0, 0, width, height);
         return new Rect(area);
-    }
-
-    private static byte[] crop(byte[] jpeg, Rect area, int width, int height) {
-        if (area.left == 0 && area.top == 0 && area.width() == width && area.height() == height)
-            return jpeg;
-        Bitmap source = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-        if (source == null)
-            throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_material_photo));
-        Bitmap cropped = null;
-        try {
-            cropped = Bitmap.createBitmap(source, area.left, area.top, area.width(), area.height());
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            if (!cropped.compress(Bitmap.CompressFormat.JPEG, 95, bytes))
-                throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_encode_the_material_crop));
-            return bytes.toByteArray();
-        } finally {
-            if (cropped != null && cropped != source) cropped.recycle();
-            source.recycle();
-        }
     }
 
     private static List<float[]> restore(List<float[]> boxes, Rect crop, int width, int height) {

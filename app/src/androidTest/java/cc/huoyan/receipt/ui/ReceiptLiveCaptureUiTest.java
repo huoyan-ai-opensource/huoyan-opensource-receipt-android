@@ -2,7 +2,6 @@ package cc.huoyan.receipt.ui;
 
 import android.app.Instrumentation;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -497,17 +496,8 @@ public final class ReceiptLiveCaptureUiTest {
             assertTrue("每件物料保留自己的检测框", batch.get(0).bounds[0] < batch.get(1).bounds[0]);
             assertEquals(4, fixture.sdk.recognitions.size());
             for (Round round : fixture.sdk.recognitions) {
-                Bitmap detected = BitmapFactory.decodeByteArray(round.detected, 0, round.detected.length);
-                Bitmap recognized = BitmapFactory.decodeByteArray(round.recognized, 0, round.recognized.length);
-                try {
-                    assertNotNull(detected);
-                    assertNotNull(recognized);
-                    assertTrue("多件不能把整张图用于每件识别", recognized.getWidth() < detected.getWidth());
-                    assertTrue(recognized.getHeight() <= detected.getHeight());
-                } finally {
-                    if (detected != null) detected.recycle();
-                    if (recognized != null) recognized.recycle();
-                }
+                assertTrue("多件不能把整张图用于每件识别", round.recognizedWidth < round.detectedWidth);
+                assertTrue(round.recognizedHeight <= round.detectedHeight);
             }
             assertTrue(fixture.cycle.isLocked());
         }
@@ -848,11 +838,17 @@ public final class ReceiptLiveCaptureUiTest {
     private static final class Round {
         final byte[] detected;
         final byte[] recognized;
+        final int detectedWidth, detectedHeight, recognizedWidth, recognizedHeight;
         final long elapsedMs;
 
-        Round(byte[] detected, byte[] recognized, long elapsedMs) {
+        Round(byte[] detected, int detectedWidth, int detectedHeight, byte[] recognized,
+              int recognizedWidth, int recognizedHeight, long elapsedMs) {
             this.detected = detected;
             this.recognized = recognized;
+            this.detectedWidth = detectedWidth;
+            this.detectedHeight = detectedHeight;
+            this.recognizedWidth = recognizedWidth;
+            this.recognizedHeight = recognizedHeight;
             this.elapsedMs = elapsedMs;
         }
     }
@@ -863,7 +859,7 @@ public final class ReceiptLiveCaptureUiTest {
         final CountDownLatch releaseRecognition = new CountDownLatch(1);
         final List<byte[]> detections = new CopyOnWriteArrayList<>();
         final List<Round> recognitions = new CopyOnWriteArrayList<>();
-        final Map<String, String> imageCommands = new HashMap<>();
+        final Map<String, JsonObject> imageCommands = new HashMap<>();
         volatile boolean holdNextRecognition;
         volatile boolean failNextRecognition;
         volatile String materialCode = "corn";
@@ -874,6 +870,7 @@ public final class ReceiptLiveCaptureUiTest {
         volatile long recognitionDelayMs;
         volatile Exception error;
         byte[] detected;
+        int detectedWidth, detectedHeight;
         long detectedAt;
         int recognitionWithinDetection;
 
@@ -907,7 +904,7 @@ public final class ReceiptLiveCaptureUiTest {
             String command = request.get("cmd").getAsString();
             JsonObject data = new JsonObject();
             if ("detect".equals(command) || "recognize".equals(command)) {
-                imageCommands.put(id, command);
+                imageCommands.put(id, request);
                 return;
             }
             if ("getCapabilities".equals(command)) {
@@ -930,27 +927,31 @@ public final class ReceiptLiveCaptureUiTest {
             byte[] key = new byte[binary.getInt()];
             binary.get(key);
             String id = new String(key, StandardCharsets.UTF_8);
-            String command = imageCommands.remove(id);
+            JsonObject request = imageCommands.remove(id);
+            String command = request.get("cmd").getAsString();
+            JsonObject params = request.getAsJsonObject("params");
+            int width = params.get("width").getAsInt(), height = params.get("height").getAsInt();
             byte[] image = new byte[binary.remaining()];
             binary.get(image);
+            assertEquals("rgb", params.get("format").getAsString());
+            assertEquals(width * height * 3, image.length);
             JsonObject data = new JsonObject();
             if ("detect".equals(command)) {
                 detected = image;
+                detectedWidth = width;
+                detectedHeight = height;
                 detectedAt = SystemClock.elapsedRealtime();
                 recognitionWithinDetection = 0;
                 detections.add(image);
-                Bitmap bitmap = BitmapFactory.decodeByteArray(image, 0, image.length);
-                if (bitmap == null) throw new IllegalStateException("协议桩未收到 JPEG");
                 JsonArray boxes = new JsonArray();
                 for (int index = 0; index < boxCount; index++) {
                     JsonObject box = new JsonObject();
-                    box.addProperty("x", bitmap.getWidth() * (boxCount == 1 ? 0.25f : index / (float) boxCount));
-                    box.addProperty("y", bitmap.getHeight() * 0.25f);
-                    box.addProperty("w", invalidBox ? -1 : bitmap.getWidth() * (boxCount == 1 ? 0.5f : 1f / boxCount));
-                    box.addProperty("h", bitmap.getHeight() * 0.5f);
+                    box.addProperty("x", width * (boxCount == 1 ? 0.25f : index / (float) boxCount));
+                    box.addProperty("y", height * 0.25f);
+                    box.addProperty("w", invalidBox ? -1 : width * (boxCount == 1 ? 0.5f : 1f / boxCount));
+                    box.addProperty("h", height * 0.5f);
                     boxes.add(box);
                 }
-                bitmap.recycle();
                 data.add("boxes", boxes);
             } else if ("recognize".equals(command)) {
                 int recognitionIndex = recognitionWithinDetection++;
@@ -966,7 +967,8 @@ public final class ReceiptLiveCaptureUiTest {
                         throw new IllegalStateException(interrupted);
                     }
                 }
-                recognitions.add(new Round(detected, image, SystemClock.elapsedRealtime() - detectedAt));
+                recognitions.add(new Round(detected, detectedWidth, detectedHeight, image,
+                        width, height, SystemClock.elapsedRealtime() - detectedAt));
                 if (failNextRecognition || recognitionIndex == failRecognitionIndex) {
                     failNextRecognition = false;
                     JsonObject failure = new JsonObject();

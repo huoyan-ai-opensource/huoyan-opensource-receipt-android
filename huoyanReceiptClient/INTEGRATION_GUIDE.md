@@ -1,6 +1,6 @@
 # 火眼收菜客户端接入指南
 
-适用版本：App 2.0.1（versionCode 3），客户端 JAR 2.1.2。
+适用版本：App 2.0.1（versionCode 3），客户端 JAR 2.1.3。
 
 ## 版本与接入范围
 
@@ -9,8 +9,8 @@
 | 交付项 | 本次版本与作用 |
 | --- | --- |
 | 收菜 App | 2.0.1，versionCode 3；完整开源业务客户端。 |
-| 客户端 JAR | huoyan-receipt-client-2.1.2.jar；公共包 cc.huoyan.receipt.sdk.client。 |
-| 交付 ZIP | huoyan-receipt-client-2.1.2.zip；包含客户端、运行库、示例、接入指南及许可。 |
+| 客户端 JAR | huoyan-receipt-client-2.1.3.jar；公共包 cc.huoyan.receipt.sdk.client。 |
+| 交付 ZIP | huoyan-receipt-client-2.1.3.zip；包含客户端、运行库、示例、接入指南及许可。 |
 | 外部 SDK APK | 安装包名 cc.huoyan；与 App 分别安装，设备授权和模型由 SDK 管理。 |
 | 宿主环境 | Java 11 源码；WS 适用于 API 24+，本机 AIDL 适用于 API 27+。 |
 
@@ -18,7 +18,7 @@
 
 从 GitHub Releases 下载同一版本的附件并校验 SHA256SUMS。向火眼确认设备、芯片、宿主包名、激活方式以及物料和人脸模型支持；请勿把连接成功等同于模型可以识别。API 24 至 26 的宿主应使用 WS。
 
-App 2.0.1 与 JAR 分别版本化；本指南对应 2.1.2，本次增加同框候选与可选设备绑定。历史发布附件保持不变。不要因 App 版本号不同而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
+App 2.0.1 与 JAR 分别版本化；本指南对应 2.1.3，新增进程共享会话和后台启动长连接，保留 2.1.2 新增的同框候选与可选设备绑定。历史发布附件保持不变。不要因 App 版本号不同而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
 
 SDK 初始化的 `app_version` 读取传入 Context 所属 APK 的实际 `versionName`，不会上报 JAR 版本或添加 `receipt-` 前缀。AIDL 与 WS 的 Android 宿主均应使用 `new HuoyanReceiptClient(context, config)`；当前开源 App 上报 `2.0.1`。无 Context 的 WS 实例或包版本不可查时不提供版本，SDK 保留已有版本，不用客户端版本兜底。
 
@@ -47,7 +47,7 @@ SdkBindingResult named = sdk.bindDevice(shopId, shopName, shopNo);
 
 账号只从 JAR 根目录 `raw/config` 的 `Account_id` 读取，API 不接收 accountId。公开模板单行内容为 `Account_id=`；未配置时只有 `bindDevice` 拒绝执行，物料识别、学习、人脸及其他 API 不受影响。客户账号不能提交到开源库；使用[账号打包脚本](PACKAGING.md)在库外交付独立定制 JAR，再替换目标宿主依赖、重新构建 APK。
 
-客户包如 `huoyan-receipt-client-2.1.2-zsmart.jar` 与通用包只能二选一，保留 `raw/config` Java 资源，不能另放同名配置。定制完成后不要执行 `:huoyanReceiptClient:updateAppSdkJar` 覆盖它；该任务生成的是源码中的空账号模板，不会保留客户配置。脚本仅改配置，class 和 Manifest 版本由正式客户端构建决定。
+客户包如 `huoyan-receipt-client-2.1.3-zsmart.jar` 与通用包只能二选一，保留 `raw/config` Java 资源，不能另放同名配置。定制完成后不要执行 `:huoyanReceiptClient:updateAppSdkJar` 覆盖它；该任务生成的是源码中的空账号模板，不会保留客户配置。脚本仅改配置，class 和 Manifest 版本由正式客户端构建决定。
 
 ### 应用更新查询
 
@@ -80,7 +80,7 @@ android {
     }
 }
 dependencies {
-    implementation files('libs/huoyan-receipt-client-2.1.2.jar')
+    implementation files('libs/huoyan-receipt-client-2.1.3.jar')
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.2'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
@@ -119,7 +119,11 @@ JAR 不合并 Manifest。ws:// 和 SDK 返回的 HTTP 图片需要宿主允许�
 
 AIDL 的物料与授权服务为 cc.huoyan.app.comm.SdkCommService，人脸服务为 cc.huoyan.face.app.comm.SdkCommService。客户端保留对应原始 AIDL 描述符。不要改包名、描述符或因单域失败静默切换通道。
 
-### 串行后台调用
+### 进程会话与串行后台调用
+
+Android App 在 Application 中持有一个 `HuoyanReceiptSession(applicationContext)`，启动即在后台调用 `session.getClient(config).connect()`；页面及请求复用这个会话，不逐帧创建独立连接。相同 AIDL/WS 通道、端点和语言返回同一客户端并共享初始化缓存，各高层方法在内部串行执行。共享客户端 `close()` 不释放底层连接，可保留页面既有的 try-with-resources。
+
+仅切换连接配置或进程拥有者最终调用 `session.close()` 时释放旧连接；配置切换等待旧高层请求收尾，旧引用不再接受请求。会话获取与最终释放都须在后台执行。进程终止由系统回收绑定和套接字，不依赖真机不会可靠调用的 `Application.onTerminate()`。只读连接维护可以重连，不能自动重发学习、删除、激活或绑定。以下独立实例示例仍保留真实关闭语义，普通 App 持续采集优先使用上述进程会话。
 
 ```
 ExecutorService sdkWorker = Executors.newSingleThreadExecutor();
@@ -189,11 +193,15 @@ SdkLearningPage images = sdk.learningImages(selectedMaterialCode, 1, 24);
 
 ### 学习输入必须是选定的那一件物料
 
-detect 返回归一化 [x,y,w,h]，坐标相对于该次检测输入图。宿主应保存照片与同帧检测框，再按左上向下取整、右下向上取整、夹紧图像边界的方式裁图，以 JPEG95 编码。若先裁识别区域，再检测，框就属于裁后图，不能直接用于原图而不换算。
+detect / detectRgb 返回归一化 [x,y,w,h]，坐标相对于该次检测输入图。宿主应保存照片与同帧检测框，再按左上向下取整、右下向上取整、夹紧图像边界的方式裁图。实时路径从相机 NV21 直接转换原尺寸 RGB888，识别区域和小图均裁像素；JPEG95 仅用于另存凭证。若先裁识别区域，再检测，框就属于裁后图，不能直接用于原图而不换算。
 
-JAR 的 learn() 直接提交并保存调用者传入的 JPEG，不代替宿主裁图。App 的学习管理使用 MaterialSampleCrop，逐个检测框学习同一帧小图；成功 UID 分别记录，某框失败后停止，已成功样本保留。空框不学习。
+JAR 的 learn() 保留 JPEG 输入契约，learnRgb() 接收紧凑 RGB888，均不代替宿主裁图。App 的学习管理使用 MaterialRgbFrame 逐个检测框学习同一帧 RGB 小图；成功 UID 分别记录，某框失败后停止，已成功样本保留。空框不学习。
 
 收菜纠正应把本次单件小图学到最终选中的物料。App 只在最终确认添加时执行，取消、手工录入、识别编码未改变和只改旧明细数量不学习。原始照片继续作为收菜凭证，不能用新的相机帧或显示缩略图代替本次小图。
+
+### 上传原图和提交识别反馈
+
+后台调用 `uploadFeedbackPhoto(jpeg)` 上传裁剪前的 JPEG，取回 SDK 确认的图片 URL。再用 `submitFeedback(requestId, photoUrl, items)` 提交该帧的反馈。目标包含 `item_type`、`detect`、`result` 和原图像素检测框。业务请求标识在首次提交前固定，结果未知时不可自动重发。原图使用 SDK 的 `feedback/`，纠错学习样本使用 `learn/`。
 
 ### 样本查询与删除
 
@@ -207,6 +215,8 @@ JAR 的 learn() 直接提交并保存调用者传入的 JPEG，不代替宿主�
 ## 人员底库与单人脸检测
 
 人员图像使用紧凑 RGB888 HWC，字节数恰为 width × height × 3，不能把 JPEG 字节当成 RGB。保持图像旋转、镜像和尺寸一致。JAR 对单次图片上限为 32 MiB，超大图应由宿主先合理缩放。人员业务主键与 SDK 样本 UID 是两种标识。
+
+物料实时检测、识别和学习也使用原尺寸 RGB888：`detectRgb(rgb,w,h)`、`recognizeRgb(rgb,w,h)`、`recognizeCandidatesRgb(rgb,w,h)`、`learnRgb(clazz,rgb,w,h)`。AIDL 使用共享内存及既有 RGB 格式值和宽高；WS 使用 `format=rgb`、`width`、`height` 及原始二进制像素。原有 JPEG API 保留其输入契约，App 的实时路径不经过 JPEG 编解码。凭证仍单独保存同帧原图，学习只发送同帧框裁出的小图像素；候选、UID 和未知写入不重发的约定不变。
 
 | 方法 | 含义与宿主职责 |
 | --- | --- |
@@ -282,7 +292,7 @@ App 纠正学习以照片请求与目标物料编码去重；先保存收菜明�
 | 交付与检查 | 验收内容 |
 | --- | --- |
 | App APK | 版本名 2.0.1、versionCode 3、包名 cc.huoyan.opensource.receipt；签名及 SHA-256 符合发布信息。 |
-| JAR 与 ZIP | 通用客户端版本 2.1.2；ZIP 内 JAR 与开源 App 引用字节一致，运行库、示例和许可齐全；客户账号包另行生成交付。 |
+| JAR 与 ZIP | 通用客户端版本 2.1.3；ZIP 内 JAR 与开源 App 引用字节一致，运行库、示例和许可齐全；客户账号包另行生成交付。 |
 | 中英文指南 | 两份 Word 保持原始文件名，ZIP 与 Release Assets 中的字节一致。 |
 | 真实设备 | 按部署通道验证物料识别、学习、人员识别、样本查询、断线恢复及退出重进。 |
 | 业务保护 | 采购范围、重量稳定、人工最终确认、每单人员及原图凭证由宿主验证。 |

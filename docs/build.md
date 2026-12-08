@@ -1,6 +1,6 @@
 # 构建环境与本地验证
 
-本仓库包含 App 和独立客户端两个模块。当前版本为 App `2.0.1`（`versionCode=3`），独立客户端 `2.1.2`。App 只引用 `app/src/main/libs/huoyan-receipt-client-2.1.2.jar`，不会在构建时自动替换为客户端源码输出。项目仅保留当前客户端 JAR，旧版本从 GitHub Releases 获取。
+本仓库包含 App 和独立客户端两个模块。当前版本为 App `2.0.1`（`versionCode=3`），独立客户端 `2.1.3`。App 只引用 `app/src/main/libs/huoyan-receipt-client-2.1.3.jar`，不会在构建时自动替换为客户端源码输出。项目仅保留当前客户端 JAR，旧版本从 GitHub Releases 获取。
 
 ## 环境
 
@@ -23,7 +23,7 @@ Linux/macOS 使用 `bash gradlew` 及 shell 的续行语法。JDK 和 Gradle 缓
 
 ## 客户端变更
 
-修改 `huoyanReceiptClient/src/` 后执行 `:huoyanReceiptClient:updateAppSdkJar` 并提交更新的 2.1.2 JAR，再运行一致性检查和 App 构建。版本升级时同步模块 `clientVersion`、App JAR 依赖、双语指南文件名和兼容说明。`verifyAppSdkJar` 对比真实构建和 App 引用的字节，失败时不自动覆盖文件。客户定制包单独生成，不能用通用任务覆盖其账号配置，详见[账号配置与出包](../huoyanReceiptClient/PACKAGING.md)。
+修改 `huoyanReceiptClient/src/` 后执行 `:huoyanReceiptClient:updateAppSdkJar` 并提交更新的 2.1.3 JAR，再运行一致性检查和 App 构建。版本升级时同步模块 `clientVersion`、App JAR 依赖、双语指南文件名和兼容说明。`verifyAppSdkJar` 对比真实构建和 App 引用的字节，失败时不自动覆盖文件。客户定制包单独生成，不能用通用任务覆盖其账号配置，详见[账号配置与出包](../huoyanReceiptClient/PACKAGING.md)。
 
 完整 ZIP 由 `:huoyanReceiptClient:clientDistribution` 生成，位置为 `huoyanReceiptClient/build/distributions/`。其内容与中英文 Word 源文件会在[发布检查](releasing.md)中再次校验。
 

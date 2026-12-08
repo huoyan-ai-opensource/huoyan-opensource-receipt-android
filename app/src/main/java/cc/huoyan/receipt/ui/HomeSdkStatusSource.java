@@ -13,7 +13,7 @@ final class HomeSdkStatusSource implements HomeEntryPresenter.Source {
 
     @Override
     public SdkSnapshot read() throws Exception {
-        if (client == null) client = ReceiptSdk.open();
+        client = ReceiptSdk.open();
         SdkSnapshot snapshot = client.inspect();
         boolean initialized = initializeIfNeeded(snapshot.object, SdkDomain.OBJECT);
         initialized |= initializeIfNeeded(snapshot.face, SdkDomain.FACE);

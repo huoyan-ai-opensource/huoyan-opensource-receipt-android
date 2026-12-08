@@ -7,11 +7,12 @@ import android.os.Parcelable;
 import android.os.SharedMemory;
 
 /**
- * 识物 SDK 的 ImageRequestParcel 线格式。收菜只发送共享内存中的 JPEG。
+ * 识物 SDK 的 ImageRequestParcel 线格式；共享内存按实际格式传递图片或 RGB888。
  */
 @TargetApi(Build.VERSION_CODES.O_MR1)
 public final class ImageRequestParcel implements Parcelable {
     private static final int FORMAT_JPEG = 2;
+    private static final int FORMAT_RGB888 = 1;
 
     private final String shmKey;
     private final SharedMemory sharedMemory;
@@ -22,13 +23,24 @@ public final class ImageRequestParcel implements Parcelable {
     private final int format;
 
     public ImageRequestParcel(SharedMemory sharedMemory, int size) {
+        this(sharedMemory, size, 0, 0, FORMAT_JPEG);
+    }
+
+    /**
+     * RGB888 载体须携带真实宽高，沿用原有 Parcel 字段和事务编号。
+     */
+    public ImageRequestParcel(SharedMemory sharedMemory, int size, int width, int height) {
+        this(sharedMemory, size, width, height, FORMAT_RGB888);
+    }
+
+    private ImageRequestParcel(SharedMemory sharedMemory, int size, int width, int height, int format) {
         this.shmKey = null;
         this.sharedMemory = sharedMemory;
         this.bytes = null;
         this.size = size;
-        this.width = 0;
-        this.height = 0;
-        this.format = FORMAT_JPEG;
+        this.width = width;
+        this.height = height;
+        this.format = format;
     }
 
     private ImageRequestParcel(Parcel in) {

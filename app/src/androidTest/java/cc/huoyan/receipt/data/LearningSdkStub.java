@@ -29,6 +29,7 @@ final class LearningSdkStub extends WebSocketServer implements AutoCloseable {
     final AtomicLong requests = new AtomicLong();
     final CountDownLatch ready = new CountDownLatch(1);
     final List<byte[]> recognitionImages = new CopyOnWriteArrayList<>();
+    final List<Integer> recognitionCenterRed = new CopyOnWriteArrayList<>();
     final AtomicLong learnRequests = new AtomicLong();
     final List<String> learningClasses = new CopyOnWriteArrayList<>();
     final List<byte[]> learningImages = new CopyOnWriteArrayList<>();
@@ -151,16 +152,27 @@ final class LearningSdkStub extends WebSocketServer implements AutoCloseable {
         if ("detect".equals(request.get("cmd").getAsString())) {
             JsonArray boxes = new JsonArray();
             if (detectMaterial) {
-                byte[] image = new byte[binary.remaining()];
-                binary.get(image);
-                BitmapFactory.Options size = new BitmapFactory.Options();
-                size.inJustDecodeBounds = true;
-                BitmapFactory.decodeByteArray(image, 0, image.length, size);
+                JsonObject params = request.getAsJsonObject("params");
+                int width, height;
+                if ("rgb".equals(params.get("format").getAsString())) {
+                    width = params.get("width").getAsInt();
+                    height = params.get("height").getAsInt();
+                    if (binary.remaining() != (long) width * height * 3)
+                        throw new IllegalArgumentException("检测 RGB888 数据与尺寸不一致");
+                } else {
+                    byte[] image = new byte[binary.remaining()];
+                    binary.get(image);
+                    BitmapFactory.Options size = new BitmapFactory.Options();
+                    size.inJustDecodeBounds = true;
+                    BitmapFactory.decodeByteArray(image, 0, image.length, size);
+                    width = size.outWidth;
+                    height = size.outHeight;
+                }
                 JsonObject box = new JsonObject();
-                box.addProperty("x", size.outWidth / 8);
-                box.addProperty("y", size.outHeight / 8);
-                box.addProperty("w", size.outWidth * 3 / 4);
-                box.addProperty("h", size.outHeight * 3 / 4);
+                box.addProperty("x", width / 8);
+                box.addProperty("y", height / 8);
+                box.addProperty("w", width * 3 / 4);
+                box.addProperty("h", height * 3 / 4);
                 boxes.add(box);
             }
             data.add("boxes", boxes);
@@ -170,6 +182,22 @@ final class LearningSdkStub extends WebSocketServer implements AutoCloseable {
         if ("recognize".equals(request.get("cmd").getAsString())) {
             byte[] image = new byte[binary.remaining()];
             binary.get(image);
+            JsonObject params = request.getAsJsonObject("params");
+            int red;
+            if ("rgb".equals(params.get("format").getAsString())) {
+                int width = params.get("width").getAsInt(), height = params.get("height").getAsInt();
+                if (image.length != (long) width * height * 3)
+                    throw new IllegalArgumentException("识别 RGB888 数据与尺寸不一致");
+                red = image[(height / 2 * width + width / 2) * 3] & 255;
+            } else {
+                Bitmap bitmap = BitmapFactory.decodeByteArray(image, 0, image.length);
+                try {
+                    red = android.graphics.Color.red(bitmap.getPixel(bitmap.getWidth() / 2, bitmap.getHeight() / 2));
+                } finally {
+                    bitmap.recycle();
+                }
+            }
+            recognitionCenterRed.add(red);
             recognitionImages.add(image);
             JsonObject item = new JsonObject();
             item.addProperty("clazz", recognizedClazz);

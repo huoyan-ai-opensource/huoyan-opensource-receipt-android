@@ -46,7 +46,7 @@ public final class ReceiptActivationViewModel extends ViewModel {
                 }
 
                 private HuoyanReceiptClient client(SdkConfig config) {
-                    return new HuoyanReceiptClient(ReceiptApplication.getInstance(), config);
+                    return cc.huoyan.receipt.sdk.ReceiptSdk.open(config);
                 }
             });
 

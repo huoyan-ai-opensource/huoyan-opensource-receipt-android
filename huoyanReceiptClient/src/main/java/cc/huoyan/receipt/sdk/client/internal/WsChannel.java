@@ -75,8 +75,22 @@ public final class WsChannel implements AutoCloseable {
                 buffer.putInt(key.length).put(key).put(image).flip();
                 current.send(buffer);
             }
-            // 绑定复用既有零售客户端六十秒预算；更新查询另留十秒传输余量，不自动重试。
-            int timeoutSeconds = "bindDevice".equals(command) ? 60 : "checkAppUpdate".equals(command) ? 40 : 30;
+            // 反馈沿用识物客户端的 65 秒预算，覆盖壳端上传凭证和图片 PUT 的 60 秒。
+            int timeoutSeconds;
+            switch (command) {
+                case "uploadPhoto":
+                case "submitFeedback":
+                    timeoutSeconds = 65;
+                    break;
+                case "bindDevice":
+                    timeoutSeconds = 60;
+                    break;
+                case "checkAppUpdate":
+                    timeoutSeconds = 40;
+                    break;
+                default:
+                    timeoutSeconds = 30;
+            }
             JsonObject result = future.get(timeoutSeconds, TimeUnit.SECONDS);
             if (!result.has("code") || !result.get("code").isJsonPrimitive()
                     || !result.getAsJsonPrimitive("code").isNumber())

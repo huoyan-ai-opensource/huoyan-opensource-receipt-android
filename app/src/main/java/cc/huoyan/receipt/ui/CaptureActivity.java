@@ -36,8 +36,8 @@ import cc.huoyan.receipt.sdk.client.SdkLearningPage;
 import cc.huoyan.receipt.sdk.client.SdkException;
 
 /**
- * 只接收当前相机会话的新帧。保存 JPEG 后解码同一文件像素进行人脸检测、员工识别或底库注册，
- * 杜绝预览与凭证错帧。
+ * 只接收当前相机会话的新帧。人脸直接从同帧 NV21 转换 RGB，JPEG 仅用于保存凭证，
+ * 检测、员工识别或底库注册不再经过 JPEG 来回转码。
  *
  * <p>角色：{@code face} 单据人脸凭证；{@code identify} 员工登录识别；{@code enroll} 员工底库录入；
  * 其它值按物料凭证处理。
@@ -355,22 +355,17 @@ public class CaptureActivity extends ScreenActivity {
             Proof p = files.write(owner, jpeg);
             if ("face".equals(role)) {
                 try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                    Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-                    if (bitmap == null)
-                        throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_face_evidence_photo));
-                    try {
-                        int w = bitmap.getWidth(), h = bitmap.getHeight();
-                        sdk.detectSingleFace(rgb(bitmap), w, h);
-                    } finally {
-                        bitmap.recycle();
-                    }
+                    Nv21Rgb.Frame pixels = Nv21Rgb.convert(frame.getNv(), frame.getWidth(), frame.getHeight(), 0);
+                    sdk.detectSingleFace(pixels.pixels, pixels.width, pixels.height);
                 }
                 p.singleFace = true;
                 p.detectionSession = p.requestId;
             } else {
                 p.recognitionAttempted = true;
                 try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                    p.recognizedCode = sdk.recognize(cc.huoyan.receipt.device.camera.RecognizeAreaCrop.cropJpeg(jpeg));
+                    MaterialRgbFrame full = MaterialRgbFrame.fromCamera(frame);
+                    MaterialRgbFrame area = full.crop(full.recognitionArea());
+                    p.recognizedCode = sdk.recognizeRgb(area.pixels, area.width, area.height);
                     p.recognitionNote = "SDK 识别编码：" + p.recognizedCode;
                 } catch (Exception e) {
                     p.recognitionNote = "识别未确认：" + e.getMessage() + "；请人工选择并确认物料";
@@ -446,23 +441,14 @@ public class CaptureActivity extends ScreenActivity {
         ++samplesGeneration;
         samplesVerified = false;
         task(getString(R.string.receipt_face_learning), () -> {
-            byte[] jpeg = jpeg(frame);
-            Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-            if (bitmap == null)
-                throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_face_image));
-            try {
-                byte[] pixels = rgb(bitmap);
-                int width = bitmap.getWidth(), height = bitmap.getHeight();
-                requireEnrollmentSession(token);
-                // 复检和登记使用同一帧，切相机或退到后台后不得再提交。
-                try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                    sdk.detectSingleFace(pixels, width, height);
-                }
-                requireEnrollmentSession(token);
-                return ReceiptApplication.getInstance().staffFaces.enroll(enrollmentStaffId, pixels, width, height);
-            } finally {
-                bitmap.recycle();
+            Nv21Rgb.Frame pixels = Nv21Rgb.convert(frame.getNv(), frame.getWidth(), frame.getHeight(), 0);
+            requireEnrollmentSession(token);
+            // 复检和登记使用同一帧，切相机或退到后台后不得再提交。
+            try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
+                sdk.detectSingleFace(pixels.pixels, pixels.width, pixels.height);
             }
+            requireEnrollmentSession(token);
+            return ReceiptApplication.getInstance().staffFaces.enroll(enrollmentStaffId, pixels.pixels, pixels.width, pixels.height);
         }, staff -> {
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_STAFF_ID, staff.id)
                     .putExtra(EXTRA_STAFF_NAME, staff.name).putExtra("role", role));
@@ -602,38 +588,9 @@ public class CaptureActivity extends ScreenActivity {
     }
 
     /**
-     * 人脸预览检测的最长边：与 640 输入模型匹配，减少低算力设备的送检耗时。
-     */
-    private static final int FACE_DETECT_MAX_SIDE = 640;
-    /**
      * 预览框保留窗口，避免低算力设备在下一次检测返回前清框。
      */
     private static final long FACE_BOX_HOLD_MS = 2500;
-
-    /**
-     * 缩到最长边不超过 maxSide；已足够小则原样返回，调用方按引用判断是否回收。
-     */
-    private static Bitmap scaleForDetect(Bitmap source, int maxSide) {
-        int w = source.getWidth(), h = source.getHeight();
-        int longest = Math.max(w, h);
-        if (longest <= maxSide) return source;
-        float scale = maxSide / (float) longest;
-        return Bitmap.createScaledBitmap(source, Math.round(w * scale), Math.round(h * scale), true);
-    }
-
-    private static byte[] rgb(Bitmap bitmap) {
-        int w = bitmap.getWidth(), h = bitmap.getHeight();
-        int[] pixels = new int[w * h];
-        bitmap.getPixels(pixels, 0, w, 0, 0, w, h);
-        byte[] rgb = new byte[w * h * 3];
-        for (int i = 0, j = 0; i < pixels.length; i++) {
-            int color = pixels[i];
-            rgb[j++] = (byte) (color >> 16);
-            rgb[j++] = (byte) (color >> 8);
-            rgb[j++] = (byte) color;
-        }
-        return rgb;
-    }
 
     @Override
     protected void onTaskFailure(Exception e) {
@@ -750,23 +707,15 @@ public class CaptureActivity extends ScreenActivity {
             Staff recognized = null;
             int prompt = R.string.receipt_recognition_unknown;
             try {
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                new YuvImage(frame.getNv(), ImageFormat.NV21, frame.getWidth(), frame.getHeight(), null)
-                        .compressToJpeg(new Rect(0, 0, frame.getWidth(), frame.getHeight()), 95, bytes);
-                byte[] jpeg = bytes.toByteArray();
-                Bitmap bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-                if (bitmap == null)
-                    throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_face_image));
-                // 低算力设备整帧送检可能超过预览刷新窗口；只缩放预览，拍照学习仍使用原图。
-                Bitmap detectBitmap = scaleForDetect(bitmap, FACE_DETECT_MAX_SIDE);
-                int detectWidth = detectBitmap.getWidth(), detectHeight = detectBitmap.getHeight();
+                // 原尺寸同帧 NV21 直接转 RGB，避免逐帧 JPEG 编码再解码。
+                Nv21Rgb.Frame pixels = Nv21Rgb.convert(frame.getNv(), frame.getWidth(), frame.getHeight(), 0);
+                int detectWidth = pixels.width, detectHeight = pixels.height;
                 try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                    byte[] pixels = rgb(detectBitmap);
-                    bounds = sdk.detectSingleFaceBounds(pixels, detectWidth, detectHeight);
+                    bounds = sdk.detectSingleFaceBounds(pixels.pixels, detectWidth, detectHeight);
                     status = getString(R.string.receipt_pages_face_ready);
                     if ("identify".equals(role)) {
                         // 检测和匹配使用同一帧；后台单飞处理，不用阻挡预览的拍照等待窗。
-                        SdkFaceIdentity identity = sdk.faceIdentify(pixels, detectWidth, detectHeight);
+                        SdkFaceIdentity identity = sdk.faceIdentify(pixels.pixels, detectWidth, detectHeight);
                         if (identity != null && identity.isMatched() && identity.getPersonId() > 0) {
                             Staff staff = ReceiptApplication.getInstance().store.staff(identity.getPersonId());
                             if (staff != null && staff.active) recognized = staff;
@@ -777,9 +726,6 @@ public class CaptureActivity extends ScreenActivity {
                         }
                     }
                     faceDiagnostic = null;
-                } finally {
-                    if (detectBitmap != bitmap) detectBitmap.recycle();
-                    bitmap.recycle();
                 }
             } catch (Exception e) {
                 bounds = null;

@@ -3,11 +3,6 @@ package cc.huoyan.receipt.ui;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.ImageFormat;
-import android.graphics.Rect;
-import android.graphics.YuvImage;
 import android.os.*;
 import android.view.View;
 import android.widget.TextView;
@@ -23,7 +18,6 @@ import cc.huoyan.receipt.domain.Records.Master;
 import cc.huoyan.receipt.sdk.ReceiptSdk;
 import cc.huoyan.receipt.sdk.client.*;
 
-import java.io.ByteArrayOutputStream;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Supplier;
@@ -247,19 +241,18 @@ public final class MaterialLearningActivity extends ScreenActivity {
     }
 
     private LearningBatch learnSamples(CameraFrame frame, String selectedCode) throws Exception {
-        byte[] image = RecognizeAreaCrop.cropJpeg(jpeg(frame));
-        Bitmap source = BitmapFactory.decodeByteArray(image, 0, image.length);
-        if (source == null)
-            throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_decode_the_learning_image_take_another_photo));
+        MaterialRgbFrame full = MaterialRgbFrame.fromCamera(frame);
+        MaterialRgbFrame source = full.crop(full.recognitionArea());
         try (HuoyanReceiptClient sdk = sdkFactory.get()) {
             // 重新检测点击时的同一帧，不能用仍在更新的预览框裁切另一张图。
-            List<float[]> detected = sdk.detect(image, source.getWidth(), source.getHeight());
+            List<float[]> detected = sdk.detectRgb(source.pixels, source.width, source.height);
             if (detected.isEmpty())
                 throw new IllegalStateException(getString(R.string.receipt_learning_crop_no_material));
             LearningBatch result = new LearningBatch(detected.size());
             for (float[] box : detected) {
                 try {
-                    result.uids.add(sdk.learn(selectedCode, MaterialSampleCrop.jpeg(source, box)));
+                    MaterialRgbFrame sample = source.sample(box);
+                    result.uids.add(sdk.learnRgb(selectedCode, sample.pixels, sample.width, sample.height));
                 } catch (Exception failure) {
                     // 已成功的样本必须回传；失败后停止，尤其不能重放结果未知的写请求。
                     result.failure = failure;
@@ -267,8 +260,6 @@ public final class MaterialLearningActivity extends ScreenActivity {
                 }
             }
             return result;
-        } finally {
-            source.recycle();
         }
     }
 
@@ -321,14 +312,6 @@ public final class MaterialLearningActivity extends ScreenActivity {
                 loadImages(true);
             });
         });
-    }
-
-    private static byte[] jpeg(CameraFrame frame) {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        if (!new YuvImage(frame.getNv(), ImageFormat.NV21, frame.getWidth(), frame.getHeight(), null)
-                .compressToJpeg(new Rect(0, 0, frame.getWidth(), frame.getHeight()), 95, bytes))
-            throw new IllegalStateException(ReceiptText.get(R.string.receipt_runtime_could_not_encode_the_camera_image));
-        return bytes.toByteArray();
     }
 
     @Override
@@ -390,24 +373,10 @@ public final class MaterialLearningActivity extends ScreenActivity {
             boolean failed = false;
             android.graphics.Rect area = new android.graphics.Rect(0, 0, frameWidth, frameHeight);
             try (HuoyanReceiptClient sdk = sdkFactory.get()) {
-                byte[] full = jpeg(frame);
-                android.graphics.Bitmap source = android.graphics.BitmapFactory.decodeByteArray(full, 0, full.length);
-                android.graphics.Bitmap cropped = source == null ? null : cc.huoyan.receipt.device.camera.RecognizeAreaCrop.crop(source);
-                boolean useArea = cropped != null && cropped != source;
-                if (useArea)
-                    area = cc.huoyan.receipt.device.camera.RecognizeAreaCrop.areaFor(frameWidth, frameHeight);
-                byte[] payload = full;
-                int w = frameWidth, h = frameHeight;
-                if (useArea) {
-                    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-                    cropped.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, out);
-                    payload = out.toByteArray();
-                    w = cropped.getWidth();
-                    h = cropped.getHeight();
-                }
-                if (cropped != null && cropped != source) cropped.recycle();
-                if (source != null) source.recycle();
-                result = sdk.detect(payload, w, h);
+                MaterialRgbFrame full = MaterialRgbFrame.fromCamera(frame);
+                area = full.recognitionArea();
+                MaterialRgbFrame payload = full.crop(area);
+                result = sdk.detectRgb(payload.pixels, payload.width, payload.height);
             } catch (Exception e) {
                 failed = true;
             }

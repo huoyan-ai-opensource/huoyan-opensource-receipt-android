@@ -241,18 +241,27 @@ public final class MaterialLearningActivity extends ScreenActivity {
     }
 
     private LearningBatch learnSamples(CameraFrame frame, String selectedCode) throws Exception {
-        MaterialRgbFrame full = MaterialRgbFrame.fromCamera(frame);
-        MaterialRgbFrame source = full.crop(full.recognitionArea());
         try (HuoyanReceiptClient sdk = sdkFactory.get()) {
+            boolean aidl = sdk.usesAidl();
+            android.graphics.Rect area = MaterialRgbFrame.recognitionArea(frame.getWidth(), frame.getHeight());
+            if (!aidl) area = frame.jpegArea(area);
+            MaterialRgbFrame source = aidl ? MaterialRgbFrame.fromCamera(frame).crop(area) : null;
             // 重新检测点击时的同一帧，不能用仍在更新的预览框裁切另一张图。
-            List<float[]> detected = sdk.detectRgb(source.pixels, source.width, source.height);
+            List<float[]> detected = aidl ? sdk.detectRgb(source.pixels, source.width, source.height)
+                    : sdk.detect(frame.jpeg(area), area.width(), area.height());
             if (detected.isEmpty())
                 throw new IllegalStateException(getString(R.string.receipt_learning_crop_no_material));
             LearningBatch result = new LearningBatch(detected.size());
             for (float[] box : detected) {
                 try {
-                    MaterialRgbFrame sample = source.sample(box);
-                    result.uids.add(sdk.learnRgb(selectedCode, sample.pixels, sample.width, sample.height));
+                    if (aidl) {
+                        MaterialRgbFrame sample = source.sample(box);
+                        result.uids.add(sdk.learnRgb(selectedCode, sample.pixels, sample.width, sample.height));
+                    } else {
+                        android.graphics.Rect sample = MaterialRgbFrame.sampleBounds(box, area.width(), area.height());
+                        sample.offset(area.left, area.top);
+                        result.uids.add(sdk.learn(selectedCode, frame.jpeg(frame.jpegArea(sample))));
+                    }
                 } catch (Exception failure) {
                     // 已成功的样本必须回传；失败后停止，尤其不能重放结果未知的写请求。
                     result.failure = failure;
@@ -373,10 +382,14 @@ public final class MaterialLearningActivity extends ScreenActivity {
             boolean failed = false;
             android.graphics.Rect area = new android.graphics.Rect(0, 0, frameWidth, frameHeight);
             try (HuoyanReceiptClient sdk = sdkFactory.get()) {
-                MaterialRgbFrame full = MaterialRgbFrame.fromCamera(frame);
-                area = full.recognitionArea();
-                MaterialRgbFrame payload = full.crop(area);
-                result = sdk.detectRgb(payload.pixels, payload.width, payload.height);
+                area = MaterialRgbFrame.recognitionArea(frameWidth, frameHeight);
+                if (sdk.usesAidl()) {
+                    MaterialRgbFrame payload = MaterialRgbFrame.fromCamera(frame).crop(area);
+                    result = sdk.detectRgb(payload.pixels, payload.width, payload.height);
+                } else {
+                    area = frame.jpegArea(area);
+                    result = sdk.detect(frame.jpeg(area), area.width(), area.height());
+                }
             } catch (Exception e) {
                 failed = true;
             }

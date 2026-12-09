@@ -56,6 +56,11 @@ public final class MaterialRgbFrame {
      * 保留既有识别区域和接近整图时不裁剪的口径。
      */
     public Rect recognitionArea() {
+        return recognitionArea(width, height);
+    }
+
+    /** 仅计算区域，不需要预先转换相机像素。 */
+    public static Rect recognitionArea(int width, int height) {
         Rect area = RecognizeAreaCrop.areaFor(width, height);
         if (area.width() <= 0 || area.height() <= 0
                 || area.width() >= width * 0.98f && area.height() >= height * 0.98f)
@@ -90,7 +95,7 @@ public final class MaterialRgbFrame {
         return crop(sampleBounds(box, width, height));
     }
 
-    private static Rect sampleBounds(float[] box, int width, int height) {
+    public static Rect sampleBounds(float[] box, int width, int height) {
         if (box == null || box.length != 4) throw new IllegalArgumentException("物料检测框无效");
         for (float value : box)
             if (!Float.isFinite(value)) throw new IllegalArgumentException("物料检测框无效");

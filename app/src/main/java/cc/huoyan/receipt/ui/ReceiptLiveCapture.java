@@ -326,19 +326,35 @@ final class ReceiptLiveCapture implements AutoCloseable {
             List<MaterialRecognition> results = new ArrayList<>();
             try {
                 if (mode != Mode.MANUAL) {
-                    MaterialRgbFrame source = MaterialRgbFrame.fromCamera(frame);
-                    Rect crop = effectiveArea(source.width, source.height);
-                    MaterialRgbFrame image = source.crop(crop);
                     try (HuoyanReceiptClient sdk = sdkFactory.get()) {
-                        List<float[]> detected = checkedBoxes(sdk.detectRgb(image.pixels, image.width, image.height));
-                        boxes = restore(detected, crop, source.width, source.height);
+                        int width = frame.getWidth(), height = frame.getHeight();
+                        Rect crop = effectiveArea(width, height);
+                        MaterialRgbFrame image = null;
+                        byte[] encoded = null;
+                        List<float[]> detected;
+                        if (sdk.usesAidl()) {
+                            image = MaterialRgbFrame.fromCamera(frame).crop(crop);
+                            detected = checkedBoxes(sdk.detectRgb(image.pixels, image.width, image.height));
+                        } else {
+                            crop = frame.jpegArea(crop);
+                            encoded = frame.jpeg(crop);
+                            detected = checkedBoxes(sdk.detect(encoded, crop.width(), crop.height()));
+                        }
+                        boxes = restore(detected, crop, width, height);
                         if (identifying)
                             for (int index = 0; index < detected.size(); index++) {
-                                // 每个物料的裁剪和凭证都来自本轮同一帧，不复用后续预览。
-                                MaterialRgbFrame instance = detected.size() == 1
-                                        ? image : image.crop(pixelBounds(detected.get(index), image.width, image.height));
-                                results.add(new MaterialRecognition(sdk.recognizeRgb(instance.pixels,
-                                        instance.width, instance.height), boxes.get(index)));
+                                Rect region = detected.size() == 1 ? null
+                                        : pixelBounds(detected.get(index), crop.width(), crop.height());
+                                String recognition;
+                                if (image != null) {
+                                    MaterialRgbFrame instance = region == null ? image : image.crop(region);
+                                    recognition = sdk.recognizeRgb(instance.pixels, instance.width, instance.height);
+                                } else {
+                                    if (region != null) region.offset(crop.left, crop.top);
+                                    recognition = sdk.recognize(region == null ? encoded
+                                            : frame.jpeg(frame.jpegArea(region)));
+                                }
+                                results.add(new MaterialRecognition(recognition, boxes.get(index)));
                             }
                     }
                 }

@@ -1,6 +1,11 @@
 package cc.huoyan.receipt.device.camera;
 
+import android.graphics.ImageFormat;
+import android.graphics.Rect;
+import android.graphics.YuvImage;
 import android.os.SystemClock;
+
+import java.io.ByteArrayOutputStream;
 
 /**
  * 已转正并应用镜像的独立 NV21 帧，发布后禁止修改像素。
@@ -61,5 +66,21 @@ public final class CameraFrame {
      */
     public long getCapturedAt() {
         return capturedAt;
+    }
+
+    /** 将 WS 裁剪区对齐到 NV21 色度采样边界，供编码和回执坐标统一使用。 */
+    public Rect jpegArea(Rect area) {
+        return new Rect(area.left & ~1, area.top & ~1,
+                Math.min(width, (area.right + 1) & ~1),
+                Math.min(height, (area.bottom + 1) & ~1));
+    }
+
+    /** 直接压缩相机 NV21；调用者应使用 jpegArea 得到实际编码区。 */
+    public byte[] jpeg(Rect area) {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        if (!new YuvImage(nv, ImageFormat.NV21, width, height, null)
+                .compressToJpeg(new Rect(area), 90, output))
+            throw new IllegalStateException("相机帧 JPEG 编码失败");
+        return output.toByteArray();
     }
 }

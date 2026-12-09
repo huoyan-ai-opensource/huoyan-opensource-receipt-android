@@ -65,7 +65,8 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         if (config.isAidl() && this.context == null)
             throw argument("AIDL 连接需要 Application Context");
         aidl = config.isAidl() ? new AidlChannel(this.context, language) : null;
-        websocket = config.isAidl() ? null : new WsChannel(config.getEndpoint(), language, config.usesWsJpeg());
+        websocket = config.isAidl() ? null : new WsChannel(config.getEndpoint(), language,
+                config.usesWsJpeg(), config.isWsImageSendingEnabled());
         object = new Domain(false);
         face = config.isAidl() ? new Domain(true) : object;
     }
@@ -423,13 +424,20 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     public synchronized float[] detectSingleFaceBounds(byte[] rgb, int width, int height) throws Exception {
         requireWorker();
         requireRgbFrame(rgb, width, height);
+        return detectSingleFaceImage(rgb, rgbParams(width, height));
+    }
+
+    /** 在 WS 上检测已编码的 JPEG，相机无需先转换为 RGB888。 */
+    public synchronized float[] detectSingleFaceBoundsJpeg(byte[] jpeg) throws Exception {
+        requireWorker();
+        requireWsJpeg(jpeg);
+        return detectSingleFaceImage(jpeg, jpegParams());
+    }
+
+    private float[] detectSingleFaceImage(byte[] image, JsonObject params) throws Exception {
         face.prepare("detect_face");
-        JsonObject params = new JsonObject();
-        params.addProperty("format", "rgb");
-        params.addProperty("width", width);
-        params.addProperty("height", height);
         params.addProperty("max_faces", 8);
-        JsonArray faces = array(face.call("detectFace", params, rgb), "faces");
+        JsonArray faces = array(face.call("detectFace", params, image), "faces");
         if (faces.size() != 1) throw state(faces.size() == 0
                 ? "未检测到人脸，请重新拍照" : "检测到多张人脸，请仅保留收菜人员");
         JsonElement entry = faces.get(0);
@@ -664,8 +672,24 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     public synchronized SdkFaceIdentity faceIdentify(byte[] rgb, int width, int height) throws Exception {
         requireWorker();
         requireRgbFrame(rgb, width, height);
+        return faceIdentifyImage(rgb, rgbParams(width, height));
+    }
+
+    /** 在 WS 上识别同一张已编码的 JPEG。 */
+    public synchronized SdkFaceIdentity faceIdentifyJpeg(byte[] jpeg) throws Exception {
+        requireWorker();
+        requireWsJpeg(jpeg);
+        return faceIdentifyImage(jpeg, jpegParams());
+    }
+
+    private void requireWsJpeg(byte[] jpeg) {
+        if (usesAidl()) throw argument("AIDL 人脸接口需要 RGB888");
+        validateImage(jpeg);
+    }
+
+    private SdkFaceIdentity faceIdentifyImage(byte[] image, JsonObject params) throws Exception {
         face.prepare("identify");
-        JsonObject data = face.call("identify", rgbParams(width, height), rgb);
+        JsonObject data = face.call("identify", params, image);
         boolean matched = data.has("matched") && data.get("matched").isJsonPrimitive()
                 && data.get("matched").getAsBoolean();
         long personId = data.has("person_id") && data.get("person_id").isJsonPrimitive()
@@ -784,6 +808,11 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         params.addProperty("width", width);
         params.addProperty("height", height);
         return params;
+    }
+
+    /** 当前客户端借用的连接是否通过 AIDL 传输。 */
+    public boolean usesAidl() {
+        return aidl != null;
     }
 
     private void requireRgbFrame(byte[] rgb, int width, int height) {

@@ -42,6 +42,7 @@ public final class HuoyanReceiptSession implements AutoCloseable {
     private boolean sameConfiguration(SdkConfig next) {
         return config != null && config.isAidl() == next.isAidl()
                 && config.usesWsJpeg() == next.usesWsJpeg()
+                && config.isWsImageSendingEnabled() == next.isWsImageSendingEnabled()
                 && Objects.equals(config.getEndpoint(), next.getEndpoint())
                 && Objects.equals(config.getLanguage(), next.getLanguage());
     }

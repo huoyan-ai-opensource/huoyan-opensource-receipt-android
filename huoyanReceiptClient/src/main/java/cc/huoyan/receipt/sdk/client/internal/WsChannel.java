@@ -26,6 +26,7 @@ public final class WsChannel implements AutoCloseable {
     private final URI endpoint;
     private final String language;
     private final boolean jpegFrames;
+    private final boolean imageSendingEnabled;
     private Session session;
     private boolean closed;
     private long generation;
@@ -39,9 +40,14 @@ public final class WsChannel implements AutoCloseable {
     }
 
     public WsChannel(URI endpoint, String language, boolean jpegFrames) {
+        this(endpoint, language, jpegFrames, true);
+    }
+
+    public WsChannel(URI endpoint, String language, boolean jpegFrames, boolean imageSendingEnabled) {
         this.endpoint = endpoint;
         this.language = language;
         this.jpegFrames = jpegFrames;
+        this.imageSendingEnabled = imageSendingEnabled;
     }
 
     /**
@@ -69,6 +75,11 @@ public final class WsChannel implements AutoCloseable {
         JsonObject frame = new JsonObject();
         frame.addProperty("requestId", id);
         frame.addProperty("cmd", command);
+        if (image != null && !imageSendingEnabled) {
+            throw new SdkException(localized("当前 SDK 连接已禁用 WS 图片发送",
+                    "WebSocket image sending is disabled for this SDK connection."),
+                    40002, false, null);
+        }
         // 请求各自携带语言，复制参数避免修改调用方对象或污染下一次请求。
         JsonObject localizedParams = params == null ? new JsonObject() : params.deepCopy();
         byte[] payload = image;

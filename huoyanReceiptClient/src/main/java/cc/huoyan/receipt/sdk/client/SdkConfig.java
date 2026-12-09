@@ -15,6 +15,7 @@ public final class SdkConfig {
     private final URI endpoint;
     private final String language;
     private final boolean wsJpeg;
+    private final boolean wsImageSendingEnabled;
 
     private SdkConfig(String value) {
         this(endpoint(value), "zh");
@@ -29,9 +30,14 @@ public final class SdkConfig {
     }
 
     private SdkConfig(URI endpoint, String language, boolean wsJpeg) {
+        this(endpoint, language, wsJpeg, true);
+    }
+
+    private SdkConfig(URI endpoint, String language, boolean wsJpeg, boolean wsImageSendingEnabled) {
         this.endpoint = endpoint;
         this.language = language;
         this.wsJpeg = wsJpeg;
+        this.wsImageSendingEnabled = wsImageSendingEnabled;
     }
 
     /**
@@ -40,16 +46,25 @@ public final class SdkConfig {
     public SdkConfig withLanguage(String language) {
         if (!"zh".equals(language) && !"en".equals(language))
             throw new IllegalArgumentException("SDK 语言只支持 zh 或 en");
-        return new SdkConfig(endpoint, language, wsJpeg);
+        return new SdkConfig(endpoint, language, wsJpeg, wsImageSendingEnabled);
     }
 
     /** 为宿主的 WS RGB888 调用选择 JPEG 传输。AIDL 仍使用原始 RGB888。 */
     public SdkConfig withWsJpeg() {
-        return isAidl() ? this : new SdkConfig(endpoint, language, true);
+        return isAidl() ? this : new SdkConfig(endpoint, language, true, wsImageSendingEnabled);
     }
 
     boolean usesWsJpeg() {
         return wsJpeg;
+    }
+
+    /** WS 控制命令仍可用；禁用后图像请求会在本地拒绝且不会发送任何帧。 */
+    public SdkConfig withoutWsImageSending() {
+        return isAidl() ? this : new SdkConfig(endpoint, language, wsJpeg, false);
+    }
+
+    boolean isWsImageSendingEnabled() {
+        return wsImageSendingEnabled;
     }
 
     /**

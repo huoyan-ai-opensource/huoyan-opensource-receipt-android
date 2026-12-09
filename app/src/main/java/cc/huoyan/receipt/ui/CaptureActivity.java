@@ -355,17 +355,26 @@ public class CaptureActivity extends ScreenActivity {
             Proof p = files.write(owner, jpeg);
             if ("face".equals(role)) {
                 try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                    Nv21Rgb.Frame pixels = Nv21Rgb.convert(frame.getNv(), frame.getWidth(), frame.getHeight(), 0);
-                    sdk.detectSingleFace(pixels.pixels, pixels.width, pixels.height);
+                    if (sdk.usesAidl()) {
+                        Nv21Rgb.Frame pixels = Nv21Rgb.convert(frame.getNv(), frame.getWidth(), frame.getHeight(), 0);
+                        sdk.detectSingleFace(pixels.pixels, pixels.width, pixels.height);
+                    } else {
+                        sdk.detectSingleFaceBoundsJpeg(jpeg);
+                    }
                 }
                 p.singleFace = true;
                 p.detectionSession = p.requestId;
             } else {
                 p.recognitionAttempted = true;
                 try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                    MaterialRgbFrame full = MaterialRgbFrame.fromCamera(frame);
-                    MaterialRgbFrame area = full.crop(full.recognitionArea());
-                    p.recognizedCode = sdk.recognizeRgb(area.pixels, area.width, area.height);
+                    if (sdk.usesAidl()) {
+                        MaterialRgbFrame full = MaterialRgbFrame.fromCamera(frame);
+                        MaterialRgbFrame area = full.crop(full.recognitionArea());
+                        p.recognizedCode = sdk.recognizeRgb(area.pixels, area.width, area.height);
+                    } else {
+                        android.graphics.Rect area = MaterialRgbFrame.recognitionArea(frame.getWidth(), frame.getHeight());
+                        p.recognizedCode = sdk.recognize(frame.jpeg(frame.jpegArea(area)));
+                    }
                     p.recognitionNote = "SDK 识别编码：" + p.recognizedCode;
                 } catch (Exception e) {
                     p.recognitionNote = "识别未确认：" + e.getMessage() + "；请人工选择并确认物料";
@@ -707,15 +716,19 @@ public class CaptureActivity extends ScreenActivity {
             Staff recognized = null;
             int prompt = R.string.receipt_recognition_unknown;
             try {
-                // 原尺寸同帧 NV21 直接转 RGB，避免逐帧 JPEG 编码再解码。
-                Nv21Rgb.Frame pixels = Nv21Rgb.convert(frame.getNv(), frame.getWidth(), frame.getHeight(), 0);
-                int detectWidth = pixels.width, detectHeight = pixels.height;
                 try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                    bounds = sdk.detectSingleFaceBounds(pixels.pixels, detectWidth, detectHeight);
+                    boolean aidl = sdk.usesAidl();
+                    Nv21Rgb.Frame pixels = aidl
+                            ? Nv21Rgb.convert(frame.getNv(), frame.getWidth(), frame.getHeight(), 0) : null;
+                    byte[] jpeg = aidl ? null : frame.jpeg(new android.graphics.Rect(0, 0, frame.getWidth(), frame.getHeight()));
+                    bounds = aidl ? sdk.detectSingleFaceBounds(pixels.pixels, pixels.width, pixels.height)
+                            : sdk.detectSingleFaceBoundsJpeg(jpeg);
                     status = getString(R.string.receipt_pages_face_ready);
                     if ("identify".equals(role)) {
                         // 检测和匹配使用同一帧；后台单飞处理，不用阻挡预览的拍照等待窗。
-                        SdkFaceIdentity identity = sdk.faceIdentify(pixels.pixels, detectWidth, detectHeight);
+                        SdkFaceIdentity identity = aidl
+                                ? sdk.faceIdentify(pixels.pixels, pixels.width, pixels.height)
+                                : sdk.faceIdentifyJpeg(jpeg);
                         if (identity != null && identity.isMatched() && identity.getPersonId() > 0) {
                             Staff staff = ReceiptApplication.getInstance().store.staff(identity.getPersonId());
                             if (staff != null && staff.active) recognized = staff;

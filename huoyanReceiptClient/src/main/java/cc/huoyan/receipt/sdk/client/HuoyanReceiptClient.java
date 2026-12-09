@@ -1,7 +1,11 @@
 package cc.huoyan.receipt.sdk.client;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import com.google.gson.*;
 
@@ -11,6 +15,8 @@ import cc.huoyan.receipt.sdk.client.internal.WsChannel;
 import cc.huoyan.receipt.sdk.client.internal.SdkMessages;
 import cc.huoyan.receipt.sdk.client.internal.BundledAccount;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * 收菜 SDK 的单一业务入口。业务方法在后台调用，同一实例的整次高层请求串行执行。
  * 不持有 Activity、不操作 UI；宿主负责把结果投递给仍在前台的页面。不会自动重发写请求。
@@ -19,6 +25,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     public static final int MAX_FEEDBACK_PHOTO_BYTES = 32 * 1024 * 1024;
     private static final int MAX_IMAGE_DIMENSION = 4096;
     private static final long MAX_RGB_PIXELS = 8L * 1024 * 1024;
+    private static final long CLIENT_INFO_INTERVAL_MS = TimeUnit.MINUTES.toMillis(3);
     private final Context context;
     private final AidlChannel aidl;
     private final WsChannel websocket;
@@ -28,6 +35,8 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     private final SdkMessages messages;
     private final boolean processOwned;
     private volatile boolean closed;
+    private Object clientInfoConnection;
+    private long nextClientInfoAt;
 
     /**
      * 连接已运行的 WS 服务，不自动启动本机 SDK，适合远端或独立协议测试。
@@ -150,6 +159,40 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         SdkConnectionResult connected = object.checkConnection();
         if (face == object) return connected;
         return new SdkConnectionResult(connected.objectConnected, face.checkConnection().faceConnected);
+    }
+
+    /**
+     * 后台连接维护时调用。每个连接首次上报，之后最多每三分钟更新一次；
+     * SDK 将资料保存在本机，现有心跳仅使用其中的版本号。
+     */
+    public synchronized void reportClientAppInfoIfDue() throws Exception {
+        requireWorker();
+        if (context == null) throw state("上报客户端信息需要 Android Context");
+        Object connection = aidl == null ? websocket.connect() : aidl.connectObject();
+        long now = SystemClock.elapsedRealtime();
+        if (connection.equals(clientInfoConnection) && now < nextClientInfoAt) return;
+        clientInfoConnection = connection;
+        nextClientInfoAt = now + CLIENT_INFO_INTERVAL_MS;
+
+        PackageManager manager = context.getPackageManager();
+        CharSequence label = manager.getApplicationLabel(context.getApplicationInfo());
+        String appName = label == null ? "" : label.toString().trim();
+        if (appName.isEmpty()) appName = context.getPackageName();
+        String appVersion = hostVersion();
+        if (appVersion == null) throw state("无法读取宿主 APK 版本");
+        JsonObject params = new JsonObject();
+        params.addProperty("app_package", context.getPackageName());
+        params.addProperty("app_name", appName);
+        params.addProperty("app_version", appVersion);
+        String serial = deviceSerial();
+        if (serial != null) params.addProperty("sn", serial);
+        try {
+            object.call("reportClientAppInfo", params, null);
+        } catch (SdkException failure) {
+            if (!Integer.valueOf(40002).equals(failure.getCode())) throw failure;
+            // 旧 SDK 在同一连接上只探测一次，重连后重新确认能力。
+            nextClientInfoAt = Long.MAX_VALUE;
+        }
     }
 
     /**
@@ -786,6 +829,18 @@ public final class HuoyanReceiptClient implements AutoCloseable {
             String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
             return version == null || version.trim().isEmpty() ? null : version.trim();
         } catch (android.content.pm.PackageManager.NameNotFoundException unavailable) {
+            return null;
+        }
+    }
+
+    private static String deviceSerial() {
+        try {
+            String serial = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? Build.getSerial() : Build.SERIAL;
+            if (serial == null) return null;
+            String value = serial.trim();
+            return value.isEmpty() || "unknown".equalsIgnoreCase(value) ? null : value;
+        } catch (RuntimeException unavailable) {
             return null;
         }
     }

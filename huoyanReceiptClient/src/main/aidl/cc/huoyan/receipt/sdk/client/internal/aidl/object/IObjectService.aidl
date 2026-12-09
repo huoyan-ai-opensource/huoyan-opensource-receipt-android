@@ -30,4 +30,6 @@ interface IObjectService {
     AppUpdateResultParcel checkAppUpdate(String appChannel, int versionCode) = 42;
     AppUpdateResultParcel checkAppUpdateLocalized(String appChannel, int versionCode, String language) = 43;
     BaseResultParcel configureLanguage(String language) = 44;
+    BaseResultParcel reportClientAppInfo(String appPackage, String appName,
+            String appVersion, String sn) = 45;
 }

@@ -74,7 +74,8 @@ public final class ReceiptSdk {
                     return;
                 }
             }
-            open(config).connect();
+            HuoyanReceiptClient client = open(config);
+            if (client.connect().objectConnected) client.reportClientAppInfoIfDue();
             lastFailure = null;
         } catch (CancellationException changed) {
             // 下一次维护使用最新配置，不把设置切换记成通信异常。

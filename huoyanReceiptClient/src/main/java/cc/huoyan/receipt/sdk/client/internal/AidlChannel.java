@@ -88,6 +88,8 @@ public final class AidlChannel implements AutoCloseable {
                 return requestBinding(binder, params);
             if (!faceDomain && "checkAppUpdate".equals(command))
                 return requestAppUpdate(binder, params);
+            if (!faceDomain && "reportClientAppInfo".equals(command))
+                return requestClientAppInfo(binder, params);
             if (!faceDomain && "configureLanguage".equals(command))
                 return requestLanguage(binder);
             if (!faceDomain && ("uploadPhoto".equals(command) || "submitFeedback".equals(command)))
@@ -154,6 +156,33 @@ public final class AidlChannel implements AutoCloseable {
             reply.recycle();
             data.recycle();
         }
+    }
+
+    /** SDK 壳尾追加第 45 号事务；旧壳拒绝时保留明确的“不支持”语义。 */
+    private JsonObject requestClientAppInfo(IBinder binder, JsonObject params) throws Exception {
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(IObjectService.DESCRIPTOR);
+            data.writeString(params.get("app_package").getAsString());
+            data.writeString(params.get("app_name").getAsString());
+            data.writeString(params.get("app_version").getAsString());
+            data.writeString(params.has("sn") && !params.get("sn").isJsonNull()
+                    ? params.get("sn").getAsString() : null);
+            if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION + 45, data, reply, 0))
+                throw unsupportedClientInfo();
+            reply.readException();
+            if (reply.readInt() == 0) throw unsupportedClientInfo();
+            BaseResultParcel result = BaseResultParcel.CREATOR.createFromParcel(reply);
+            checkCode(result.getCode(), result.getReason());
+            return new JsonObject();
+        } finally {
+            reply.recycle();
+            data.recycle();
+        }
+    }
+
+    private SdkException unsupportedClientInfo() {
+        return new SdkException("当前 SDK 不支持客户端信息上报", 40002, false, null);
     }
 
     /**

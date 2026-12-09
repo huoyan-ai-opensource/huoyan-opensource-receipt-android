@@ -27,7 +27,7 @@ App 通过 `app/src/main/libs/huoyan-receipt-client-2.1.3.jar` 里的 `HuoyanRec
 | `initialize()` | 每次新连接执行一次公共 init，`app_version` 读取宿主 APK 的实际 `versionName`（当前 App 为 `2.0.1`）；无 Context 或无法读取时省略，不用 JAR 版本兜底，随后可检查激活和模型状态 |
 | `recognize(jpeg)` | 物料域 recognize，JPEG；只接受单件 clazz，保留前导零 |
 | `learn(clazz,jpeg)` | 物料域 itemLearn，JPEG；clazz 是本地物料 code，返回有效正数 UID |
-| `detectSingleFace(rgb,w,h)` | 人脸域 detectFace，format=rgb、width、height、max_faces=8。紧凑 RGB888，恰好一张合法且有画内面积的人脸框才通过。AIDL 与 WS 使用同一校验，右、下边超出画面时只保留画内部分 |
+| `detectSingleFace(rgb,w,h)` | 人脸域 detectFace，调用端接收紧凑 RGB888，max_faces=8。开源 App 使用 AIDL RGB888 或 WS JPEG。恰好一张合法且有画内面积的人脸框才通过，右、下边超出画面时只保留画内部分 |
 | `faceUserSamples(personId)` | 人脸域 userDetail，传注册时使用的正整数 person_id，返回去重且不可变的 `SdkLearningPage.Image` 列表，保留正整数 UID、原图可用性及 URL；缺少原图仍返回样本。AIDL 与 WS 均沿当前配置路由，成功空列表或明确 code=-7 才代表无样本，通信失败、其他 SDK 错误及损坏列表均抛异常 |
 
 相机冻结帧归档为 JPEG，人脸检测解码同一 JPEG 后转 RGB888，不能用另一帧代替。识别的网络失败、无结果、多物料结果都保留照片并允许人工选择物料；停用或不在采购计划内的物料不自动带入。人脸缺失能力、授权或模型错误、无脸、多脸和异常框均拦截，不允许人工跳过。

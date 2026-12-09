@@ -2312,7 +2312,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             try {
                 if (line.photo.materialBounds == null)
                     throw new IllegalStateException(getString(R.string.receipt_correction_learning_missing_bounds));
-                sample = MaterialRgbFrame.fromBitmap(source).sample(line.photo.materialBounds);
+                sample = MaterialRgbFrame.sampleFromBitmap(source, line.photo.materialBounds);
             } finally {
                 source.recycle();
             }

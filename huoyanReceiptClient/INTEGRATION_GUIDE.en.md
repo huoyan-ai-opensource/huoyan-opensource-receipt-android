@@ -192,7 +192,7 @@ SdkLearningPage images = sdk.learningImages(selectedMaterialCode, 1, 24);
 
 ### Learn the selected item from the captured frame
 
-detect / detectRgb returns normalized [x,y,w,h] in the coordinates of its input. Keep the photo and its detection box together. Crop with floor for the top left, ceil for the bottom right, and bounds clamped to the image. The live path converts camera NV21 directly into original-size RGB888 and crops pixels for both recognition areas and samples; JPEG95 is only a separate evidence copy. A box detected after cropping a recognition area belongs to that cropped image; convert coordinates before using it on the original.
+detect / detectRgb returns normalized [x,y,w,h] in the coordinates of its input. Keep the photo and its detection box together. Crop with floor for the top left, ceil for the bottom right, and bounds clamped to the image. The live path converts camera NV21 directly to RGB888 and scales frames that exceed the SDK dimensions. Map boxes from a cropped recognition area to the original evidence image before using them there.
 
 The JAR learn() retains its JPEG input contract, while learnRgb() accepts tightly packed RGB888. Neither method crops for the host. App learning management uses MaterialRgbFrame to learn each RGB crop from one fixed frame. Record each confirmed UID. Stop after a failed box and keep samples already confirmed. No detections means no learning writes.
 
@@ -213,9 +213,9 @@ Call `uploadFeedbackPhoto(jpeg)` on a worker thread with the full JPEG before cr
 
 ## Staff samples and single face detection
 
-Face input is tightly packed RGB888 HWC with exactly width × height × 3 bytes. JPEG bytes are not RGB pixels. Keep orientation, mirroring, and dimensions consistent. The per-image limit is 32 MiB; scale very large images in the host. The employee business identifier and SDK sample UID are different identifiers.
+The RGB888 face methods accept tightly packed HWC frames with exactly width × height × 3 bytes. Keep orientation, mirroring, and dimensions consistent. Recognition images are limited to 4,096 pixels per edge and 8,388,608 pixels in total. The transport limit is 32 MiB per image. Record the employee business identifier and SDK sample UID separately.
 
-Live material detection, recognition, and learning also use original-size RGB888 through `detectRgb(rgb,w,h)`, `recognizeRgb(rgb,w,h)`, `recognizeCandidatesRgb(rgb,w,h)`, and `learnRgb(clazz,rgb,w,h)`. AIDL sends shared memory with the existing RGB format value and dimensions; WS sends binary pixels with `format=rgb`, `width`, and `height`. Existing JPEG methods retain their input contract. The App does not encode/decode JPEG in its live inference path. Evidence remains a separate image from the same frame; learning sends the pixels cropped from that frame's detected box. Candidate ordering, UIDs, and unknown-write handling remain unchanged.
+Live material methods include `detectRgb(rgb,w,h)`, `recognizeRgb(rgb,w,h)`, `recognizeCandidatesRgb(rgb,w,h)`, and `learnRgb(clazz,rgb,w,h)`. AIDL sends RGB888 through shared memory. The generic WS configuration sends RGB888 by default. The open source Receipt App uses `SdkConfig.withWsJpeg()` to encode JPEG before sending. Existing JPEG methods send JPEG supplied by the caller. Evidence keeps the original frame, and learning uses the crop from its detection box. Deploy an SDK shell with WS JPEG face support alongside the updated App.
 
 | Method | Meaning and host responsibility |
 | --- | --- |

@@ -109,7 +109,7 @@ public final class ReceiptSdk {
                     session = new HuoyanReceiptSession(ReceiptApplication.getInstance());
                 owner = session;
             }
-            HuoyanReceiptClient client = owner.getClient(configuration);
+            HuoyanReceiptClient client = owner.getClient(configuration.withWsJpeg());
             if (!sameConnection(configuration, SPManager.getInstance().getSdkConnection()))
                 throw new CancellationException("SDK 连接配置已变更");
             return client;

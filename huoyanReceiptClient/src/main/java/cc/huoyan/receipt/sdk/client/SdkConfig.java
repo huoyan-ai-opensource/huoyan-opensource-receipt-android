@@ -14,6 +14,7 @@ public final class SdkConfig {
     public static final String FACE_ENDPOINT = ENDPOINT;
     private final URI endpoint;
     private final String language;
+    private final boolean wsJpeg;
 
     private SdkConfig(String value) {
         this(endpoint(value), "zh");
@@ -24,8 +25,13 @@ public final class SdkConfig {
     }
 
     private SdkConfig(URI endpoint, String language) {
+        this(endpoint, language, false);
+    }
+
+    private SdkConfig(URI endpoint, String language, boolean wsJpeg) {
         this.endpoint = endpoint;
         this.language = language;
+        this.wsJpeg = wsJpeg;
     }
 
     /**
@@ -34,7 +40,16 @@ public final class SdkConfig {
     public SdkConfig withLanguage(String language) {
         if (!"zh".equals(language) && !"en".equals(language))
             throw new IllegalArgumentException("SDK 语言只支持 zh 或 en");
-        return new SdkConfig(endpoint, language);
+        return new SdkConfig(endpoint, language, wsJpeg);
+    }
+
+    /** 为宿主的 WS RGB888 调用选择 JPEG 传输。AIDL 仍使用原始 RGB888。 */
+    public SdkConfig withWsJpeg() {
+        return isAidl() ? this : new SdkConfig(endpoint, language, true);
+    }
+
+    boolean usesWsJpeg() {
+        return wsJpeg;
     }
 
     /**

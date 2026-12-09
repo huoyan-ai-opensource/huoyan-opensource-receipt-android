@@ -193,7 +193,7 @@ SdkLearningPage images = sdk.learningImages(selectedMaterialCode, 1, 24);
 
 ### 学习输入必须是选定的那一件物料
 
-detect / detectRgb 返回归一化 [x,y,w,h]，坐标相对于该次检测输入图。宿主应保存照片与同帧检测框，再按左上向下取整、右下向上取整、夹紧图像边界的方式裁图。实时路径从相机 NV21 直接转换原尺寸 RGB888，识别区域和小图均裁像素；JPEG95 仅用于另存凭证。若先裁识别区域，再检测，框就属于裁后图，不能直接用于原图而不换算。
+detect / detectRgb 返回归一化 [x,y,w,h]，坐标相对于该次检测输入图。宿主应保存照片与同帧检测框，再按左上向下取整、右下向上取整、夹紧图像边界的方式裁图。实时路径从相机 NV21 直接生成 RGB888，源帧超出 SDK 尺寸限制时按比例缩小。先裁识别区域再检测时，须将检测框换算到凭证原图的坐标空间。
 
 JAR 的 learn() 保留 JPEG 输入契约，learnRgb() 接收紧凑 RGB888，均不代替宿主裁图。App 的学习管理使用 MaterialRgbFrame 逐个检测框学习同一帧 RGB 小图；成功 UID 分别记录，某框失败后停止，已成功样本保留。空框不学习。
 
@@ -214,9 +214,9 @@ JAR 的 learn() 保留 JPEG 输入契约，learnRgb() 接收紧凑 RGB888，均�
 
 ## 人员底库与单人脸检测
 
-人员图像使用紧凑 RGB888 HWC，字节数恰为 width × height × 3，不能把 JPEG 字节当成 RGB。保持图像旋转、镜像和尺寸一致。JAR 对单次图片上限为 32 MiB，超大图应由宿主先合理缩放。人员业务主键与 SDK 样本 UID 是两种标识。
+人员 RGB888 接口使用紧凑 HWC 帧，字节数恰为 width × height × 3。保持图像旋转、镜像和尺寸一致。识别图像限单边 4096 像素及总计 8,388,608 像素，图片传输限 32 MiB。人员业务主键和 SDK 样本 UID 分别记录。
 
-物料实时检测、识别和学习也使用原尺寸 RGB888：`detectRgb(rgb,w,h)`、`recognizeRgb(rgb,w,h)`、`recognizeCandidatesRgb(rgb,w,h)`、`learnRgb(clazz,rgb,w,h)`。AIDL 使用共享内存及既有 RGB 格式值和宽高；WS 使用 `format=rgb`、`width`、`height` 及原始二进制像素。原有 JPEG API 保留其输入契约，App 的实时路径不经过 JPEG 编解码。凭证仍单独保存同帧原图，学习只发送同帧框裁出的小图像素；候选、UID 和未知写入不重发的约定不变。
+物料实时接口包括 `detectRgb(rgb,w,h)`、`recognizeRgb(rgb,w,h)`、`recognizeCandidatesRgb(rgb,w,h)`、`learnRgb(clazz,rgb,w,h)`。AIDL 使用 RGB888 共享内存。通用 WS 配置默认发送 RGB888，可调用 `SdkConfig.withWsJpeg()` 选择在发送前编码 JPEG，开源收菜 App 使用此选项。已有 JPEG 方法发送调用方提供的 JPEG。凭证另存同帧原图，学习使用检测框内的小图。更新客户端时需配套支持 WS 人脸 JPEG 的 SDK 壳。
 
 | 方法 | 含义与宿主职责 |
 | --- | --- |

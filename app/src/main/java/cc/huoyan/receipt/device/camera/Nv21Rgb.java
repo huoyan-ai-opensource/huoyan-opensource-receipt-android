@@ -6,14 +6,18 @@ import cc.huoyan.image.RgaImage;
  * 已转正的紧凑 NV21 帧直接转换为 RGB888；不编码 JPEG、不旋转、不镜像或修改源数组。
  */
 public final class Nv21Rgb {
-    private static final long MAX_PIXELS = 40_000_000L;
+    private static final int MAX_DIMENSION = 4096;
+    private static final int MAX_SOURCE_DIMENSION = 16384;
+    private static final long MAX_PIXELS = 8L * 1024 * 1024;
+    private static final long MAX_SOURCE_PIXELS = 32L * 1024 * 1024;
     private static final int FRACTION = 256;
 
     private Nv21Rgb() {
     }
 
     /**
-     * maxSide 为 0 时保留原尺寸；正值只缩小长边，按既有 Math.round 规则保持比例。
+     * 正 maxSide 可进一步限制长边；无论其值如何，SDK 输入都限制为 4096 边长和 8 Mi 像素。
+     * 超出 SDK 输入上限时按比例缩小，避免创建过大的 RGB 缓冲区或跨进程发送失败。
      * 返回独立的 RGB888 HWC 数据，由调用方持有，不能在 SDK 使用期间修改。
      */
     public static Frame convert(byte[] nv21, int width, int height, int maxSide) {
@@ -21,9 +25,10 @@ public final class Nv21Rgb {
             throw new IllegalArgumentException("缩放长边不能为负数");
         if (width <= 0 || height <= 0 || (width & 1) != 0 || (height & 1) != 0)
             throw new IllegalArgumentException("NV21 画面必须为正偶数尺寸");
+        if (width > MAX_SOURCE_DIMENSION || height > MAX_SOURCE_DIMENSION
+                || (long) width * height > MAX_SOURCE_PIXELS)
+            throw new IllegalArgumentException("NV21 画面边长超过相机输入上限");
         long count = (long) width * height;
-        if (count > MAX_PIXELS || count > Integer.MAX_VALUE / 3)
-            throw new IllegalArgumentException("NV21 画面像素过多");
         long required = count + count / 2;
         if (nv21 == null || required > Integer.MAX_VALUE || nv21.length < required)
             throw new IllegalArgumentException("NV21 画面数据不完整");
@@ -31,15 +36,20 @@ public final class Nv21Rgb {
         int outputWidth = width;
         int outputHeight = height;
         int longest = Math.max(width, height);
-        if (maxSide > 0 && longest > maxSide) {
-            float ratio = maxSide / (float) longest;
-            outputWidth = Math.max(1, Math.round(width * ratio));
-            outputHeight = Math.max(1, Math.round(height * ratio));
+        double scale = 1.0;
+        if (maxSide > 0) scale = Math.min(scale, maxSide / (double) longest);
+        if (longest > MAX_DIMENSION) scale = Math.min(scale, MAX_DIMENSION / (double) longest);
+        if (count > MAX_PIXELS) scale = Math.min(scale, Math.sqrt(MAX_PIXELS / (double) count));
+        if (scale < 1.0) {
+            outputWidth = Math.max(1, (int) Math.round(width * scale));
+            outputHeight = Math.max(1, (int) Math.round(height * scale));
+            if ((long) outputWidth * outputHeight > MAX_PIXELS) {
+                outputWidth = Math.max(1, (int) Math.floor(width * scale));
+                outputHeight = Math.max(1, (int) Math.floor(height * scale));
+            }
         }
         long outputPixels = (long) outputWidth * outputHeight;
-        if (outputPixels > MAX_PIXELS || outputPixels > Integer.MAX_VALUE / 3)
-            throw new IllegalArgumentException("RGB 画面像素过多");
-        // 生产调用均保留原尺寸；硬件异常时使用下方直接 NV21 转换。
+        // 正常尺寸沿用 RGA；只有超限或硬件不可用时才走下方 CPU 转换。
         if (outputWidth == width && outputHeight == height) {
             byte[] accelerated = RgaImage.tryRgb(nv21, width, height);
             if (accelerated != null) return new Frame(accelerated, width, height);

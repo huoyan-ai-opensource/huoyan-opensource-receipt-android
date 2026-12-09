@@ -326,11 +326,12 @@ final class ReceiptLiveCapture implements AutoCloseable {
             List<MaterialRecognition> results = new ArrayList<>();
             try {
                 if (mode != Mode.MANUAL) {
-                    Rect crop = effectiveArea(frame);
-                    MaterialRgbFrame image = MaterialRgbFrame.fromCamera(frame).crop(crop);
+                    MaterialRgbFrame source = MaterialRgbFrame.fromCamera(frame);
+                    Rect crop = effectiveArea(source.width, source.height);
+                    MaterialRgbFrame image = source.crop(crop);
                     try (HuoyanReceiptClient sdk = sdkFactory.get()) {
                         List<float[]> detected = checkedBoxes(sdk.detectRgb(image.pixels, image.width, image.height));
-                        boxes = restore(detected, crop, frame.getWidth(), frame.getHeight());
+                        boxes = restore(detected, crop, source.width, source.height);
                         if (identifying)
                             for (int index = 0; index < detected.size(); index++) {
                                 // 每个物料的裁剪和凭证都来自本轮同一帧，不复用后续预览。
@@ -529,8 +530,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
         return new Rect(left, top, right, bottom);
     }
 
-    private static Rect effectiveArea(CameraFrame frame) {
-        int width = frame.getWidth(), height = frame.getHeight();
+    private static Rect effectiveArea(int width, int height) {
         Rect area = RecognizeAreaCrop.areaFor(width, height);
         if (area.width() <= 0 || area.height() <= 0
                 || area.width() >= width * 0.98f && area.height() >= height * 0.98f)

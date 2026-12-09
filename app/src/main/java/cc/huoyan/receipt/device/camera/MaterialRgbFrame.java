@@ -7,6 +7,9 @@ import android.graphics.Rect;
  * 同帧物料 RGB888；推理期间只读，裁剪不编码 JPEG、不改变方向或分辨率。
  */
 public final class MaterialRgbFrame {
+    private static final int MAX_IMAGE_EDGE = 4096;
+    private static final long MAX_IMAGE_PIXELS = 8L * 1024 * 1024;
+
     public final byte[] pixels;
     public final int width;
     public final int height;
@@ -25,21 +28,21 @@ public final class MaterialRgbFrame {
         return new MaterialRgbFrame(rgb.pixels, rgb.width, rgb.height);
     }
 
-    /**
-     * 从已保存照片的位图读取 RGB；调用方继续拥有位图。
-     */
-    public static MaterialRgbFrame fromBitmap(Bitmap source) {
+    /** 从原凭证直接读取检测框内像素，避免先为整张大图分配 RGB888 副本。 */
+    public static MaterialRgbFrame sampleFromBitmap(Bitmap source, float[] box) {
         if (source == null || source.isRecycled())
             throw new IllegalArgumentException("物料图片无效");
-        int width = source.getWidth(), height = source.getHeight();
-        long count = (long) width * height;
-        if (count > 40_000_000L || count > Integer.MAX_VALUE / 3)
-            throw new IllegalArgumentException("物料图片像素过多");
-        byte[] rgb = new byte[(int) count * 3];
+        Rect bounds = sampleBounds(box, source.getWidth(), source.getHeight());
+        int width = bounds.width(), height = bounds.height();
+        long pixels = (long) width * height;
+        if (width <= 0 || height <= 0 || width > MAX_IMAGE_EDGE || height > MAX_IMAGE_EDGE
+                || pixels > MAX_IMAGE_PIXELS)
+            throw new IllegalArgumentException("物料 RGB888 图像超过 4096 边长或 8 Mi 像素限制");
+        byte[] rgb = new byte[(int) (pixels * 3)];
         int[] row = new int[width];
         int offset = 0;
-        for (int y = 0; y < height; y++) {
-            source.getPixels(row, 0, width, 0, y, width, 1);
+        for (int y = bounds.top; y < bounds.bottom; y++) {
+            source.getPixels(row, 0, width, bounds.left, y, width, 1);
             for (int color : row) {
                 rgb[offset++] = (byte) (color >> 16);
                 rgb[offset++] = (byte) (color >> 8);
@@ -69,6 +72,9 @@ public final class MaterialRgbFrame {
             throw new IllegalArgumentException("物料裁剪区域无效");
         if (area.left == 0 && area.top == 0 && area.right == width && area.bottom == height)
             return this;
+        long pixels = (long) area.width() * area.height();
+        if (area.width() > MAX_IMAGE_EDGE || area.height() > MAX_IMAGE_EDGE || pixels > MAX_IMAGE_PIXELS)
+            throw new IllegalArgumentException("物料 RGB888 图像超过 4096 边长或 8 Mi 像素限制");
         int rowBytes = area.width() * 3;
         byte[] output = new byte[rowBytes * area.height()];
         for (int row = 0; row < area.height(); row++)
@@ -81,6 +87,10 @@ public final class MaterialRgbFrame {
      * 与学习小图一致，归一化框按左上 floor、右下 ceil 并夹紧到原图。
      */
     public MaterialRgbFrame sample(float[] box) {
+        return crop(sampleBounds(box, width, height));
+    }
+
+    private static Rect sampleBounds(float[] box, int width, int height) {
         if (box == null || box.length != 4) throw new IllegalArgumentException("物料检测框无效");
         for (float value : box)
             if (!Float.isFinite(value)) throw new IllegalArgumentException("物料检测框无效");
@@ -89,6 +99,6 @@ public final class MaterialRgbFrame {
         int top = Math.max(0, (int) Math.floor(box[1] * height));
         int right = Math.min(width, (int) Math.ceil((box[0] + box[2]) * width));
         int bottom = Math.min(height, (int) Math.ceil((box[1] + box[3]) * height));
-        return crop(new Rect(left, top, right, bottom));
+        return new Rect(left, top, right, bottom);
     }
 }

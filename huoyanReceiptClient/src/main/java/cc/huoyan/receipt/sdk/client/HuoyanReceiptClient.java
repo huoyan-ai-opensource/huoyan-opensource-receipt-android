@@ -17,6 +17,8 @@ import cc.huoyan.receipt.sdk.client.internal.BundledAccount;
  */
 public final class HuoyanReceiptClient implements AutoCloseable {
     public static final int MAX_FEEDBACK_PHOTO_BYTES = 32 * 1024 * 1024;
+    private static final int MAX_IMAGE_DIMENSION = 4096;
+    private static final long MAX_RGB_PIXELS = 8L * 1024 * 1024;
     private final Context context;
     private final AidlChannel aidl;
     private final WsChannel websocket;
@@ -54,7 +56,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         if (config.isAidl() && this.context == null)
             throw argument("AIDL 连接需要 Application Context");
         aidl = config.isAidl() ? new AidlChannel(this.context, language) : null;
-        websocket = config.isAidl() ? null : new WsChannel(config.getEndpoint(), language);
+        websocket = config.isAidl() ? null : new WsChannel(config.getEndpoint(), language, config.usesWsJpeg());
         object = new Domain(false);
         face = config.isAidl() ? new Domain(true) : object;
     }
@@ -377,11 +379,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      */
     public synchronized float[] detectSingleFaceBounds(byte[] rgb, int width, int height) throws Exception {
         requireWorker();
-        long pixels = (long) width * height;
-        if (width <= 0 || height <= 0 || pixels > (32 * 1024 * 1024) / 3
-                || rgb == null || pixels * 3 != rgb.length)
-            throw argument("人脸图像尺寸不一致");
-        validateImage(rgb);
+        requireRgbFrame(rgb, width, height);
         face.prepare("detect_face");
         JsonObject params = new JsonObject();
         params.addProperty("format", "rgb");
@@ -505,7 +503,9 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     private java.util.List<float[]> detectImage(byte[] image, int width, int height, JsonObject params) throws Exception {
         requireWorker();
         validateImage(image);
-        if (width <= 0 || height <= 0) throw argument("预览尺寸无效");
+        if (width <= 0 || height <= 0 || width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION
+                || (long) width * height > MAX_RGB_PIXELS)
+            throw argument("预览图像须不超过 4096 边长和 8 Mi 像素");
         object.prepare("detect");
         java.util.List<float[]> boxes = new java.util.ArrayList<>();
         for (JsonElement entry : array(object.call("detect", params, image), "boxes")) {
@@ -745,16 +745,18 @@ public final class HuoyanReceiptClient implements AutoCloseable {
 
     private void requireRgbFrame(byte[] rgb, int width, int height) {
         long pixels = (long) width * height;
-        if (width <= 0 || height <= 0 || rgb == null || pixels * 3 != rgb.length)
-            throw argument("人脸图像尺寸不一致");
+        if (width <= 0 || height <= 0 || width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION
+                || pixels > MAX_RGB_PIXELS || rgb == null || pixels * 3 != rgb.length)
+            throw argument("人脸图像尺寸或 RGB888 字节长度无效，图像须不超过 4096 边长和 8 Mi 像素");
         validateImage(rgb);
     }
 
     private void requireMaterialRgbFrame(byte[] rgb, int width, int height) {
         long pixels = (long) width * height;
-        if (width <= 0 || height <= 0 || pixels > (32 * 1024 * 1024) / 3
+        if (width <= 0 || height <= 0 || width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION
+                || pixels > MAX_RGB_PIXELS
                 || rgb == null || pixels * 3 != rgb.length)
-            throw argument("RGB888 长度必须等于 width*height*3，且不超过 32MiB");
+            throw argument("RGB888 图像须不超过 4096 边长和 8 Mi 像素，字节长度必须等于 width*height*3");
         validateImage(rgb);
     }
 

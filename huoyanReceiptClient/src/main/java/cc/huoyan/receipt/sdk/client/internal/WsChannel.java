@@ -1,5 +1,7 @@
 package cc.huoyan.receipt.sdk.client.internal;
 
+import android.graphics.Bitmap;
+
 import com.google.gson.*;
 
 import org.java_websocket.client.WebSocketClient;
@@ -7,6 +9,7 @@ import org.java_websocket.handshake.ServerHandshake;
 
 import cc.huoyan.receipt.sdk.client.SdkException;
 
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -17,8 +20,12 @@ import java.util.concurrent.*;
  * 每个领域独占连接和请求表；旧连接的关闭事件不会清空新连接的请求。
  */
 public final class WsChannel implements AutoCloseable {
+    private static final int MAX_IMAGE_BYTES = 32 * 1024 * 1024;
+    private static final int MAX_IMAGE_DIMENSION = 4096;
+    private static final long MAX_IMAGE_PIXELS = 8L * 1024 * 1024;
     private final URI endpoint;
     private final String language;
+    private final boolean jpegFrames;
     private Session session;
     private boolean closed;
     private long generation;
@@ -28,8 +35,13 @@ public final class WsChannel implements AutoCloseable {
     }
 
     public WsChannel(URI endpoint, String language) {
+        this(endpoint, language, false);
+    }
+
+    public WsChannel(URI endpoint, String language, boolean jpegFrames) {
         this.endpoint = endpoint;
         this.language = language;
+        this.jpegFrames = jpegFrames;
     }
 
     /**
@@ -53,14 +65,30 @@ public final class WsChannel implements AutoCloseable {
     }
 
     public JsonObject request(String command, JsonObject params, byte[] image) throws Exception {
-        connect();
-        Session current = session;
         String id = UUID.randomUUID().toString();
         JsonObject frame = new JsonObject();
         frame.addProperty("requestId", id);
         frame.addProperty("cmd", command);
         // 请求各自携带语言，复制参数避免修改调用方对象或污染下一次请求。
         JsonObject localizedParams = params == null ? new JsonObject() : params.deepCopy();
+        byte[] payload = image;
+        if (image != null) {
+            if (image.length == 0 || image.length > MAX_IMAGE_BYTES)
+                throw new IllegalArgumentException("WS 图像为空或超过 32 MiB 传输上限");
+            if ("rgb".equals(text(localizedParams, "format"))) {
+                int width = imageDimension(localizedParams, "width");
+                int height = imageDimension(localizedParams, "height");
+                long pixels = (long) width * height;
+                if (width == 0 || height == 0 || pixels > MAX_IMAGE_PIXELS || pixels * 3 != image.length)
+                    throw new IllegalArgumentException("WS RGB888 图像尺寸或字节长度无效");
+                if (jpegFrames) {
+                    payload = encodeRgbJpeg(image, width, height);
+                    localizedParams.addProperty("format", "jpeg");
+                }
+            }
+        }
+        connect();
+        Session current = session;
         localizedParams.addProperty("language", language);
         frame.add("params", localizedParams);
         CompletableFuture<JsonObject> future = new CompletableFuture<>();
@@ -69,10 +97,10 @@ public final class WsChannel implements AutoCloseable {
         try {
             sending = true;
             current.send(frame.toString());
-            if (image != null) {
+            if (payload != null) {
                 byte[] key = id.getBytes(StandardCharsets.UTF_8);
-                ByteBuffer buffer = ByteBuffer.allocate(4 + key.length + image.length);
-                buffer.putInt(key.length).put(key).put(image).flip();
+                ByteBuffer buffer = ByteBuffer.allocate(4 + key.length + payload.length);
+                buffer.putInt(key.length).put(key).put(payload).flip();
                 current.send(buffer);
             }
             // 反馈沿用识物客户端的 65 秒预算，覆盖壳端上传凭证和图片 PUT 的 60 秒。
@@ -127,6 +155,59 @@ public final class WsChannel implements AutoCloseable {
 
     public static String text(JsonObject object, String key) {
         return object.has(key) && object.get(key).isJsonPrimitive() ? object.get(key).getAsString() : "";
+    }
+
+    private static byte[] encodeRgbJpeg(byte[] rgb, int width, int height) {
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        try {
+            int[] row = new int[width];
+            int offset = 0;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++, offset += 3)
+                    row[x] = 0xff000000 | (rgb[offset] & 255) << 16
+                            | (rgb[offset + 1] & 255) << 8 | (rgb[offset + 2] & 255);
+                bitmap.setPixels(row, 0, width, 0, y, width, 1);
+            }
+            LimitedJpegOutput output = new LimitedJpegOutput();
+            for (int quality = 95; quality >= 45; quality -= 10) {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output))
+                    throw new IllegalStateException("RGB888 JPEG 编码失败");
+                if (!output.exceeded) return output.toByteArray();
+                output.reset();
+                output.exceeded = false;
+            }
+            throw new IllegalArgumentException("JPEG 压缩后仍超过 32 MiB 传输上限");
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    private static final class LimitedJpegOutput extends ByteArrayOutputStream {
+        boolean exceeded;
+
+        @Override
+        public synchronized void write(int value) {
+            if (fits(1)) super.write(value);
+        }
+
+        @Override
+        public synchronized void write(byte[] data, int offset, int length) {
+            if (fits(length)) super.write(data, offset, length);
+        }
+
+        private boolean fits(int length) {
+            exceeded |= length > MAX_IMAGE_BYTES - count;
+            return !exceeded;
+        }
+    }
+
+    private static int imageDimension(JsonObject params, String key) {
+        try {
+            int value = params.get(key).getAsBigDecimal().intValueExact();
+            return value > 0 && value <= MAX_IMAGE_DIMENSION ? value : 0;
+        } catch (RuntimeException invalid) {
+            return 0;
+        }
     }
 
     private String localized(String chinese, String english) {

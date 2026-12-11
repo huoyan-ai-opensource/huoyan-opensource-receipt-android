@@ -16,6 +16,8 @@ import cc.huoyan.receipt.sdk.client.internal.SdkMessages;
 import cc.huoyan.receipt.sdk.client.internal.BundledAccount;
 
 import java.util.concurrent.TimeUnit;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 收菜 SDK 的单一业务入口。业务方法在后台调用，同一实例的整次高层请求串行执行。
@@ -78,6 +80,25 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         requireWorker();
         SdkSnapshot.Domain snapshot = object.inspect();
         return new SdkSnapshot(snapshot, face == object ? snapshot : face.inspect());
+    }
+
+    /** 后台同步清理 SDK 物料与人脸学习数据，返回即表示两域清理和校验已完成。 */
+    public synchronized SdkLearnedDataClearResult clearLearnedData() throws SdkException {
+        requireWorker();
+        if (Looper.getMainLooper() != null && Looper.myLooper() == Looper.getMainLooper())
+            throw state("SDK 操作必须在后台线程调用");
+        JsonObject result;
+        try {
+            result = object.call("clearLearnedData", new JsonObject(), null);
+        } catch (SdkException failure) {
+            throw failure;
+        } catch (Exception failure) {
+            throw new SdkException("SDK 学习数据清理失败，操作结果需核对", null, true, failure);
+        }
+        boolean complete = Boolean.TRUE.equals(bool(result, "complete"));
+        if (!complete)
+            throw new SdkException("SDK 学习数据清理未完整完成", null, true, null);
+        return new SdkLearnedDataClearResult(true);
     }
 
     /**
@@ -424,41 +445,60 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     public synchronized float[] detectSingleFaceBounds(byte[] rgb, int width, int height) throws Exception {
         requireWorker();
         requireRgbFrame(rgb, width, height);
-        return detectSingleFaceImage(rgb, rgbParams(width, height));
+        return requireSingleFaceBounds(detectFaceImage(rgb, rgbParams(width, height)));
+    }
+
+    /** 返回人脸检测得到的全部有效归一化框，仅供预览同时展示多人脸。 */
+    public synchronized List<float[]> detectFaceBounds(byte[] rgb, int width, int height) throws Exception {
+        requireWorker();
+        requireRgbFrame(rgb, width, height);
+        return detectFaceImage(rgb, rgbParams(width, height));
     }
 
     /** 在 WS 上检测已编码的 JPEG，相机无需先转换为 RGB888。 */
     public synchronized float[] detectSingleFaceBoundsJpeg(byte[] jpeg) throws Exception {
         requireWorker();
         requireWsJpeg(jpeg);
-        return detectSingleFaceImage(jpeg, jpegParams());
+        return requireSingleFaceBounds(detectFaceImage(jpeg, jpegParams()));
     }
 
-    private float[] detectSingleFaceImage(byte[] image, JsonObject params) throws Exception {
+    /** WS 预览返回 JPEG 帧中的全部有效人脸框。 */
+    public synchronized List<float[]> detectFaceBoundsJpeg(byte[] jpeg) throws Exception {
+        requireWorker();
+        requireWsJpeg(jpeg);
+        return detectFaceImage(jpeg, jpegParams());
+    }
+
+    private List<float[]> detectFaceImage(byte[] image, JsonObject params) throws Exception {
         face.prepare("detect_face");
         params.addProperty("max_faces", 8);
         JsonArray faces = array(face.call("detectFace", params, image), "faces");
-        if (faces.size() != 1) throw state(faces.size() == 0
-                ? "未检测到人脸，请重新拍照" : "检测到多张人脸，请仅保留收菜人员");
-        JsonElement entry = faces.get(0);
-        if (!entry.isJsonObject()) throw state("SDK 人脸结果不完整");
-        JsonObject result = entry.getAsJsonObject();
-        double x = normalizedFaceValue(result, "x");
-        double y = normalizedFaceValue(result, "y");
-        double boxWidth = normalizedFaceValue(result, "w");
-        double boxHeight = normalizedFaceValue(result, "h");
-        normalizedFaceValue(result, "score");
-        if (boxWidth <= 0 || boxHeight <= 0)
-            throw state("SDK 人脸坐标无效");
+        List<float[]> result = new ArrayList<>(faces.size());
+        for (JsonElement entry : faces) {
+            if (!entry.isJsonObject()) throw state("SDK 人脸结果不完整");
+            JsonObject face = entry.getAsJsonObject();
+            double x = normalizedFaceValue(face, "x");
+            double y = normalizedFaceValue(face, "y");
+            double boxWidth = normalizedFaceValue(face, "w");
+            double boxHeight = normalizedFaceValue(face, "h");
+            normalizedFaceValue(face, "score");
+            if (boxWidth <= 0 || boxHeight <= 0) throw state("SDK 人脸坐标无效");
 
-        // AIDL 和 WS 都保留 SDK 原始归一化框，框的右边或下边可能超出画面。
-        float left = (float) x;
-        float top = (float) y;
-        float visibleWidth = Math.min((float) boxWidth, 1f - left);
-        float visibleHeight = Math.min((float) boxHeight, 1f - top);
-        if (visibleWidth <= 0 || visibleHeight <= 0)
-            throw state("SDK 人脸框超出照片范围");
-        return new float[]{left, top, visibleWidth, visibleHeight};
+            // AIDL 和 WS 都保留 SDK 原始归一化框，框的右边或下边可能超出画面。
+            float left = (float) x;
+            float top = (float) y;
+            float visibleWidth = Math.min((float) boxWidth, 1f - left);
+            float visibleHeight = Math.min((float) boxHeight, 1f - top);
+            if (visibleWidth <= 0 || visibleHeight <= 0) throw state("SDK 人脸框超出照片范围");
+            result.add(new float[]{left, top, visibleWidth, visibleHeight});
+        }
+        return result;
+    }
+
+    private float[] requireSingleFaceBounds(List<float[]> faces) {
+        if (faces.size() != 1) throw state(faces.isEmpty()
+                ? "未检测到人脸，请重新拍照" : "检测到多张人脸，请仅保留收菜人员");
+        return faces.get(0);
     }
 
     private double normalizedFaceValue(JsonObject result, String key) {

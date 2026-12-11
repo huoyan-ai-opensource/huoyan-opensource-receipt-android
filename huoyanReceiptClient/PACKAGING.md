@@ -1,6 +1,6 @@
 # 客户专用 JAR 的账号打包
 
-客户端 2.1.3 保留 2.1.2 新增的设备账号/门店绑定能力，**开源收菜 App 不调用此功能**，也不新增绑定界面或启动时自动绑定。公开源码和通用 JAR 的资源保持未配置：
+客户端 2.1.4 新增 SDK 学习数据清理 API，并保留设备账号/门店绑定能力；**开源收菜 App 不调用绑定功能**，也不新增绑定界面或启动时自动绑定。公开源码和通用 JAR 的资源保持未配置：
 
 ```properties
 Account_id=
@@ -14,9 +14,9 @@ Account_id=
 
 ```powershell
 python huoyanReceiptClient/tools/set_account.py `
-  --jar huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.3.jar `
+  --jar huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.4.jar `
   --account-id 1234567890123456789 `
-  --output huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.3-zsmart.jar
+  --output huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.4-zsmart.jar
 ```
 
 示例账号仅用于说明。使用客户实际账号生成独立包，不把真实账号填入公开源码、Markdown、提交记录或通用发行模板。`--output` 父目录须存在、文件须尚不存在；原 JAR 不修改。脚本可独立复制使用。
@@ -30,7 +30,7 @@ python huoyanReceiptClient/tools/set_account.py `
 把生成的定制 JAR 放入目标宿主并**替换**原客户端依赖，保持只有一个主客户端 JAR，再重新构建、安装 APK。例如：
 
 ```groovy
-implementation files('libs/huoyan-receipt-client-2.1.3-zsmart.jar')
+implementation files('libs/huoyan-receipt-client-2.1.4-zsmart.jar')
 ```
 
 客户账号由定制 JAR 读取，宿主调用只传门店 ID 和可选门店名称/编号，不提供 accountId 参数。详见[中文接入指南](INTEGRATION_GUIDE.md)。宿主必须保留 Java 资源 `raw/config`，不能用 packagingOptions 排除此路径，也不能另放同名资源造成冲突。

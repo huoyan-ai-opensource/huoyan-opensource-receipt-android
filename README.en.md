@@ -12,12 +12,12 @@ The project's own App and client JAR source code is available under [Apache Lice
 | --- | --- |
 | Run the complete App | [Quick start](QUICKSTART.md) in Chinese: install the App and SDK, activate models, wait for readiness, configure materials and staff, learn materials, then receive goods |
 | Integrate the client JAR into your App | [English integration guide](huoyanReceiptClient/INTEGRATION_GUIDE.en.md), [SDK overview](huoyanReceiptClient/README.md), and [Java example](huoyanReceiptClient/samples/ReceiptClientExample.java) |
-| Read the Word integration guides | [English 2.1.3](app/src/main/libs/huoyan-receipt-client-2.1.3-integration-guide.en.docx) · [Chinese 2.1.3](app/src/main/libs/huoyan-receipt-client-2.1.3-integration-guide.zh-CN.docx); historical Release assets retain their original versions |
+| Read the integration guides | [English Markdown](huoyanReceiptClient/INTEGRATION_GUIDE.en.md) · [Chinese Markdown](huoyanReceiptClient/INTEGRATION_GUIDE.md) |
 | Build or contribute | [Build setup](docs/build.md), [testing](docs/testing.md), and [contributing](CONTRIBUTING.md) in Chinese |
 
 The App package is `cc.huoyan.opensource.receipt`; the client JAR package is `cc.huoyan.receipt.sdk.client`; the separately installed recognition SDK package is `cc.huoyan`. The JAR provides communication without the recognition engine or models.
 
-The current source uses App **2.0.1** (`versionCode=3`) with client JAR **2.1.3**. Version 2.1.3 adds a process-owned session and background startup connection, retaining the optional customer binding configuration and same-box recognition candidates introduced in 2.1.2. The open-source App does not call customer binding or contain a customer account. Published `v2.0.1` assets retain JAR 2.1.1; see the [changelog](CHANGELOG.md) and actual Release assets.
+The current source uses App **2.0.1** (`versionCode=3`) with client JAR **2.1.4**. Version 2.1.4 adds the SDK learned-data cleanup API, retaining the process-owned session and background startup connection from 2.1.3 and the optional customer binding configuration and same-box recognition candidates introduced in 2.1.2. The open-source App does not call customer binding or contain a customer account. Published `v2.0.1` assets retain JAR 2.1.1; see the [changelog](CHANGELOG.md) and actual Release assets.
 
 ## Interface
 
@@ -38,7 +38,7 @@ bash gradlew :app:assembleDebug
 bash gradlew :app:testDebugUnitTest :huoyanReceiptClient:testDebugUnitTest
 ```
 
-On Windows PowerShell use `.\gradlew.bat` instead of `bash gradlew`. The App uses the committed `app/src/main/libs/huoyan-receipt-client-2.1.3.jar`; after changing client source, run `:huoyanReceiptClient:updateAppSdkJar` before rebuilding the App. Build a full client ZIP with `:huoyanReceiptClient:clientDistribution`. See [customer JAR configuration](huoyanReceiptClient/PACKAGING.md); do not overwrite a configured customer JAR with the generic packaging task.
+On Windows PowerShell use `.\gradlew.bat` instead of `bash gradlew`. The App uses the committed `app/src/main/libs/huoyan-receipt-client-2.1.4.jar`; after changing client source, run `:huoyanReceiptClient:updateAppSdkJar` before rebuilding the App. Build a full client ZIP with `:huoyanReceiptClient:clientDistribution`. See [customer JAR configuration](huoyanReceiptClient/PACKAGING.md); do not overwrite a configured customer JAR with the generic packaging task.
 
 Debug and default Release APKs use a publicly shared experimental signing key, restricted to noncommercial experiments and testing. Use your own signing key for production distribution; see [signing instructions](signing/README.md).
 

@@ -124,6 +124,9 @@ public final class WsChannel implements AutoCloseable {
                 case "bindDevice":
                     timeoutSeconds = 60;
                     break;
+                case "clearLearnedData":
+                    timeoutSeconds = 180;
+                    break;
                 case "checkAppUpdate":
                     timeoutSeconds = 40;
                     break;

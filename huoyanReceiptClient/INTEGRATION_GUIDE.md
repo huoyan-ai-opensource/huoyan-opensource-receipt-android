@@ -1,6 +1,6 @@
 # 火眼收菜客户端接入指南
 
-适用版本：App 2.0.1（versionCode 3），客户端 JAR 2.1.3。
+适用版本：App 2.0.1（versionCode 3），客户端 JAR 2.1.4。
 
 ## 版本与接入范围
 
@@ -9,8 +9,8 @@
 | 交付项 | 本次版本与作用 |
 | --- | --- |
 | 收菜 App | 2.0.1，versionCode 3；完整开源业务客户端。 |
-| 客户端 JAR | huoyan-receipt-client-2.1.3.jar；公共包 cc.huoyan.receipt.sdk.client。 |
-| 交付 ZIP | huoyan-receipt-client-2.1.3.zip；包含客户端、运行库、示例、接入指南及许可。 |
+| 客户端 JAR | huoyan-receipt-client-2.1.4.jar；公共包 cc.huoyan.receipt.sdk.client。 |
+| 交付 ZIP | 当前尚未生成 2.1.4 发行 ZIP。 |
 | 外部 SDK APK | 安装包名 cc.huoyan；与 App 分别安装，设备授权和模型由 SDK 管理。 |
 | 宿主环境 | Java 11 源码；WS 适用于 API 24+，本机 AIDL 适用于 API 27+。 |
 
@@ -18,7 +18,7 @@
 
 从 GitHub Releases 下载同一版本的附件并校验 SHA256SUMS。向火眼确认设备、芯片、宿主包名、激活方式以及物料和人脸模型支持；请勿把连接成功等同于模型可以识别。API 24 至 26 的宿主应使用 WS。
 
-App 2.0.1 与 JAR 分别版本化；本指南对应 2.1.3，新增进程共享会话和后台启动长连接，保留 2.1.2 新增的同框候选与可选设备绑定。历史发布附件保持不变。不要因 App 版本号不同而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
+App 2.0.1 与 JAR 分别版本化；本指南对应 2.1.4，新增 `HuoyanReceiptClient.clearLearnedData()`，后台同步等待 SDK 完成物料与人脸学习数据清理并校验。清理失败抛出 `SdkException`。本版保留 2.1.3 的进程共享会话和后台启动长连接，以及 2.1.2 的同框候选与可选设备绑定。不要因 App 版本号不同而替换为旧版同号 JAR，也不要混合 ZIP 中的依赖与其他重复版本。SDK APK 的版本和能力须以实际部署及真实查询结果为准。
 
 SDK 初始化的 `app_version` 读取传入 Context 所属 APK 的实际 `versionName`，不会上报 JAR 版本或添加 `receipt-` 前缀。AIDL 与 WS 的 Android 宿主均应使用 `new HuoyanReceiptClient(context, config)`；当前开源 App 上报 `2.0.1`。无 Context 的 WS 实例或包版本不可查时不提供版本，SDK 保留已有版本，不用客户端版本兜底。
 
@@ -47,7 +47,7 @@ SdkBindingResult named = sdk.bindDevice(shopId, shopName, shopNo);
 
 账号只从 JAR 根目录 `raw/config` 的 `Account_id` 读取，API 不接收 accountId。公开模板单行内容为 `Account_id=`；未配置时只有 `bindDevice` 拒绝执行，物料识别、学习、人脸及其他 API 不受影响。客户账号不能提交到开源库；使用[账号打包脚本](PACKAGING.md)在库外交付独立定制 JAR，再替换目标宿主依赖、重新构建 APK。
 
-客户包如 `huoyan-receipt-client-2.1.3-zsmart.jar` 与通用包只能二选一，保留 `raw/config` Java 资源，不能另放同名配置。定制完成后不要执行 `:huoyanReceiptClient:updateAppSdkJar` 覆盖它；该任务生成的是源码中的空账号模板，不会保留客户配置。脚本仅改配置，class 和 Manifest 版本由正式客户端构建决定。
+客户专用 2.1.4 JAR 与通用包只能二选一，保留 `raw/config` Java 资源，不能另放同名配置。定制完成后不要执行 `:huoyanReceiptClient:updateAppSdkJar` 覆盖它；该任务生成的是源码中的空账号模板，不会保留客户配置。脚本仅改配置，class 和 Manifest 版本由正式客户端构建决定。
 
 ### 应用更新查询
 
@@ -80,7 +80,7 @@ android {
     }
 }
 dependencies {
-    implementation files('libs/huoyan-receipt-client-2.1.3.jar')
+    implementation files('libs/huoyan-receipt-client-2.1.4.jar')
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.2'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
@@ -292,7 +292,7 @@ App 纠正学习以照片请求与目标物料编码去重；先保存收菜明�
 | 交付与检查 | 验收内容 |
 | --- | --- |
 | App APK | 版本名 2.0.1、versionCode 3、包名 cc.huoyan.opensource.receipt；签名及 SHA-256 符合发布信息。 |
-| JAR 与 ZIP | 通用客户端版本 2.1.3；ZIP 内 JAR 与开源 App 引用字节一致，运行库、示例和许可齐全；客户账号包另行生成交付。 |
+| JAR 与 ZIP | 通用客户端 JAR 版本 2.1.4；2.1.4 ZIP 尚待匹配的 Word 指南；客户账号包另行生成交付。 |
 | 中英文指南 | 两份 Word 保持原始文件名，ZIP 与 Release Assets 中的字节一致。 |
 | 真实设备 | 按部署通道验证物料识别、学习、人员识别、样本查询、断线恢复及退出重进。 |
 | 业务保护 | 采购范围、重量稳定、人工最终确认、每单人员及原图凭证由宿主验证。 |

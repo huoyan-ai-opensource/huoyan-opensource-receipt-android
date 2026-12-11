@@ -90,6 +90,8 @@ public final class AidlChannel implements AutoCloseable {
                 return requestAppUpdate(binder, params);
             if (!faceDomain && "reportClientAppInfo".equals(command))
                 return requestClientAppInfo(binder, params);
+            if (!faceDomain && "clearLearnedData".equals(command))
+                return requestClearLearnedData(binder);
             if (!faceDomain && "configureLanguage".equals(command))
                 return requestLanguage(binder);
             if (!faceDomain && ("uploadPhoto".equals(command) || "submitFeedback".equals(command)))
@@ -105,6 +107,34 @@ public final class AidlChannel implements AutoCloseable {
                     ? "SDK AIDL communication was interrupted. Verify the operation result."
                     : "SDK AIDL read failed. Please check the service connection.";
             throw new SdkException(message, null, unknown, error);
+        }
+    }
+
+    private JsonObject requestClearLearnedData(IBinder binder) throws Exception {
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+        boolean sent = false;
+        try {
+            data.writeInterfaceToken(IObjectService.DESCRIPTOR);
+            if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION + 46, data, reply, 0))
+                throw new SdkException("当前 SDK 不支持学习数据清理，请升级 SDK", 40002, false, null);
+            sent = true;
+            reply.readException();
+            if (reply.readInt() == 0)
+                throw new SdkException("SDK 学习数据清理回执为空，请核对实际结果", null, true, null);
+            int code = reply.readInt();
+            String reason = reply.readString();
+            boolean complete = reply.readInt() != 0;
+            if (code != 0) throw new SdkException("SDK " + code + "：" + reason, code, false, null);
+            JsonObject result = new JsonObject();
+            result.addProperty("complete", complete);
+            return result;
+        } catch (SdkException failure) {
+            throw failure;
+        } catch (RuntimeException failure) {
+            throw new SdkException("SDK 学习数据清理回执无法读取，请核对实际结果", null, sent, failure);
+        } finally {
+            reply.recycle();
+            data.recycle();
         }
     }
 
@@ -577,6 +607,7 @@ public final class AidlChannel implements AutoCloseable {
             case "init":
             case "configureLanguage":
             case "bindDevice":
+            case "clearLearnedData":
             case "uploadPhoto":
             case "submitFeedback":
             case "activate":

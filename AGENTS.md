@@ -1,11 +1,11 @@
 # 火眼收菜
 
-- 独立开源 App，applicationId 为 cc.huoyan.opensource.receipt，Java namespace 保留 cc.huoyan.receipt，App 2.0.1（versionCode 3），独立客户端 JAR 2.1.3；仅改本工程，不改 SDK 壳、Core 或旧收菜。
+- 独立开源 App，applicationId 为 cc.huoyan.opensource.receipt，Java namespace 保留 cc.huoyan.receipt，App 2.0.1（versionCode 3），独立客户端 JAR 2.1.4；仅改本工程，不改 SDK 壳、Core 或旧收菜。
 - UI 复用同级识物开源 App 的资源、全部 dimen 限定符、字体、组件和横竖屏参数。
 - 页面和控件结构优先 XML，集合使用 RecyclerView，不用 Java addView 拼静态布局；dp/sp 使用 dimen，固定值不能套用会随 sw 缩放的 dp_N。Java / XML 交付前用 Android Studio 格式化。
 - 业务全部本地；无登录、云业务、备份、导入导出和打印。
 - SDK 视为外部 App（复合 SDK 壳），安装包名 cc.huoyan。连接设置提供本机 AIDL、本机 WS 和局域网 WS。物料、人脸、初始化和授权命令均走所选通道，WS 默认端口为 18086。原识物 AIDL 描述符不变，不得伪造人脸成功。
-- App 只引用 app/src/main/libs/huoyan-receipt-client-2.1.3.jar；客户端源码修改后执行 :huoyanReceiptClient:updateAppSdkJar，同步独立测试与文档。
+- App 只引用 app/src/main/libs/huoyan-receipt-client-2.1.4.jar；客户端源码修改后执行 :huoyanReceiptClient:updateAppSdkJar，同步独立测试与文档。
 - 客户账号只用于客户端 JAR 的可选 bindDevice 能力，开源 App 不调用、不自动绑定，也不内置任何客户号。源码 raw/config 的 Account_id 默认未配置；发行工具 tools/set_account.py 生成客户专用 JAR，真实客户配置及其专用产物不提交开源仓库。保留完整 long 精度，绑定未知结果不自动重发，不以客户账号代替外部 shop_id。
 - 每条收菜明细须新拍物料照片；自动识别和重新识别调用 SDK，手工录入读取稳定重量后由用户选择物料，不调用 SDK。每单须新拍单人脸且 SDK 检测通过；可先存草稿。
 - 金额使用分和 BigDecimal；完成单据只可作废重录。禁止浮点金额。

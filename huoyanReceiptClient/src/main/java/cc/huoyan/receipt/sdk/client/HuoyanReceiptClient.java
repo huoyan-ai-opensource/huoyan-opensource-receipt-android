@@ -155,9 +155,27 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * 非零 code 不能视为成功；结果未知或云端已完成而本地保存失败时须核对，不自动重放。
      */
     public synchronized SdkBindingResult bindDevice(String shopId, String shopName, String shopNo) throws Exception {
+        return bind(0L, shopId, shopName, shopNo);
+    }
+
+    /**
+     * 用调用方显式传入的客户账号绑定：账号来自宿主登录结果（如 ERP 登录返回的 accountId），
+     * 不再依赖 JAR 内 {@code raw/config} 的固定账号，便于一个通用 JAR 服务多客户/多账套。
+     *
+     * <p>{@code accountId} 必须为正整数；其余语义与三参重载一致——非零 code 不算成功，
+     * 结果未知不自动重放。</p>
+     */
+    public synchronized SdkBindingResult bindDevice(long accountId, String shopId, String shopName,
+            String shopNo) throws Exception {
+        if (accountId <= 0) throw argument("客户账号 ID 必须为正整数");
+        return bind(accountId, shopId, shopName, shopNo);
+    }
+
+    private SdkBindingResult bind(long accountId, String shopId, String shopName, String shopNo)
+            throws Exception {
         requireWorker();
         if (shopId == null || shopId.trim().isEmpty()) throw argument("外部门店或账号标识不能为空");
-        long accountId = BundledAccount.getAccountId();
+        if (accountId <= 0) accountId = BundledAccount.getAccountId();
         JsonObject params = new JsonObject();
         params.addProperty("account_id", accountId);
         params.addProperty("shop_id", shopId);

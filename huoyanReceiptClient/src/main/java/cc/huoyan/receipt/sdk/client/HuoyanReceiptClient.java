@@ -146,6 +146,24 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * 将外部门店或账号唯一标识绑定至发行 JAR 内置客户账号；不初始化、不激活、不自动重发。
      * 默认发行包未配置账号时在发送前失败，调用方不能通过此方法覆盖 accountId。
      */
+    /**
+     * 切换账套分区：把「ERP 地址 + bs_id」算出的分区键交给 SDK 壳，
+     * 壳把物料库与人脸库切到该账套自己的目录（不清数据、不重学）。
+     */
+    public synchronized SdkScopeSwitch openScope(String scope) throws Exception {
+        requireWorker();
+        if (scope == null || !scope.matches("[a-z0-9-]{1,64}"))
+            throw state("账套分区标识必须是 1~64 位小写字母、数字或连字符");
+        JsonObject params = new JsonObject();
+        params.addProperty("scope", scope);
+        JsonObject result = object.call("openScope", params, null);
+        long tookMs = result.has("tookMs") && !result.get("tookMs").isJsonNull()
+                ? result.get("tookMs").getAsLong() : 0L;
+        return new SdkScopeSwitch(scope,
+                Boolean.TRUE.equals(bool(result, "existed")),
+                Boolean.TRUE.equals(bool(result, "migrated")), tookMs);
+    }
+
     public synchronized SdkBindingResult bindDevice(String shopId) throws Exception {
         return bindDevice(shopId, null, null);
     }
@@ -709,6 +727,24 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * <p>uid 必须持久化——删除单条、重录回滚都按 uid 调用
      * {@link #faceForgetByUid(long)}；{@code personId} 是业务员工 ID。</p>
      */
+    /**
+     * 让壳按设备签名下载「物料学习包 ZIP」并静默逐张学习（幂等，重复调用抛“已在进行中”）。
+     */
+    public synchronized void learnMaterialBundle() throws Exception {
+        requireWorker();
+        object.call("learnMaterialBundle", new JsonObject(), null);
+    }
+
+    /**
+     * 物料学习包进度（JSON）：type/state/total/done/failed/message。
+     */
+    public synchronized String learnBundleProgress() throws Exception {
+        requireWorker();
+        JsonObject result = object.call("learnBundleProgress", new JsonObject(), null);
+        return result.has("progress") && !result.get("progress").isJsonNull()
+                ? result.get("progress").getAsString() : "";
+    }
+
     public synchronized long faceRegister(byte[] rgb, int width, int height, long personId) throws Exception {
         requireWorker();
         requireRgbFrame(rgb, width, height);

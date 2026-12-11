@@ -89,7 +89,7 @@ tasks.named('preBuild').configure { dependsOn(generateLocalizedAppName) }
 dependencies {
     implementation files('src/main/libs/AclasDriverSdk.jar')
     // 客户端源码更新后显式执行 :huoyanReceiptClient:updateAppSdkJar。
-    implementation files('src/main/libs/huoyan-receipt-client-2.1.4.jar')
+    implementation files('src/main/libs/huoyan-receipt-client-2.1.5.jar')
     implementation libs.appcompat
     implementation libs.material
     implementation libs.constraintlayout

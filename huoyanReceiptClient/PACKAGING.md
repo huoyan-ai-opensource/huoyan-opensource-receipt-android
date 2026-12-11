@@ -14,9 +14,9 @@ Account_id=
 
 ```powershell
 python huoyanReceiptClient/tools/set_account.py `
-  --jar huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.4.jar `
+  --jar huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.5.jar `
   --account-id 1234567890123456789 `
-  --output huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.4-zsmart.jar
+  --output huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.5-zsmart.jar
 ```
 
 示例账号仅用于说明。使用客户实际账号生成独立包，不把真实账号填入公开源码、Markdown、提交记录或通用发行模板。`--output` 父目录须存在、文件须尚不存在；原 JAR 不修改。脚本可独立复制使用。

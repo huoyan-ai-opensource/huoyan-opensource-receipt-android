@@ -27,6 +27,7 @@ interface IObjectService {
     ItemClazzImagePageParcel getItemClazzImages(String clazz, int page, int size) = 12;
     BaseResultParcel init(String appVersion) = 16;
     LicenseModelsParcel queryLicenseModels(String activationCode) = 39;
+    LearnResultParcel importLearn(in ImageRequestParcel image, String clazz) = 41;
     AppUpdateResultParcel checkAppUpdate(String appChannel, int versionCode) = 42;
     AppUpdateResultParcel checkAppUpdateLocalized(String appChannel, int versionCode, String language) = 43;
     BaseResultParcel configureLanguage(String language) = 44;

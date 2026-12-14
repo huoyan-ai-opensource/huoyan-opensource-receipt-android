@@ -121,6 +121,10 @@ public final class WsChannel implements AutoCloseable {
                 case "submitFeedback":
                     timeoutSeconds = 65;
                     break;
+                case "openScope":
+                case "learnMaterialBundle":
+                    timeoutSeconds = 65;
+                    break;
                 case "bindDevice":
                     timeoutSeconds = 60;
                     break;

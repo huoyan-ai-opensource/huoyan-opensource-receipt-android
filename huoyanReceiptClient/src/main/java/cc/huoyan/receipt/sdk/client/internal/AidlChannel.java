@@ -92,6 +92,18 @@ public final class AidlChannel implements AutoCloseable {
                 return requestClientAppInfo(binder, params);
             if (!faceDomain && "clearLearnedData".equals(command))
                 return requestClearLearnedData(binder);
+            if (!faceDomain) {
+                switch (command) {
+                    case "openScope":
+                        return requestLearningManagement(binder, 47, command, params);
+                    case "learnMaterialBundle":
+                        return requestLearningManagement(binder, 48, command, params);
+                    case "learnBundleProgress":
+                        return requestLearningManagement(binder, 49, command, params);
+                    default:
+                        break;
+                }
+            }
             if (!faceDomain && "configureLanguage".equals(command))
                 return requestLanguage(binder);
             if (!faceDomain && ("uploadPhoto".equals(command) || "submitFeedback".equals(command)))
@@ -107,6 +119,40 @@ public final class AidlChannel implements AutoCloseable {
                     ? "SDK AIDL communication was interrupted. Verify the operation result."
                     : "SDK AIDL read failed. Please check the service connection.";
             throw new SdkException(message, null, unknown, error);
+        }
+    }
+
+    /** 沿用识物壳的事务号和回执线序。 */
+    private static JsonObject requestLearningManagement(IBinder binder, int transaction,
+                                                        String command, JsonObject params)
+            throws RemoteException, SdkException {
+        boolean scopeSwitch = "openScope".equals(command);
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(IObjectService.DESCRIPTOR);
+            if (scopeSwitch) data.writeString(params.get("scope").getAsString());
+            if (!binder.transact(IBinder.FIRST_CALL_TRANSACTION + transaction, data, reply, 0))
+                throw new SdkException("当前 SDK 不支持 " + command + "，请升级 SDK", 40002, false, null);
+            reply.readException();
+            JsonObject result = new JsonObject();
+            if ("learnBundleProgress".equals(command)) {
+                String progress = reply.readString();
+                if (progress == null || progress.isEmpty())
+                    throw new SdkException("SDK 学习进度回执为空", null, false, null);
+                result.addProperty("progress", progress);
+                return result;
+            }
+            if (reply.readInt() == 0) return base(null, command);
+            if (!scopeSwitch) return base(BaseResultParcel.CREATOR.createFromParcel(reply), command);
+            checkCode(reply.readInt(), reply.readString());
+            result.addProperty("scope", reply.readString());
+            result.addProperty("existed", reply.readInt() != 0);
+            result.addProperty("migrated", reply.readInt() != 0);
+            result.addProperty("tookMs", reply.readLong());
+            return result;
+        } finally {
+            reply.recycle();
+            data.recycle();
         }
     }
 
@@ -324,10 +370,12 @@ public final class AidlChannel implements AutoCloseable {
                             objectFrame(memory, image.length, params), 0), command));
                 }
             case "itemLearn":
+            case "importLearn":
                 try (SharedMemory memory = copyFrame(image)) {
-                    LearnResultParcel result = requireReply(service.itemLearn(
-                            objectFrame(memory, image.length, params),
-                            params.get("clazz").getAsString()), command);
+                    ImageRequestParcel frame = objectFrame(memory, image.length, params);
+                    String clazz = params.get("clazz").getAsString();
+                    LearnResultParcel result = requireReply("importLearn".equals(command)
+                            ? service.importLearn(frame, clazz) : service.itemLearn(frame, clazz), command);
                     checkCode(result.getCode(), result.getReason());
                     return uid(result.getUid());
                 }
@@ -608,10 +656,13 @@ public final class AidlChannel implements AutoCloseable {
             case "configureLanguage":
             case "bindDevice":
             case "clearLearnedData":
+            case "openScope":
+            case "learnMaterialBundle":
             case "uploadPhoto":
             case "submitFeedback":
             case "activate":
             case "itemLearn":
+            case "importLearn":
             case "itemForget":
             case "itemForgetByUid":
             case "register":

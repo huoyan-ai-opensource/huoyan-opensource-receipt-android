@@ -157,6 +157,9 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         JsonObject params = new JsonObject();
         params.addProperty("scope", scope);
         JsonObject result = object.call("openScope", params, null);
+        if (!result.has("scope") || !result.get("scope").isJsonPrimitive()
+                || !scope.equals(result.get("scope").getAsString()))
+            throw new SdkException("SDK 分区切换回执与请求不一致，需核对结果", null, true, null);
         long tookMs = result.has("tookMs") && !result.get("tookMs").isJsonNull()
                 ? result.get("tookMs").getAsLong() : 0L;
         return new SdkScopeSwitch(scope,
@@ -414,7 +417,12 @@ public final class HuoyanReceiptClient implements AutoCloseable {
      * 学习 JPEG 样本并返回正数 UID；超时或断线可能已经执行，须核对后再提交。
      */
     public synchronized long learn(String clazz, byte[] jpeg) throws Exception {
-        return learnImage(clazz, jpeg, jpegParams());
+        return learnImage("itemLearn", clazz, jpeg, jpegParams());
+    }
+
+    /** 从业务平台导入已下载的 JPEG，只保存 SDK 本地样本。 */
+    public synchronized long importLearn(String clazz, byte[] jpeg) throws Exception {
+        return learnImage("importLearn", clazz, jpeg, jpegParams());
     }
 
     /**
@@ -423,7 +431,7 @@ public final class HuoyanReceiptClient implements AutoCloseable {
     public synchronized long learnRgb(String clazz, byte[] rgb, int width, int height) throws Exception {
         requireWorker();
         requireMaterialRgbFrame(rgb, width, height);
-        return learnImage(clazz, rgb, rgbParams(width, height));
+        return learnImage("itemLearn", clazz, rgb, rgbParams(width, height));
     }
 
     /**
@@ -452,13 +460,13 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         object.call("submitFeedback", params, null);
     }
 
-    private long learnImage(String clazz, byte[] image, JsonObject params) throws Exception {
+    private long learnImage(String command, String clazz, byte[] image, JsonObject params) throws Exception {
         requireWorker();
         validateClazz(clazz);
         validateImage(image);
         object.prepare("item_learn");
         params.addProperty("clazz", clazz);
-        JsonObject result = object.call("itemLearn", params, image);
+        JsonObject result = object.call(command, params, image);
         try {
             String text = WsChannel.text(result, "uid");
             if (!text.matches("[0-9]+")) throw new IllegalArgumentException();

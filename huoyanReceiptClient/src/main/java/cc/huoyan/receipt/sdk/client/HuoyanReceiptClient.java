@@ -17,7 +17,9 @@ import cc.huoyan.receipt.sdk.client.internal.BundledAccount;
 
 import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 收菜 SDK 的单一业务入口。业务方法在后台调用，同一实例的整次高层请求串行执行。
@@ -553,6 +555,40 @@ public final class HuoyanReceiptClient implements AutoCloseable {
         if (!Double.isFinite(value) || value < 0 || value > 1)
             throw state("SDK 人脸坐标无效");
         return value;
+    }
+
+    /**
+     * 分页读取本分区 VDB 的已学类别和样本数，不逐个查询图片。调用方应在各页之间让出客户端。
+     */
+    public synchronized SdkLearningCountPage learningCounts(int page, int size) throws Exception {
+        requireWorker();
+        if (page < 1 || size < 1 || size > 100) throw argument("样本分页参数无效");
+        object.prepare("item_query");
+        JsonObject params = new JsonObject();
+        params.addProperty("page", page);
+        params.addProperty("size", size);
+        JsonObject data = object.call("getItemClazzList", params, null);
+        long total = positiveInteger(data, "total", true);
+        long pages = positiveInteger(data, "pages", true);
+        JsonArray codes = array(data, "clazz"), values = array(data, "uid_count");
+        long expected = Math.min(size, Math.max(0L, total - (page - 1L) * size));
+        if (positiveInteger(data, "current", false) != page || positiveInteger(data, "size", false) != size
+                || pages > Integer.MAX_VALUE || pages != (total == 0 ? 0 : 1 + (total - 1) / size)
+                || codes.size() != expected || values.size() != expected)
+            throw state("SDK 样本分页信息无效");
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (int i = 0; i < codes.size(); i++) {
+            JsonElement key = codes.get(i), value = values.get(i);
+            if (!key.isJsonPrimitive() || !key.getAsJsonPrimitive().isString()
+                    || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()
+                    || !value.getAsString().matches("[0-9]{1,19}"))
+                throw state("SDK 样本格式无效");
+            String code = key.getAsString();
+            validateClazz(code);
+            if (counts.put(code, Long.parseLong(value.getAsString())) != null)
+                throw state("SDK 样本格式无效");
+        }
+        return new SdkLearningCountPage(total, page, size, (int) pages, counts);
     }
 
     /**

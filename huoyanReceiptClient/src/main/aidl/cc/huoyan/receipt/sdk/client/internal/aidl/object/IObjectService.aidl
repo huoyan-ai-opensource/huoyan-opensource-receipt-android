@@ -9,6 +9,7 @@ import cc.huoyan.receipt.sdk.client.internal.aidl.object.DetectResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.RecognizeResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.LearnResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.ItemClazzImagePageParcel;
+import cc.huoyan.receipt.sdk.client.internal.aidl.object.ItemClazzListParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.ImageRequestParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.LicenseModelsParcel;
 
@@ -24,6 +25,7 @@ interface IObjectService {
     LearnResultParcel itemLearn(in ImageRequestParcel image, String clazz) = 8;
     BaseResultParcel itemForget(String clazz) = 9;
     BaseResultParcel itemForgetByUid(long uid) = 10;
+    ItemClazzListParcel getItemClazzList(int page, int size) = 11;
     ItemClazzImagePageParcel getItemClazzImages(String clazz, int page, int size) = 12;
     BaseResultParcel init(String appVersion) = 16;
     LicenseModelsParcel queryLicenseModels(String activationCode) = 39;

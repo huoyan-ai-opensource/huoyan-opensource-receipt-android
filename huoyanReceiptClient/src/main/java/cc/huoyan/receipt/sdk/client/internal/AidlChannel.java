@@ -39,6 +39,7 @@ import cc.huoyan.receipt.sdk.client.internal.aidl.object.IObjectService;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.ImageRequestParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.ItemClazzImagePageParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.ItemClazzImageParcel;
+import cc.huoyan.receipt.sdk.client.internal.aidl.object.ItemClazzListParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.LearnResultParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.LicenseModelParcel;
 import cc.huoyan.receipt.sdk.client.internal.aidl.object.LicenseModelsParcel;
@@ -383,6 +384,9 @@ public final class AidlChannel implements AutoCloseable {
                 return base(service.itemForget(params.get("clazz").getAsString()), command);
             case "itemForgetByUid":
                 return base(service.itemForgetByUid(params.get("uid").getAsLong()), command);
+            case "getItemClazzList":
+                return learningCounts(requireReply(service.getItemClazzList(
+                        params.get("page").getAsInt(), params.get("size").getAsInt()), command));
             case "getItemClazzImages":
                 return learningPage(requireReply(service.getItemClazzImages(params.get("clazz").getAsString(),
                         params.get("page").getAsInt(), params.get("size").getAsInt()), command));
@@ -546,6 +550,24 @@ public final class AidlChannel implements AutoCloseable {
         }
         JsonObject data = new JsonObject();
         data.add("items", items);
+        return data;
+    }
+
+    private static JsonObject learningCounts(ItemClazzListParcel result) throws SdkException {
+        checkCode(result.code, result.reason);
+        JsonArray codes = new JsonArray();
+        JsonArray counts = new JsonArray();
+        for (int i = 0; i < result.clazz.length; i++) {
+            codes.add(result.clazz[i]);
+            counts.add(result.uidCount[i]);
+        }
+        JsonObject data = new JsonObject();
+        data.addProperty("total", result.total);
+        data.addProperty("current", result.current);
+        data.addProperty("size", result.size);
+        data.addProperty("pages", result.pages);
+        data.add("clazz", codes);
+        data.add("uid_count", counts);
         return data;
     }
 

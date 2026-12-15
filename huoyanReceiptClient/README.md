@@ -1,4 +1,4 @@
-# 火眼收菜客户端 JAR 2.1.4
+# 火眼收菜客户端 JAR 2.1.6
 
 独立模块 `huoyanReceiptClient`，公共入口 `cc.huoyan.receipt.sdk.client.HuoyanReceiptClient`，用于调用 `huoyan-sdk-android-universal` 工程构建的复合 SDK。
 
@@ -6,7 +6,7 @@ WS 支持 Android API 24+，本机 AIDL 支持 API 27+。客户端使用 Java 11
 
 [中文完整接入指南](INTEGRATION_GUIDE.md) · [English Integration Guide](INTEGRATION_GUIDE.en.md) · [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases)
 
-JAR 版本 `2.1.4` 与 App `2.0.1`（versionCode 3）独立。发行 ZIP 同时提供运行依赖、示例、混淆规则、中英文 Markdown 和 Word 指南，Word 使用源码 `app/src/main/libs/` 中的原始文件名；Release Assets 单独附上相同指南及 JAR，摘要见 `SHA256SUMS`。
+JAR 版本 `2.1.6` 与 App `2.0.1`（versionCode 3）独立。发行 ZIP 同时提供运行依赖、示例、混淆规则、中英文 Markdown 和 Word 指南，Word 使用源码 `app/src/main/libs/` 中的原始文件名；Release Assets 单独附上相同指南及 JAR，摘要见 `SHA256SUMS`。
 
 2.1.3 新增 `HuoyanReceiptSession`，由 Application 持有并在后台启动连接；同配置复用客户端和初始化缓存，普通请求或页面结束不关闭连接。配置切换等待在途高层调用结束，故障按原通道重连，未知写入不自动重放。独立构造客户端保留原关闭语义。
 
@@ -39,7 +39,7 @@ android {
     }
 }
 dependencies {
-    implementation files('libs/huoyan-receipt-client-2.1.4.jar')
+    implementation files('libs/huoyan-receipt-client-2.1.6.jar')
     implementation 'com.google.code.gson:gson:2.11.0'
     implementation 'org.java-websocket:Java-WebSocket:1.5.2' // Gradle 自动带入 SLF4J API。
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:1.1.5'
@@ -89,6 +89,7 @@ try (HuoyanReceiptClient sdk = new HuoyanReceiptClient(context, config)) {
 | `recognizeCandidates(jpeg)` | 同一物料框的主结果与相似候选，原排序与重复项保留；不是多个物体 |
 | `bindDevice(shopId)` / `bindDevice(shopId,shopName,shopNo)` | 使用 JAR 内定制账号提交设备与门店绑定，返回真实 `SdkBindingResult`；开源 App 不调用 |
 | `learn(clazz, jpeg)` | 成功返回正数 long UID。clazz 为 1 至 50 位英文字母或数字；没有有效 UID 不视为成功 |
+| `learningCounts(page,size)` | 按页读取当前 VDB 的已学类别与样本数。`SdkLearningCountPage.total` 是类别总数，`counts` 按物料编码返回真实样本数。每页最多 100 类，仅完整读取全部分页后才能将未返回的类别视为零。 |
 | `learningImages(clazz,page,size)` | 查询 SDK 实际样本及原图 HTTP(S) 地址，页码从 1 开始，每页 1–100 张。返回不可变 `SdkLearningPage`；无原图的样本仍保留 UID |
 | `forget(clazz)` / `forgetImage(uid)` | 分别遗忘物料全部样本、删除一张正数 UID 样本。显式写操作，失败或超时不重发 |
 | `detect(jpeg,width,height)` | 按实际图像尺寸校验像素框，返回归一化 `[x,y,w,h]`，可用于真实预览框及同帧学习小图裁切 |
@@ -143,7 +144,7 @@ AIDL 在既有物料服务描述符尾部新增第 42 号方法（`FIRST_CALL_TR
 .\gradlew.bat :huoyanReceiptClient:testDebugUnitTest :huoyanReceiptClient:updateAppSdkJar :huoyanReceiptClient:clientDistribution --offline
 ```
 
-- `clientJar` / `packageReleaseJar` 生成 `huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.4.jar`，通用账号配置为空。
+- `clientJar` / `packageReleaseJar` 生成 `huoyanReceiptClient/build/outputs/jar/huoyan-receipt-client-2.1.6.jar`，通用账号配置为空。
 - `updateAppSdkJar`：显式更新 `app/src/main/libs/` 的 JAR；App 普通构建不依赖客户端源码编译。
 - `verifyAppSdkJar`：比对客户端源码构建的 JAR 与 App 实际引用字节，阻止忘记更新接入文件。
 - `clientDistribution`：输出包含 JAR、运行库、独立示例、接入说明和许可的 ZIP；示例仅引用交付 JAR 和 Android API 编译。

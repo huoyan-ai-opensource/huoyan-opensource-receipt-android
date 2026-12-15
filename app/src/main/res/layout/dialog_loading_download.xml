@@ -11,8 +11,7 @@
         android:background="@drawable/receipt_dialog_surface"
         android:gravity="center"
         android:orientation="vertical"
-        android:paddingHorizontal="@dimen/dp_20"
-        android:paddingVertical="@dimen/dp_20"
+        android:padding="@dimen/dp_12"
         android:clipToOutline="true">
 
         <TextView
@@ -21,7 +20,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:textColor="#293A51"
-            android:textSize="@dimen/sp_12"
+            android:textSize="@dimen/sp_10"
             android:textStyle="bold" />
 
         <cc.huoyan.receipt.common.ui.TextProgressBar
@@ -38,8 +37,12 @@
             android:id="@+id/close"
             style="@style/ReceiptLineDialogAction"
             android:layout_width="@dimen/dp_100"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/dp_24"
             android:layout_weight="0"
             android:layout_marginTop="@dimen/dp_8"
+            android:paddingHorizontal="@dimen/dp_8"
+            android:paddingVertical="@dimen/dp_4"
             android:text="@string/button_close"
             android:textColor="#555555" />
     </LinearLayout>

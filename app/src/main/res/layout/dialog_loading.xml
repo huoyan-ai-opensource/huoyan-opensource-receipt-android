@@ -13,13 +13,13 @@
         android:background="@drawable/receipt_dialog_surface"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/dp_30"
+        android:paddingHorizontal="@dimen/dp_12"
         android:paddingVertical="@dimen/dp_10"
         android:clipToOutline="true">
 
         <ProgressBar
-            android:layout_width="@dimen/dp_10"
-            android:layout_height="@dimen/dp_10"
+            android:layout_width="@dimen/dp_18"
+            android:layout_height="@dimen/dp_18"
             android:layout_gravity="center"
             android:indeterminateDrawable="@drawable/loading_progressbar" />
 
@@ -31,6 +31,6 @@
             android:layout_marginStart="@dimen/dp_6"
             android:textColor="#293A51"
             android:gravity="center"
-            android:textSize="@dimen/sp_10" />
+            android:textSize="@dimen/sp_9" />
     </LinearLayout>
 </LinearLayout>

@@ -16,7 +16,7 @@
 
 完整 App 使用 `cc.huoyan.opensource.receipt` 包名，JAR 使用 `cc.huoyan.receipt.sdk.client`。配套 SDK 是另行安装的应用，包名为 `cc.huoyan`；JAR 负责通信，不包含识别引擎或模型。
 
-当前源码为 App **2.0.1**（`versionCode=3`），独立客户端 JAR **2.1.4**。2.1.4 新增 SDK 学习数据清理 API，保留 2.1.3 的进程共享会话和后台启动长连接，以及 2.1.2 的可选设备归属配置和同框候选读取；开源 App 不使用归属绑定，也不内置客户账号。已发布 `v2.0.1` 的历史附件仍为 JAR 2.1.1，可下载版本以 Releases 的实际附件为准，变化见[更新记录](CHANGELOG.md)。
+当前版本为 App **2.0.2**（`versionCode=4`），配套独立客户端 JAR **2.1.6**。客户端支持分页查询当前分区的已学物料和样本数。开源 App 不调用设备归属绑定，也不内置客户账号。详见[更新记录](CHANGELOG.md)。
 
 ## 功能与界面
 
@@ -59,7 +59,7 @@ bash gradlew :app:assembleDebug
 bash gradlew :app:testDebugUnitTest :huoyanReceiptClient:testDebugUnitTest
 ```
 
-App 使用已打包的 `app/src/main/libs/huoyan-receipt-client-2.1.4.jar`，构建不会自动更新它。修改 JAR 源码后，先运行 `:huoyanReceiptClient:updateAppSdkJar`，再构建 App；完整交付包由 `:huoyanReceiptClient:clientDistribution` 生成。客户专用 JAR 的配置步骤见[账号配置与出包](huoyanReceiptClient/PACKAGING.md)，不要用通用打包任务覆盖已定制的 JAR。
+App 使用已打包的 `app/src/main/libs/huoyan-receipt-client-2.1.6.jar`，构建不会自动更新它。修改 JAR 源码后，先运行 `:huoyanReceiptClient:updateAppSdkJar`，再构建 App；完整交付包由 `:huoyanReceiptClient:clientDistribution` 生成。客户专用 JAR 的配置步骤见[账号配置与出包](huoyanReceiptClient/PACKAGING.md)，不要用通用打包任务覆盖已定制的 JAR。
 
 Debug 和默认 Release 均使用公开的[实验签名](signing/README.md)，仅供非商业实验与测试。正式发布使用自己的签名，通过未入库的 `local.properties` 配置；该实验签名限制不等同于 App 自有源码的使用规则。
 

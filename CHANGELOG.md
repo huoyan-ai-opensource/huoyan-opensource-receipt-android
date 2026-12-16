@@ -2,6 +2,14 @@
 
 App、独立客户端 JAR、配套 SDK APK 和模型分别管理版本。可下载文件以 [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases) 的实际附件为准。
 
+## 2.0.2 — 2026-12-16
+
+- 收菜 App `2.0.2`（`versionCode=4`），配套客户端 JAR `2.1.6`。
+- 收菜 App 支持 SDK 长连接，切换页面时复用已有连接。
+- 优化相机传图，AIDL 使用 RGB888，本机及远程 WebSocket 使用 JPEG。
+- 调整下载进度、确认弹窗和扫码预览的尺寸。
+- 客户端支持分区学习、批量学习进度查询，以及分页读取已学物料和样本数量。开源 App 不预设客户账号。
+
 ## 客户端 JAR 2.1.3 未发布
 
 - 开源收菜 App 的 WS 识别、检测和学习发送 JPEG。通用客户端可沿用 RGB888，或通过 `SdkConfig.withWsJpeg()` 选择 JPEG。AIDL 实时图像使用 RGB888 共享内存。

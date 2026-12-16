@@ -1,6 +1,6 @@
 # 火眼收菜客户端接入指南
 
-适用版本：App 2.0.1（versionCode 3），客户端 JAR 2.1.6。
+适用版本：App 2.0.2（versionCode 4），客户端 JAR 2.1.6。
 
 ## 版本与接入范围
 
@@ -8,9 +8,9 @@
 
 | 交付项 | 本次版本与作用 |
 | --- | --- |
-| 收菜 App | 2.0.1，versionCode 3；完整开源业务客户端。 |
+| 收菜 App | 2.0.2，versionCode 4；完整开源业务客户端。 |
 | 客户端 JAR | huoyan-receipt-client-2.1.6.jar；公共包 cc.huoyan.receipt.sdk.client。 |
-| 交付 ZIP | 当前尚未生成 2.1.6 发行 ZIP。 |
+| 交付 ZIP | huoyan-receipt-client-2.1.6.zip，包含客户端、运行依赖、示例和双语指南。 |
 | 外部 SDK APK | 安装包名 cc.huoyan；与 App 分别安装，设备授权和模型由 SDK 管理。 |
 | 宿主环境 | Java 11 源码；WS 适用于 API 24+，本机 AIDL 适用于 API 27+。 |
 
@@ -20,14 +20,14 @@
 
 App 与 JAR 分别维护版本。本版 JAR 新增 `learningCounts(page, size)`，按页获取当前 SDK 分区的物料样本数。保留 `clearLearnedData()`、进程共享会话、同框候选与可选设备绑定。
 
-SDK 初始化的 `app_version` 读取传入 Context 所属 APK 的实际 `versionName`，不会上报 JAR 版本或添加 `receipt-` 前缀。AIDL 与 WS 的 Android 宿主均应使用 `new HuoyanReceiptClient(context, config)`；当前开源 App 上报 `2.0.1`。无 Context 的 WS 实例或包版本不可查时不提供版本，SDK 保留已有版本，不用客户端版本兜底。
+SDK 初始化的 `app_version` 读取传入 Context 所属 APK 的实际 `versionName`，不会上报 JAR 版本或添加 `receipt-` 前缀。AIDL 与 WS 的 Android 宿主均应使用 `new HuoyanReceiptClient(context, config)`；当前开源 App 上报 `2.0.2`。无 Context 的 WS 实例或包版本不可查时不提供版本，SDK 保留已有版本，不用客户端版本兜底。
 
 ### 源码与许可
 
 本项目自有源码使用 Apache License 2.0；第三方库、字体及供应商组件遵循各自声明。随库 Demo 签名仅供非商业实验与测试，不是商用签名，也不授予外部 SDK 的运行许可。识别功能需要配套 SDK 的有效授权。
 
 发布与源码：https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android
-版本附件（发布后）：https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.1
+版本附件：https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.2
 
 ## 宿主工程配置
 
@@ -292,8 +292,8 @@ App 纠正学习以照片请求与目标物料编码去重；先保存收菜明�
 
 | 交付与检查 | 验收内容 |
 | --- | --- |
-| App APK | 版本名 2.0.1、versionCode 3、包名 cc.huoyan.opensource.receipt；签名及 SHA-256 符合发布信息。 |
-| JAR 与 ZIP | 通用客户端 JAR 版本 2.1.6；2.1.6 ZIP 尚待匹配的 Word 指南；客户账号包另行生成交付。 |
+| App APK | 版本名 2.0.2、versionCode 4、包名 cc.huoyan.opensource.receipt；签名及 SHA-256 符合发布信息。 |
+| JAR 与 ZIP | 通用客户端 JAR 版本 2.1.6；ZIP 内含配套的中英文 Word 指南；客户账号包另行生成交付。 |
 | 中英文指南 | 两份 Word 保持原始文件名，ZIP 与 Release Assets 中的字节一致。 |
 | 真实设备 | 按部署通道验证物料识别、学习、人员识别、样本查询、断线恢复及退出重进。 |
 | 业务保护 | 采购范围、重量稳定、人工最终确认、每单人员及原图凭证由宿主验证。 |
@@ -306,4 +306,4 @@ JAR 不提供云业务、登录、备份、电子秤或收菜单据存储。App 
 
 源码示例：huoyanReceiptClient/samples/ReceiptClientExample.java
 更多接口与错误契约：huoyanReceiptClient/README.md
-版本附件与校验：GitHub Releases v2.0.1（发布后）。
+版本附件与校验：GitHub Releases v2.0.2。

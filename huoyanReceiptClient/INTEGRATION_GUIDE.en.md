@@ -1,6 +1,6 @@
 # Huoyan Receipt Client Integration Guide
 
-Applies to App 2.0.1 (versionCode 3) and client JAR 2.1.6.
+Applies to App 2.0.2 (versionCode 4) and client JAR 2.1.6.
 
 ## Versions and integration scope
 
@@ -8,9 +8,9 @@ This guide is for Android developers integrating the Huoyan receipt client into 
 
 | Deliverable | Version and purpose |
 | --- | --- |
-| Receipt App | 2.0.1, versionCode 3. The complete open source business client. |
+| Receipt App | 2.0.2, versionCode 4. The complete open source business client. |
 | Client JAR | huoyan-receipt-client-2.1.6.jar. Public package cc.huoyan.receipt.sdk.client. |
-| Client ZIP | A 2.1.6 distribution ZIP has not been generated. |
+| Client ZIP | huoyan-receipt-client-2.1.6.zip includes the client, runtime dependencies, examples and both guides. |
 | External SDK APK | Package cc.huoyan. Installed separately; authorization and models belong to the SDK. |
 | Host requirements | Java 11 source. WS requires API 24 or later; local AIDL requires API 27 or later. |
 
@@ -20,14 +20,14 @@ Download the assets from the same GitHub release and verify SHA256SUMS. Confirm 
 
 The App and JAR have independent versions. JAR 2.1.6 adds `learningCounts(page, size)` for the current SDK partition. It retains `clearLearnedData()`, the shared session, same-box candidates and optional device binding.
 
-SDK initialization reports the host APK's actual `versionName` as `app_version`, using the supplied Context. It does not report the JAR version or add a `receipt-` prefix. Android hosts should use `new HuoyanReceiptClient(context, config)` for both AIDL and WS; the current open source App reports `2.0.1`. WS clients without a Context, or hosts whose package version cannot be read, omit the version so the SDK retains its known value instead of substituting a library version.
+SDK initialization reports the host APK's actual `versionName` as `app_version`, using the supplied Context. It does not report the JAR version or add a `receipt-` prefix. Android hosts should use `new HuoyanReceiptClient(context, config)` for both AIDL and WS; the current open source App reports `2.0.2`. WS clients without a Context, or hosts whose package version cannot be read, omit the version so the SDK retains its known value instead of substituting a library version.
 
 ### Source and licensing
 
 Project business source is licensed under Apache License 2.0. Third party libraries, fonts, and vendor components retain their own terms. The published Demo signing key is for noncommercial experiments and tests. It is not a commercial signing key and does not grant a runtime license for the external SDK.
 
 Source: https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android
-Assets (after publication): https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.1
+Assets: https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/tag/v2.0.2
 
 ## Host project configuration
 
@@ -291,8 +291,8 @@ Run the commands above in sequence in PowerShell. On macOS and Linux, replace th
 
 | Deliverable or check | Acceptance criteria |
 | --- | --- |
-| App APK | Version 2.0.1, versionCode 3, package cc.huoyan.opensource.receipt. Verify its signing certificate and SHA-256. |
-| Client JAR and ZIP | Generic client JAR version 2.1.6. The 2.1.6 ZIP remains pending its matching Word guides. Customer-account JARs are generated and delivered separately. |
+| App APK | Version 2.0.2, versionCode 4, package cc.huoyan.opensource.receipt. Verify its signing certificate and SHA-256. |
+| Client JAR and ZIP | Generic client JAR version 2.1.6. The ZIP includes the Chinese and English Word guides. Customer-account JARs are generated and delivered separately. |
 | Bilingual guides | Preserve original Word filenames. ZIP and Release Assets contain identical guide bytes. |
 | Actual device | Test recognition, learning, staff identification, sample queries, recovery, and leaving and reopening views. |
 | Business safeguards | The host validates purchase scope, stable weight, final confirmation, staff ownership, and evidence. |
@@ -305,4 +305,4 @@ The JAR supplies no cloud business service, login, backup, scale integration, or
 
 Example: huoyanReceiptClient/samples/ReceiptClientExample.java
 Full API contract: huoyanReceiptClient/README.md
-Downloads and checksums: GitHub Releases v2.0.1 (after publication).
+Downloads and checksums: GitHub Releases v2.0.2.

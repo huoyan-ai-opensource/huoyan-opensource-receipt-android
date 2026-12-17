@@ -158,6 +158,42 @@ public final class Nv21Rgb {
             this.width = width;
             this.height = height;
         }
+
+        /**
+         * 按单脸检测的归一化框从当前帧裁出紧凑 RGB888，四周各留 20% 供人脸对齐。
+         */
+        public Frame cropFace(float[] bounds) {
+            if (bounds == null || bounds.length != 4)
+                throw new IllegalArgumentException("SDK 人脸坐标无效");
+            for (float value : bounds)
+                if (!Float.isFinite(value) || value < 0 || value > 1)
+                    throw new IllegalArgumentException("SDK 人脸坐标无效");
+            double left = bounds[0], top = bounds[1];
+            double right = Math.min(1, left + bounds[2]), bottom = Math.min(1, top + bounds[3]);
+            if (right <= left || bottom <= top)
+                throw new IllegalArgumentException("SDK 人脸坐标无效");
+
+            double padX = (right - left) * .2, padY = (bottom - top) * .2;
+            int x = Math.max(0, (int) Math.floor((left - padX) * width));
+            int y = Math.max(0, (int) Math.floor((top - padY) * height));
+            int endX = Math.min(width, (int) Math.ceil((right + padX) * width));
+            int endY = Math.min(height, (int) Math.ceil((bottom + padY) * height));
+            // 近距离拍摄时扩边可能覆盖整帧，改用原检测框，不能把完整相机画面当样本提交。
+            if (x == 0 && y == 0 && endX == width && endY == height) {
+                x = (int) Math.floor(left * width);
+                y = (int) Math.floor(top * height);
+                endX = (int) Math.ceil(right * width);
+                endY = (int) Math.ceil(bottom * height);
+            }
+            int sampleWidth = endX - x, sampleHeight = endY - y;
+            if (sampleWidth <= 0 || sampleHeight <= 0 || (sampleWidth == width && sampleHeight == height))
+                throw new IllegalArgumentException("人脸图像无效，请重新拍摄");
+            int rowBytes = sampleWidth * 3;
+            byte[] sample = new byte[rowBytes * sampleHeight];
+            for (int row = 0; row < sampleHeight; row++)
+                System.arraycopy(pixels, ((y + row) * width + x) * 3, sample, row * rowBytes, rowBytes);
+            return new Frame(sample, sampleWidth, sampleHeight);
+        }
     }
 
     private static final class Axis {

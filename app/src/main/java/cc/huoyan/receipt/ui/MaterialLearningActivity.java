@@ -12,7 +12,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.ReceiptApplication;
-import cc.huoyan.receipt.data.SPManager;
 import cc.huoyan.receipt.device.camera.*;
 import cc.huoyan.receipt.domain.Records.Master;
 import cc.huoyan.receipt.sdk.ReceiptSdk;
@@ -31,7 +30,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
      */
     static Supplier<HuoyanReceiptClient> sdkFactory = ReceiptSdk::open;
     private final CameraController camera = CameraController.getInstance();
-    private final String listener = "learning-" + UUID.randomUUID();
+    private CameraController.Preview binding;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService reader = Executors.newSingleThreadExecutor();
     private AutoFitTextureView preview;
@@ -110,6 +109,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
     }
 
     private void applyMaterial(Master material) {
+        if (!Objects.equals(materialId, material.id)) adapter.clearCaptured();
         materialId = material.id;
         code = material.code;
         materialName = material.name;
@@ -125,7 +125,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
         queryEpoch++;
         adapter.replace(images);
         updateImages();
-        if (resumed && !camera.isCameraOpen()) startCamera();
+        if (resumed && (binding == null || binding.needsRestart())) startCamera();
     }
 
     private void select(String id) {
@@ -173,7 +173,10 @@ public final class MaterialLearningActivity extends ScreenActivity {
                 loading = false;
                 failed = error != null;
                 if (result != null) {
-                    if (reset) images.clear();
+                    if (reset) {
+                        adapter.invalidateImages();
+                        images.clear();
+                    }
                     Set<Long> ids = new HashSet<>();
                     for (SdkLearningPage.Image image : images) ids.add(image.uid);
                     for (SdkLearningPage.Image image : result.images)
@@ -293,6 +296,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
                 return true;
             }, done -> {
                 images.removeIf(image -> image.uid == uid);
+                adapter.unmarkCaptured(uid);
                 adapter.replace(images);
                 updateImages();
                 success(getString(R.string.receipt_pages_learning_deleted));
@@ -337,36 +341,27 @@ public final class MaterialLearningActivity extends ScreenActivity {
         if (busy || !resumed) return;
         long token = ++cameraEpoch;
         latest = null;
-        SPManager sp = SPManager.getInstance();
-        camera.stopCamera();
-        String type = sp.getString("material_camera_type", CameraController.UVC);
-        camera.selectType(type);
-        String id = sp.getString("material_camera_id", "");
-        if (id.isEmpty()) {
-            List<CameraDeviceInfo> devices = camera.getDevices();
-            if (devices.isEmpty()) {
-                error(getString(R.string.receipt_pages_camera_material_missing));
-                return;
-            }
-            id = devices.get(0).id;
+        CameraController.Profile profile = camera.profile("material", null, null);
+        if (profile == null) {
+            if (binding != null) binding.close();
+            binding = null;
+            error(getString(R.string.receipt_pages_camera_material_missing));
+            return;
         }
-        camera.selectCamera(id);
-        sp.putString(CameraController.CAMERA2.equals(type) ? "camera2_resolution_" + id : "fbl_" + id,
-                sp.getString("material_resolution", "1280*720"));
-        sp.putInt("cameraRotation", sp.getInt("material_rotation", 0));
-        camera.setMirrorEnabled(sp.getBoolean("material_mirror"));
-        camera.addListener(listener, frame -> {
-            if (token == cameraEpoch) {
+        binding = camera.bind(preview, profile, false, frame -> {
+            if (token == cameraEpoch && camera.isCurrent(frame)) {
                 latest = frame;
                 frameAt = SystemClock.elapsedRealtime();
             }
+        }, null, null, () -> {
+            latest = null;
+            bounds.show(Collections.emptyList(), preview);
         });
-        camera.bind(preview);
     }
 
     private void resumeCamera() {
         // 仅补回退到后台后释放的相机，普通学习完成及失败都沿用当前预览会话。
-        if (resumed && !camera.isCameraOpen()) startCamera();
+        if (resumed && (binding == null || binding.needsRestart())) startCamera();
     }
 
     private void detectPreview() {
@@ -459,8 +454,8 @@ public final class MaterialLearningActivity extends ScreenActivity {
         latest = null;
         main.removeCallbacks(tick);
         bounds.show(Collections.emptyList(), preview);
-        camera.removeListener(listener);
-        camera.unbind(preview);
+        if (binding != null) binding.close();
+        binding = null;
         super.onPause();
     }
 

@@ -1,13 +1,5 @@
 package cc.huoyan.receipt.device.camera;
 
-import cc.huoyan.receipt.common.MainHandler;
-
-import android.graphics.SurfaceTexture;
-import android.view.TextureView;
-
-import androidx.annotation.NonNull;
-
-
 public class CameraUtils {
     private volatile static CameraUtils INSTANCE;
 
@@ -19,18 +11,11 @@ public class CameraUtils {
     }
 
     /**
-     * 返回进程级预览入口。
+     * 返回旧设备管理器的兼容入口。
      */
     public static synchronized CameraUtils getInstance() {
         if (INSTANCE == null) INSTANCE = new CameraUtils();
         return INSTANCE;
-    }
-
-    /**
-     * 页面绑定由统一入口选择对应后端。
-     */
-    public void setPreview(AutoFitTextureView view) {
-        CameraController.getInstance().bind(view);
     }
 
     /**

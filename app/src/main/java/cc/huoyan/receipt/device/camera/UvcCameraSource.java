@@ -3,12 +3,10 @@ package cc.huoyan.receipt.device.camera;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbManager;
-import android.content.Context;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import cc.huoyan.receipt.common.MainHandler;
 import cc.huoyan.receipt.ReceiptApplication;
 
 /**
@@ -16,17 +14,14 @@ import cc.huoyan.receipt.ReceiptApplication;
  */
 final class UvcCameraSource implements CameraSource {
     /**
-     * 进程内唯一 UVC 管理器。
+     * 每台物理设备独立持有 USB 会话和回调，不能复用另一台的监听器。
      */
-    private final CameraUsbManager camera = CameraUsbManager.getInstance();
-    /**
-     * 打开代次，用于过滤延迟协商。
-     */
-    private int generation;
-    /**
-     * 当前页面的预览。
-     */
-    private AutoFitTextureView preview;
+    private final CameraUsbManager camera;
+    private boolean started;
+
+    UvcCameraSource(CameraController.Profile profile) {
+        camera = new CameraUsbManager(profile);
+    }
 
     /**
      * 枚举设备，屏蔽 UsbDevice 类型。
@@ -34,16 +29,28 @@ final class UvcCameraSource implements CameraSource {
     @Override
     public List<CameraDeviceInfo> devices() {
         List<CameraDeviceInfo> result = new ArrayList<>();
-        // 首次预览前监控器尚未启动，设备选择必须直接枚举系统 USB 视频接口。
-        UsbManager usb = (UsbManager) ReceiptApplication.getInstance().getSystemService(Context.USB_SERVICE);
+        for (UsbDevice device : videoDevices()) {
+            result.add(new CameraDeviceInfo(CameraUsbManager.deviceId(device),
+                    (device.getProductName() == null ? "USB Camera" : device.getProductName()) + " " + device.getDeviceId()));
+        }
+        return result;
+    }
+
+    static boolean hasVideoDevice() {
+        return !videoDevices().isEmpty();
+    }
+
+    private static List<UsbDevice> videoDevices() {
+        List<UsbDevice> result = new ArrayList<>();
+        UsbManager usb = ReceiptApplication.getInstance().getSystemService(UsbManager.class);
+        if (usb == null) return result;
         for (UsbDevice device : UsbDeviceEnumerator.getDeviceList(usb).values()) {
             boolean video = device.getDeviceClass() == UsbConstants.USB_CLASS_VIDEO;
             for (int i = 0; i < device.getInterfaceCount() && !video; i++)
                 video = device.getInterface(i).getInterfaceClass() == UsbConstants.USB_CLASS_VIDEO;
-            if (!video) continue;
-            result.add(new CameraDeviceInfo(device.getDeviceId() + "_" + device.getVendorId() + "_" + device.getProductId(),
-                    (device.getProductName() == null ? "USB Camera" : device.getProductName()) + " " + device.getDeviceId()));
+            if (video) result.add(device);
         }
+        result.sort(java.util.Comparator.comparing(UsbDevice::getDeviceName));
         return result;
     }
 
@@ -71,26 +78,17 @@ final class UvcCameraSource implements CameraSource {
      */
     @Override
     public void start(AutoFitTextureView view, Callback callback) {
-        int token = ++generation;
-        if (preview != null && preview != view) camera.removePreview(preview.getSurfaceTexture());
-        preview = view;
-        view.setTransform(new android.graphics.Matrix());
-        camera.addListener("camera_source", frame -> callback.frame(frame.getNv(), frame.getWidth(), frame.getHeight()));
+        camera.removeListener("camera_source");
         camera.setErrorListener(callback::error);
-        if (camera.isCameraOpen()) {
-            camera.cameraPreview(view);
+        if (view != null) {
+            view.setTransform(new android.graphics.Matrix());
+            camera.addListener("camera_source", frame -> callback.frame(frame.getNv(), frame.getWidth(), frame.getHeight()));
+        }
+        if (started) {
+            camera.replacePreview(view);
             return;
         }
-        if (camera.isCameraRestarting()) {
-            camera.cameraPreview(view);
-            return;
-        }
-        camera.setCameraStateListener(id -> MainHandler.postDelay(() -> {
-            if (token != generation) return;
-            camera.setCameraStateListener(null);
-            camera.getCameraSize();
-            camera.setCamaraSize();
-        }, 100));
+        started = true;
         camera.startCameraPreview(view);
     }
 
@@ -99,10 +97,9 @@ final class UvcCameraSource implements CameraSource {
      */
     @Override
     public void stop() {
-        generation++;
         camera.removeListener("camera_source");
         camera.releaseCamera();
-        preview = null;
+        started = false;
     }
 
     /**

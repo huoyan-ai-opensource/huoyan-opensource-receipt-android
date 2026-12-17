@@ -37,7 +37,7 @@ interface CameraSource {
     String id();
 
     /**
-     * 绑定当前页面并替换旧预览。
+     * 接管新的页面输出，空视图只保留连接，不交付分析帧。
      */
     void start(AutoFitTextureView view, Callback callback);
 

@@ -16,7 +16,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import com.google.gson.Gson;
 
@@ -56,7 +55,7 @@ public class CaptureActivity extends ScreenActivity {
     private volatile CameraFrame latest;
     private String role, owner;
     private volatile long session;
-    private final String listenerId = "capture-" + UUID.randomUUID();
+    private CameraController.Preview binding;
     private final CameraController camera = CameraController.getInstance();
     private final Handler faceMain = new Handler(Looper.getMainLooper());
     private CameraFrame detectedFrame;
@@ -174,11 +173,7 @@ public class CaptureActivity extends ScreenActivity {
                 : getString(R.string.receipt_pages_capture_material_hint));
         if (!role.startsWith("preview"))
             UiKit.action(controls, getString("face".equals(role) ? R.string.receipt_pages_capture_and_detect_face : R.string.receipt_pages_capture_and_recognize), true, this::capture);
-        UiKit.action(controls, getString(R.string.receipt_pages_camera_reopen), false, () -> {
-            camera.unbind(preview);
-            latest = null;
-            camera.bind(preview);
-        });
+        UiKit.action(controls, getString(R.string.receipt_pages_camera_reopen), false, this::startCamera);
         UiKit.action(controls, getString(R.string.receipt_pages_back), false, this::onBackPressed);
     }
 
@@ -252,6 +247,7 @@ public class CaptureActivity extends ScreenActivity {
         super.onPostResume();
         if (!isFinishing() && faceSamplesAdapter != null) {
             samplesActive = true;
+            faceSamplesAdapter.invalidateImages();
             refreshFaceSamples();
         }
         if (!isFinishing() && recognizedStaffId > 0 && !confirmingRecognition
@@ -270,57 +266,40 @@ public class CaptureActivity extends ScreenActivity {
         if ("identify".equals(role))
             recognitionPrompt(R.string.receipt_recognition_position, false);
         latest = null;
-        SPManager sp = SPManager.getInstance();
-        String r = isFaceRole(role) ? "face" : "material";
-        camera.stopCamera();
-        String type = sp.getString(r + "_camera_type", CameraController.UVC), id = sp.getString(r + "_camera_id", "");
-        if (faceBounds != null && selectedFaceType != null) type = selectedFaceType;
-        if (faceBounds != null && selectedFaceCamera != null) id = selectedFaceCamera;
-        camera.selectType(type);
-        java.util.List<CameraDeviceInfo> devices = camera.getDevices();
-        if (faceBounds != null) {
-            selectedFaceType = type;
-            ((TextView) findViewById(R.id.faceCameraName)).setText(getString(R.string.receipt_pages_camera_disconnected));
-        }
-        // 自动选择也按当前角色重新解析，不能沿用上一角色的全局设备或写入空 ID 的分辨率。
-        if (id.isEmpty()) {
-            if (devices.isEmpty()) {
-                if ("identify".equals(role))
-                    recognitionPrompt(R.string.receipt_recognition_camera_unavailable);
-                else if (faceBounds != null)
-                    ((TextView) findViewById(R.id.faceStatus)).setText(getString(R.string.receipt_pages_camera_switch_missing));
-                else error(getString(R.string.receipt_pages_camera_role_missing));
-                return;
-            }
-            id = devices.get(0).id;
-        }
-        camera.selectCamera(id);
-        if (faceBounds != null) {
-            selectedFaceCamera = id;
-            String name = id;
-            for (CameraDeviceInfo device : devices)
-                if (device.id.equals(id)) name = device.label;
-            ((TextView) findViewById(R.id.faceCameraName)).setText(getString(R.string.receipt_pages_camera_current_prefix)
-                    + (CameraController.UVC.equals(type) ? getString(R.string.receipt_pages_camera_usb_prefix) : getString(R.string.receipt_pages_camera_builtin_prefix)) + ReceiptText.message(this, name));
-        }
-        sp.putString(CameraController.CAMERA2.equals(type) ? "camera2_resolution_" + id : "fbl_" + id, sp.getString(r + "_resolution", "1280*720"));
-        sp.putInt("cameraRotation", sp.getInt(r + "_rotation", 0));
-        camera.setMirrorEnabled(sp.getBoolean(r + "_mirror"));
-        long active = session;
-        camera.addListener(listenerId, frame -> {
-            if (active == session) {
-                latest = frame;
-            }
-        });
-        if ("identify".equals(role)) {
-            camera.bind(preview, message -> {
-                if (active != session || isFinishing() || recognizedStaffId > 0) return;
-                clearFace();
-                latest = null;
-                android.util.Log.w("ReceiptFace", "人脸相机不可用：" + message);
+        CameraController.Profile profile = camera.profile(isFaceRole(role) ? "face" : "material",
+                selectedFaceType, selectedFaceCamera);
+        if (profile == null) {
+            if (binding != null) binding.close();
+            binding = null;
+            if (faceBounds != null)
+                ((TextView) findViewById(R.id.faceCameraName)).setText(getString(R.string.receipt_pages_camera_disconnected));
+            if ("identify".equals(role))
                 recognitionPrompt(R.string.receipt_recognition_camera_unavailable);
-            });
-        } else camera.bind(preview);
+            else if (faceBounds != null)
+                ((TextView) findViewById(R.id.faceStatus)).setText(getString(R.string.receipt_pages_camera_switch_missing));
+            else error(getString(R.string.receipt_pages_camera_role_missing));
+            return;
+        }
+        if (faceBounds != null) {
+            selectedFaceType = profile.type;
+            selectedFaceCamera = profile.device.id;
+            ((TextView) findViewById(R.id.faceCameraName)).setText(getString(R.string.receipt_pages_camera_current_prefix)
+                    + (CameraController.UVC.equals(profile.type) ? getString(R.string.receipt_pages_camera_usb_prefix) : getString(R.string.receipt_pages_camera_builtin_prefix)) + ReceiptText.message(this, profile.device.label));
+        }
+        long active = session;
+        binding = camera.bind(preview, profile, false, frame -> {
+            if (active == session && camera.isCurrent(frame)) latest = frame;
+        }, "identify".equals(role) ? message -> {
+            if (active != session || isFinishing() || recognizedStaffId > 0) return;
+            clearFace();
+            latest = null;
+            android.util.Log.w("ReceiptFace", "人脸相机不可用：" + message);
+            recognitionPrompt(R.string.receipt_recognition_camera_unavailable);
+        } : null, null, () -> {
+            latest = null;
+            lastDetectionFrame = null;
+            if (faceBounds != null) clearFace();
+        });
         if (faceBounds != null) {
             faceMain.removeCallbacks(faceTick);
             faceMain.post(faceTick);
@@ -342,7 +321,7 @@ public class CaptureActivity extends ScreenActivity {
         }
         long token = session;
         // 学习已持有独立只读帧，预览继续出帧不会改变本次登记图片。
-        if (!"enroll".equals(role)) camera.pausePreview();
+        if (!"enroll".equals(role) && binding != null) binding.pause();
         if (faceBounds != null) clearFace();
         latest = null;
         if ("enroll".equals(role)) {
@@ -402,7 +381,7 @@ public class CaptureActivity extends ScreenActivity {
         recognizedStaffId = staff.id;
         recognizedStaffName = staff.name;
         faceMain.removeCallbacks(faceTick);
-        camera.pausePreview();
+        if (binding != null) binding.pause();
         latest = null;
         detectedFrame = null;
         StaffRecognitionDialog.create(staff.id, staff.name)
@@ -452,12 +431,14 @@ public class CaptureActivity extends ScreenActivity {
         task(getString(R.string.receipt_face_learning), () -> {
             Nv21Rgb.Frame pixels = Nv21Rgb.convert(frame.getNv(), frame.getWidth(), frame.getHeight(), 0);
             requireEnrollmentSession(token);
-            // 复检和登记使用同一帧，切相机或退到后台后不得再提交。
+            // 用同一帧的单脸复检框裁图。SDK 将登记输入同时用作学习和样本保存。
+            float[] bounds;
             try (HuoyanReceiptClient sdk = ReceiptSdk.open()) {
-                sdk.detectSingleFace(pixels.pixels, pixels.width, pixels.height);
+                bounds = sdk.detectSingleFaceBounds(pixels.pixels, pixels.width, pixels.height);
             }
+            Nv21Rgb.Frame sample = pixels.cropFace(bounds);
             requireEnrollmentSession(token);
-            return ReceiptApplication.getInstance().staffFaces.enroll(enrollmentStaffId, pixels.pixels, pixels.width, pixels.height);
+            return ReceiptApplication.getInstance().staffFaces.enroll(enrollmentStaffId, sample.pixels, sample.width, sample.height);
         }, staff -> {
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_STAFF_ID, staff.id)
                     .putExtra(EXTRA_STAFF_NAME, staff.name).putExtra("role", role));
@@ -539,6 +520,7 @@ public class CaptureActivity extends ScreenActivity {
                 // 确认后重新读取该人员的实际样本，返回前台也可安全完成原单张删除。
                 return service.removeSample(enrollmentStaffId, uid);
             }, samples -> {
+                faceSamplesAdapter.unmarkCaptured(uid);
                 showFaceSamples(samples);
                 refreshFaceSamples();
             });
@@ -605,6 +587,7 @@ public class CaptureActivity extends ScreenActivity {
     protected void onTaskFailure(Exception e) {
         super.onTaskFailure(e);
         if (faceSamplesAdapter != null) {
+            faceSamplesAdapter.invalidateImages();
             showFaceSamplesPending(R.string.receipt_face_samples_check);
             resumeEnrollmentCamera();
             refreshFaceSamples();
@@ -612,7 +595,8 @@ public class CaptureActivity extends ScreenActivity {
         }
         if (preview != null) {
             latest = null;
-            camera.resumePreview();
+            if (binding != null) binding.resume();
+            else startCamera();
         }
     }
 
@@ -647,8 +631,8 @@ public class CaptureActivity extends ScreenActivity {
         session++;
         confirmingRecognition = false;
         latest = null;
-        camera.removeListener(listenerId);
-        if (preview != null) camera.unbind(preview);
+        if (binding != null) binding.close();
+        binding = null;
         super.onPause();
     }
 
@@ -674,23 +658,15 @@ public class CaptureActivity extends ScreenActivity {
 
     private void switchFaceCamera() {
         if (busy || recognizedStaffId > 0) return;
-        String currentType = camera.type();
-        session++;
-        clearFace();
-        latest = null;
-        camera.unbind(preview);
+        String currentType = selectedFaceType == null ? camera.type() : selectedFaceType;
         java.util.List<String> labels = new java.util.ArrayList<>(), values = new java.util.ArrayList<>();
         for (String type : new String[]{CameraController.UVC, CameraController.CAMERA2}) {
-            camera.selectType(type);
-            for (CameraDeviceInfo device : camera.getDevices()) {
+            for (CameraDeviceInfo device : camera.getDevices(type)) {
                 labels.add((CameraController.UVC.equals(type) ? getString(R.string.receipt_pages_camera_usb_label_prefix) : getString(R.string.receipt_pages_camera_builtin_label_prefix)) + ReceiptText.message(this, device.label) + " (" + device.id + ")");
                 values.add(type + "\n" + device.id);
             }
         }
-        selectedFaceType = currentType;
-        startCamera();
         if (values.isEmpty()) {
-            camera.selectType(currentType);
             ((TextView) findViewById(R.id.faceStatus)).setText(getString(R.string.receipt_pages_camera_missing));
             return;
         }

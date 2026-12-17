@@ -1,8 +1,5 @@
 package cc.huoyan.receipt.device.camera;
 
-import cc.huoyan.receipt.R;
-import cc.huoyan.receipt.ui.ReceiptText;
-
 import android.graphics.SurfaceTexture;
 import android.hardware.usb.UsbDevice;
 import android.os.Build;
@@ -16,6 +13,8 @@ import android.view.TextureView;
 import com.herohan.uvcapp.CameraHelper;
 import com.herohan.uvcapp.ICameraHelper;
 
+import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.ui.ReceiptText;
 import cc.huoyan.receipt.data.SPManager;
 
 import com.serenegiant.usb.Size;
@@ -25,7 +24,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiConsumer;
 
 
 public class CameraUsbManager {
@@ -34,7 +32,11 @@ public class CameraUsbManager {
         void onFrame(CameraUsbEntity entity);
     }
 
-    private static Map<String, CameraUsbManagerListener> listenerMap = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, CameraUsbManagerListener> listenerMap = new java.util.concurrent.ConcurrentHashMap<>();
+    private final CameraController.Profile profile;
+    private boolean streaming;
+    private volatile int outputGeneration;
+    private Size displaySize;
     private static final String TAG = CameraUsbManager.class.getSimpleName();
     public volatile static CameraUsbManager INSTANCE;
 
@@ -64,28 +66,28 @@ public class CameraUsbManager {
         @Override
         public void handleMessage(Message msg) {
             if (!usbDeviceHashMap.keySet().isEmpty()) {
-                if (!selected) {
+                // 恢复下层窗口时，指定镜头可能已被拔掉。只允许未指定 ID 的请求选择首台设备。
+                if (!selected && mCameraViewMain != null && TextUtils.isEmpty(currentCameraId)) {
                     UsbDevice usbDevice = usbDeviceHashMap.get(usbDeviceHashMap.keySet().iterator().next());
                     currentCameraId = usbDevice.getDeviceId() + "_" + usbDevice.getVendorId() + "_" + usbDevice.getProductId();
                     Log.d(TAG, "CameraId: " + currentCameraId);
                     SPManager.getInstance().putString("usb_camera", currentCameraId);
                     mCameraHelper.selectDevice(usbDevice);
                     selected = true;
-                } else {
-                    handler.sendEmptyMessageDelayed(1, 200);
                 }
             }
         }
     };
 
 
-    private CameraUsbManager() {
+    CameraUsbManager(CameraController.Profile profile) {
+        this.profile = profile;
     }
 
     /**
      * USB 会话代次，过滤释放后已投递的回调。
      */
-    private int sessionGeneration;
+    private volatile int sessionGeneration;
     private CameraStateListener cameraStateListener;
     /**
      * 当前后端错误出口，释放时清除。
@@ -106,12 +108,17 @@ public class CameraUsbManager {
         sessionGeneration++;
         handler.removeCallbacksAndMessages(null);
         cameraRestarting = false;
+        streaming = false;
+        outputGeneration++;
+        displaySize = null;
         cameraStateListener = null;
         errorListener = null;
         selected = false;
         previewPaused = false;
+        if (mCameraViewMain != null) mCameraViewMain.removeOnLayoutChangeListener(layoutListener);
         if (mCameraHelper != null) {
             mCameraHelper.setStateCallback(null);
+            mCameraHelper.stopPreview();
             mCameraHelper.closeCamera();
             mCameraHelper.release();
             mCameraHelper = null;
@@ -136,18 +143,27 @@ public class CameraUsbManager {
         if (INSTANCE == null) {
             synchronized (CameraUsbManager.class) {
                 if (INSTANCE == null) {
-                    INSTANCE = new CameraUsbManager();
+                    INSTANCE = new CameraUsbManager(null);
                 }
             }
         }
         return INSTANCE;
     }
 
+    static String deviceId(UsbDevice device) {
+        return device.getDeviceId() + "_" + device.getVendorId() + "_" + device.getProductId();
+    }
+
     private void selectDevice(UsbDevice device) {
-        String cameraId = device.getDeviceId() + "_" + device.getVendorId() + "_" + device.getProductId();
+        String cameraId = deviceId(device);
         Log.d(TAG, "cameraId：" + cameraId);
         Log.d(TAG, "currentCameraId：" + currentCameraId);
-        if (!TextUtils.isEmpty(currentCameraId) && cameraId.contains(currentCameraId)) {
+        if (!selected && cameraId.equals(currentCameraId)) {
+            if (mCameraViewMain == null && !CameraController.usbAuthorized(cameraId)) {
+                if (errorListener != null)
+                    errorListener.accept(ReceiptText.get(R.string.receipt_runtime_usb_camera_permission_was_cancelled));
+                return;
+            }
             mCameraHelper.selectDevice(device);
             Log.d(TAG, "CameraId: " + currentCameraId);
             selected = true;
@@ -193,22 +209,24 @@ public class CameraUsbManager {
             Log.d(TAG, "onCameraOpen:");
             cameraRestarting = false;
 
-            mCameraHelper.startPreview();
             Size size = mCameraHelper.getPreviewSize();
-            if (size != null) {
-                if (cameraSize == null) {
-                    cameraSize = size;
-                }
-                int width = size.width;
-                int height = size.height;
-                //auto aspect ratio
-                // 崩溃修复（2026-08-27，C50 真机）：切换摄像头时 startCameraPreview(mCameraViewMain)
-                // 传入的 surfaceView 可能未 attach（mCameraViewMain 为 null），此处空引用导致 FATAL NPE。
-                if (mCameraViewMain != null) {
-                    mCameraViewMain.setAspectRatio(width, height);
-                }
-
+            if (size == null) {
+                if (errorListener != null)
+                    errorListener.accept(ReceiptText.get(R.string.receipt_pages_camera_frame_check));
+                return;
             }
+            cameraSize = size;
+            displaySize = size;
+            // 首开拿到驱动支持列表后先确定业务尺寸，再交付第一帧，避免默认大图覆盖设置。
+            if (profile != null) {
+                for (Size option : getCameraSize()) {
+                    if (profile.resolution.equals(option.width + "*" + option.height)) {
+                        cameraSize = option;
+                        break;
+                    }
+                }
+            }
+            updateStream();
 
             if (mCameraViewMain != null && mCameraViewMain.isAvailable() && mCameraViewMain.getSurfaceTexture() != null) {
                 mCameraHelper.addSurface(mCameraViewMain.getSurfaceTexture(), false);
@@ -217,18 +235,6 @@ public class CameraUsbManager {
             if (mCameraView != null && mCameraView.isAvailable() && mCameraView.getSurfaceTexture() != null) {
                 mCameraHelper.addSurface(mCameraView.getSurfaceTexture(), false);
             }
-            mCameraHelper.setFrameCallback(frame -> {
-
-                byte[] nv21 = new byte[frame.remaining()];
-                frame.get(nv21, 0, nv21.length);
-                if (mirrorEnabled) Nv21Mirror.mirror(nv21, size.width, size.height);
-                listenerMap.forEach(new BiConsumer<String, CameraUsbManagerListener>() {
-                    @Override
-                    public void accept(String s, CameraUsbManagerListener listener) {
-                        listener.onFrame(new CameraUsbEntity(nv21, size.width, size.height));
-                    }
-                });
-            }, UVCCamera.PIXEL_FORMAT_NV21);
 
             if (cameraStateListener != null) {
                 cameraStateListener.onConnect(currentCameraId);
@@ -275,25 +281,29 @@ public class CameraUsbManager {
             /** 设备授权后打开当前相机。 */
             @Override
             public void onDeviceOpen(UsbDevice d, boolean first) {
-                if (token == sessionGeneration) mStateListener.onDeviceOpen(d, first);
+                if (token == sessionGeneration && currentCameraId.equals(deviceId(d)))
+                    mStateListener.onDeviceOpen(d, first);
             }
 
             /** 当前相机就绪后挂接预览。 */
             @Override
             public void onCameraOpen(UsbDevice d) {
-                if (token == sessionGeneration) mStateListener.onCameraOpen(d);
+                if (token == sessionGeneration && currentCameraId.equals(deviceId(d)))
+                    mStateListener.onCameraOpen(d);
             }
 
             /** 旧会话关闭不能移除新预览。 */
             @Override
             public void onCameraClose(UsbDevice d) {
-                if (token == sessionGeneration) mStateListener.onCameraClose(d);
+                if (token == sessionGeneration && currentCameraId.equals(deviceId(d)))
+                    mStateListener.onCameraClose(d);
             }
 
             /** 当前设备关闭事件。 */
             @Override
             public void onDeviceClose(UsbDevice d) {
-                if (token == sessionGeneration) mStateListener.onDeviceClose(d);
+                if (token == sessionGeneration && currentCameraId.equals(deviceId(d)))
+                    mStateListener.onDeviceClose(d);
             }
 
             /** 拔出当前设备后由统一入口提示。 */
@@ -301,7 +311,7 @@ public class CameraUsbManager {
             public void onDetach(UsbDevice d) {
                 if (token != sessionGeneration) return;
                 mStateListener.onDetach(d);
-                String id = d.getDeviceId() + "_" + d.getVendorId() + "_" + d.getProductId();
+                String id = deviceId(d);
                 if (id.equals(currentCameraId) && errorListener != null)
                     errorListener.accept(ReceiptText.get(R.string.receipt_runtime_usb_camera_disconnected));
             }
@@ -309,13 +319,15 @@ public class CameraUsbManager {
             /** 用户取消授权后停止在途标志。 */
             @Override
             public void onCancel(UsbDevice d) {
-                if (token == sessionGeneration) mStateListener.onCancel(d);
+                if (token == sessionGeneration && currentCameraId.equals(deviceId(d)))
+                    mStateListener.onCancel(d);
             }
 
             /** 驱动错误统一使用项目提示。 */
             @Override
             public void onError(UsbDevice d, com.herohan.uvcapp.CameraException e) {
-                if (token != sessionGeneration) return;
+                if (token != sessionGeneration || (d != null && !currentCameraId.equals(deviceId(d))))
+                    return;
                 cameraRestarting = false;
                 if (errorListener != null)
                     errorListener.accept(ReceiptText.get(R.string.receipt_runtime_usb_camera_open_failed, e.getMessage()));
@@ -331,16 +343,91 @@ public class CameraUsbManager {
         }
         selected = false;
         mCameraHelper = new CameraHelper();
-        this.currentCameraId = SPManager.getInstance().getString("usb_camera", getDefaultId(1));
+        streaming = false;
+        outputGeneration++;
+        displaySize = null;
+        this.currentCameraId = profile == null ? SPManager.getInstance().getString("usb_camera", getDefaultId(1))
+                : profile.device.id;
         mCameraViewMain = cameraViewMain;
+        if (mCameraViewMain != null) mCameraViewMain.addOnLayoutChangeListener(layoutListener);
         applyMirror(mCameraViewMain);
         previewPaused = false;
         usbDeviceHashMap.clear();
         // 重开在途置位（onCameraOpen 清零）：设备选择/打开全程相机未开，调用方
         // 据此跳过重复发起（2026-08-27 用户反馈① 振荡根因）
         cameraRestarting = true;
-        mCameraHelper.setStateCallback(guardedCallback(++sessionGeneration));
+        int token = ++sessionGeneration;
+        mCameraHelper.setStateCallback(guardedCallback(token));
         handler.sendEmptyMessageDelayed(1, 500);
+        handler.postDelayed(() -> {
+            if (token == sessionGeneration && cameraRestarting && errorListener != null)
+                errorListener.accept(ReceiptText.get(R.string.receipt_pages_camera_frame_check));
+        }, 10000);
+    }
+
+    /**
+     * 保留已协商的 USB 连接，仅替换显示输出，空闲时不持有页面纹理。
+     */
+    void replacePreview(AutoFitTextureView view) {
+        if (mCameraViewMain == view) return;
+        if (mCameraViewMain != null) {
+            mCameraViewMain.removeOnLayoutChangeListener(layoutListener);
+            removeSurfaceQuietly(mCameraViewMain.getSurfaceTexture());
+        }
+        mCameraViewMain = view;
+        if (view != null) view.addOnLayoutChangeListener(layoutListener);
+        applyMirror(view);
+        if (cameraRestarting || cameraSize == null || mCameraHelper == null) return;
+        updateStream();
+        if (view == null) return;
+        if (view.isAvailable() && view.getSurfaceTexture() != null)
+            mCameraHelper.addSurface(view.getSurfaceTexture(), false);
+    }
+
+    /**
+     * 空闲时保留已协商的连接，停掉 USB 视频流和分析输出。
+     */
+    private void updateStream() {
+        boolean visible = mCameraViewMain != null || mCameraView != null;
+        boolean frames = visible && !listenerMap.isEmpty();
+        int token = ++outputGeneration;
+        if (streaming) {
+            // 重拍凭证也会切换预览。两项操作在同一相机队列执行，先停流并等待采集线程退出，
+            // 再清除 JNI 回调，避免正在转换的帧回调到空对象。
+            mCameraHelper.stopPreview();
+            mCameraHelper.setFrameCallback(null, UVCCamera.PIXEL_FORMAT_NV21);
+            streaming = false;
+        }
+        Size size = cameraSize;
+        if (size.width != displaySize.width || size.height != displaySize.height
+                || size.fps != displaySize.fps || size.type != displaySize.type) {
+            mCameraHelper.setPreviewSize(size);
+            displaySize = size;
+        }
+        if (!visible) return;
+        int angle = profile == null ? 0 : profile.rotation;
+        int width = angle % 180 == 0 ? size.width : size.height;
+        int height = angle % 180 == 0 ? size.height : size.width;
+        if (mCameraViewMain != null) {
+            mCameraViewMain.setAspectRatio(width, height);
+            rotatePreview(mCameraViewMain);
+        }
+        if (frames) {
+            CameraUsbManagerListener[] targets = listenerMap.values().toArray(new CameraUsbManagerListener[0]);
+            mCameraHelper.setFrameCallback(frame -> {
+                if (token != outputGeneration || frame.remaining() != size.width * size.height * 3 / 2)
+                    return;
+                byte[] nv21 = new byte[frame.remaining()];
+                frame.get(nv21, 0, nv21.length);
+                nv21 = YuvFrames.rotate(nv21, size.width, size.height, angle);
+                if (mirrorEnabled) Nv21Mirror.mirror(nv21, width, height);
+                if (token != outputGeneration) return;
+                for (CameraUsbManagerListener listener : targets)
+                    listener.onFrame(new CameraUsbEntity(nv21, width, height));
+            }, UVCCamera.PIXEL_FORMAT_NV21);
+        }
+        streaming = true;
+        mCameraHelper.startPreview();
     }
 
     /**
@@ -407,6 +494,9 @@ public class CameraUsbManager {
     }
 
     public List<Size> getCameraSize() {
+        // 设备打开时读取一次，协商期间的设置页只看本连接的缓存，避免主线程等待 USB。
+        if (cameraRestarting || cameraSize == null || !cameraSizeList.isEmpty())
+            return cameraSizeList;
         List<Size> sizeList = mCameraHelper == null ? null : mCameraHelper.getSupportedSizeList();
         if (sizeList == null || sizeList.isEmpty()) {
             return cameraSizeList;
@@ -419,6 +509,7 @@ public class CameraUsbManager {
             type = cameraSize.type;
         }
         for (Size size : sizeList) {
+            if (size.width <= 0 || size.height <= 0) continue;
             if (size.type == type) {
                 cameraSizeList.add(size);
             }
@@ -427,7 +518,8 @@ public class CameraUsbManager {
     }
 
     public void getPreviewSize() {
-        String fbl = SPManager.getInstance().getString("fbl_" + currentCameraId, "0");
+        String fbl = profile == null ? SPManager.getInstance().getString("fbl_" + currentCameraId, "0")
+                : profile.resolution;
         int width = CameraPreviewSize.width;
         int height = CameraPreviewSize.height;
         if (!TextUtils.isEmpty(fbl)) {
@@ -525,7 +617,7 @@ public class CameraUsbManager {
 
     //旋转摄像头
     public void rotateBy() {
-        rotation = SPManager.getInstance().getInt("cameraRotation", 180);
+        rotation = profile == null ? SPManager.getInstance().getInt("cameraRotation", 180) : profile.rotation;
         if (mCameraHelper != null) {
             mCameraHelper.setPreviewConfig(
                     mCameraHelper.getPreviewConfig().setRotation(rotation));
@@ -537,9 +629,23 @@ public class CameraUsbManager {
      */
     public void setMirrorEnabled(boolean enabled) {
         mirrorEnabled = enabled;
-        SPManager.getInstance().putBoolean("cameraMirror", enabled);
+        if (profile == null) SPManager.getInstance().putBoolean("cameraMirror", enabled);
         applyMirror(mCameraViewMain);
         applyMirror(mCameraView);
+    }
+
+    private final android.view.View.OnLayoutChangeListener layoutListener =
+            (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> rotatePreview((TextureView) v);
+
+    // 预览与 NV21 使用相同的顺时针角度，镜像在转正后应用。
+    private void rotatePreview(TextureView view) {
+        int angle = profile == null ? 0 : profile.rotation;
+        float w = view.getWidth(), h = view.getHeight();
+        if (w == 0 || h == 0 || angle == 0) return;
+        android.graphics.Matrix matrix = new android.graphics.Matrix();
+        matrix.setRotate(angle, w / 2, h / 2);
+        if (angle % 180 != 0) matrix.postScale(w / h, h / w, w / 2, h / 2);
+        view.setTransform(matrix);
     }
 
     private void applyMirror(TextureView view) {

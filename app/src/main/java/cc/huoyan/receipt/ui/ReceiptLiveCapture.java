@@ -12,15 +12,12 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Supplier;
 
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.ReceiptApplication;
-import cc.huoyan.receipt.data.SPManager;
 import cc.huoyan.receipt.device.camera.AutoFitTextureView;
 import cc.huoyan.receipt.device.camera.CameraController;
-import cc.huoyan.receipt.device.camera.CameraDeviceInfo;
 import cc.huoyan.receipt.device.camera.CameraFrame;
 import cc.huoyan.receipt.device.camera.MaterialRgbFrame;
 import cc.huoyan.receipt.device.camera.RecognizeAreaCrop;
@@ -78,7 +75,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
     private static final long RETRY_TAP_WINDOW_MS = 600L;
     private final CameraController camera = CameraController.getInstance();
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final String id = "receipt-live-" + UUID.randomUUID();
+    private CameraController.Preview binding;
     private final AutoFitTextureView preview;
     private final Listener listener;
     private final WeighingCycle cycle;
@@ -137,27 +134,21 @@ final class ReceiptLiveCapture implements AutoCloseable {
 
     void start() {
         if (closed) return;
-        SPManager sp = SPManager.getInstance();
-        camera.stopCamera();
-        String type = sp.getString("material_camera_type", CameraController.UVC);
-        camera.selectType(type);
-        String device = sp.getString("material_camera_id", "");
-        if (device.isEmpty()) {
-            List<CameraDeviceInfo> devices = camera.getDevices();
-            if (devices.isEmpty()) {
-                listener.error(preview.getContext().getString(R.string.receipt_pages_camera_material_missing));
-                return;
-            }
-            device = devices.get(0).id;
+        CameraController.Profile profile = camera.profile("material", null, null);
+        if (profile == null) {
+            listener.error(preview.getContext().getString(R.string.receipt_pages_camera_material_missing));
+            return;
         }
-        camera.selectCamera(device);
-        sp.putString(CameraController.CAMERA2.equals(type) ? "camera2_resolution_" + device : "fbl_" + device,
-                sp.getString("material_resolution", "1280*720"));
-        sp.putInt("cameraRotation", sp.getInt("material_rotation", 0));
-        camera.setMirrorEnabled(sp.getBoolean("material_mirror"));
-        camera.addListener(id, frame -> latest = frame);
-        camera.bind(preview, null, () -> {
+        binding = camera.bind(preview, profile, false, frame -> {
+            if (!closed && camera.isCurrent(frame)) latest = frame;
+        }, null, () -> {
             if (!closed) listener.previewReady();
+        }, () -> {
+            latest = null;
+            ++requestGeneration;
+            matches.reset();
+            resetRetryMatches();
+            if (!closed) clearBoxes();
         });
         main.post(tick);
     }
@@ -180,6 +171,15 @@ final class ReceiptLiveCapture implements AutoCloseable {
         if (wasLocked) {
             showWeightStatus(now);
         }
+    }
+
+    void resetScale() {
+        if (closed) return;
+        pauseRecognition();
+        lastDispatchedAt = Math.max(lastDispatchedAt, SystemClock.elapsedRealtime());
+        latest = null;
+        clearBoxes();
+        unavailable();
     }
 
     void unavailable() {
@@ -578,7 +578,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
         main.removeCallbacks(tick);
         latest = null;
         clearBoxes();
-        camera.removeListener(id);
-        camera.unbind(preview);
+        if (binding != null) binding.close();
+        binding = null;
     }
 }

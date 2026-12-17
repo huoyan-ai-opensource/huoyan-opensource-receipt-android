@@ -9,7 +9,6 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 import cc.huoyan.receipt.R;
@@ -34,7 +33,8 @@ final class CameraSettingsPanel {
     private final CameraController camera = CameraController.getInstance();
     private final AutoFitTextureView preview;
     private final ResizableDashedBoxView recognizeArea;
-    private final String listenerId = "settings-" + UUID.randomUUID();
+    private CameraController.Preview binding;
+    private final Runnable resumePreview = this::startWhenResumed;
     private String role;
     private long generation;
 
@@ -87,8 +87,7 @@ final class CameraSettingsPanel {
                 }));
         row(R.id.settingsDevice, host.getString(R.string.receipt_pages_camera_select), id.isEmpty() ? host.getString(R.string.receipt_pages_camera_auto) : id + "  ›", () -> {
             List<String> labels = new ArrayList<>(), ids = new ArrayList<>();
-            camera.selectType(type);
-            for (CameraDeviceInfo device : camera.getDevices()) {
+            for (CameraDeviceInfo device : camera.getDevices(type)) {
                 labels.add(ReceiptText.message(host, device.label));
                 ids.add(device.id);
             }
@@ -101,10 +100,16 @@ final class CameraSettingsPanel {
             });
         });
         row(R.id.settingsResolution, host.getString(R.string.receipt_pages_camera_resolution), preferences.getString(role + "_resolution", "1280*720") + "  ›", () -> {
+            CameraController.Preview current = binding;
+            if (current == null || !current.active()) {
+                host.error(host.getString(R.string.receipt_pages_camera_disconnected));
+                return;
+            }
             List<String> sizes = new ArrayList<>();
-            for (CameraSize size : camera.getCameraSize())
+            for (CameraSize size : current.sizes())
                 if (!sizes.contains(size.key())) sizes.add(size.key());
             chooser.choose(host.getString(R.string.receipt_pages_camera_select_resolution), sizes, sizes, selected -> {
+                if (current != binding || !current.active()) return;
                 if (selected.equals(preferences.getString(role + "_resolution", "1280*720")))
                     return;
                 preferences.putString(role + "_resolution", selected);
@@ -144,44 +149,47 @@ final class CameraSettingsPanel {
         });
     }
 
+    private void startWhenResumed() {
+        if (host.getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+            start();
+    }
+
     void start() {
         stop();
-        if (!host.getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+        if (!host.getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            // onResume 分发时宿主仍可能在 STARTED，等本次生命周期回调完成再挂接。
+            if (host.getLifecycle().getCurrentState() == androidx.lifecycle.Lifecycle.State.STARTED)
+                preview.post(resumePreview);
             return;
+        }
         if (host.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             host.requestPermissions(new String[]{Manifest.permission.CAMERA}, 72);
             return;
         }
         String type = preferences.getString(role + "_camera_type", CameraController.UVC);
-        camera.selectType(type);
-        String id = preferences.getString(role + "_camera_id", "");
-        List<CameraDeviceInfo> devices = camera.getDevices();
-        if (id.isEmpty() && !devices.isEmpty()) id = devices.get(0).id;
-        if (id.isEmpty()) return;
-        for (CameraDeviceInfo device : devices) {
-            if (device.id.equals(id)) {
-                ((TextView) host.findViewById(R.id.settingsDevice).findViewById(R.id.settingValue))
-                        .setText(ReceiptText.message(host, device.label));
-                break;
-            }
+        CameraController.Profile profile = camera.profile(role, null, null);
+        if (profile == null) return;
+        if (!type.equals(profile.type)) {
+            // 仅自动选择时才会回退到另一种实际存在的后端。
+            preferences.putString(role + "_camera_type", profile.type);
+            configure();
         }
-        camera.selectCamera(id);
-        preferences.putString(CameraController.CAMERA2.equals(type) ? "camera2_resolution_" + id : "fbl_" + id, preferences.getString(role + "_resolution", "1280*720"));
-        preferences.putInt("cameraRotation", preferences.getInt(role + "_rotation", 0));
-        camera.setMirrorEnabled(preferences.getBoolean(role + "_mirror"));
+        ((TextView) host.findViewById(R.id.settingsDevice).findViewById(R.id.settingValue))
+                .setText(ReceiptText.message(host, profile.device.label));
         long active = generation;
         java.util.concurrent.atomic.AtomicBoolean firstFrame = new java.util.concurrent.atomic.AtomicBoolean();
-        camera.addListener(listenerId, frame -> {
+        binding = camera.bind(preview, profile, false, frame -> {
             if (firstFrame.getAndSet(true)) return;
             host.runOnUiThread(() -> {
-                if (generation != active) return;
+                if (generation != active || !camera.isCurrent(frame) || binding == null || !binding.active())
+                    return;
                 host.findViewById(R.id.settingsPreviewEmpty).setVisibility(View.GONE);
                 if ("material".equals(role)) {
                     recognizeArea.setOriginalImageSize(frame.getWidth(), frame.getHeight());
                     recognizeArea.setVisibility(View.VISIBLE);
                 }
                 // 设备可能协商到另一支持尺寸，首帧后以实际输出回显并保存当前角色。
-                for (CameraSize size : camera.getCameraSize()) {
+                for (CameraSize size : binding.sizes()) {
                     if ((size.width == frame.getWidth() && size.height == frame.getHeight())
                             || (size.width == frame.getHeight() && size.height == frame.getWidth())) {
                         preferences.putString(role + "_resolution", size.key());
@@ -190,14 +198,14 @@ final class CameraSettingsPanel {
                     }
                 }
             });
-        });
-        camera.bind(preview);
+        }, null, null, () -> firstFrame.set(false));
     }
 
     void stop() {
         generation++;
-        camera.removeListener(listenerId);
-        camera.unbind(preview);
+        preview.removeCallbacks(resumePreview);
+        if (binding != null) binding.close();
+        binding = null;
         host.findViewById(R.id.settingsPreviewEmpty).setVisibility(View.VISIBLE);
         recognizeArea.setVisibility(View.GONE);
     }

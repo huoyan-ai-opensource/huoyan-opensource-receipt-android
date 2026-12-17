@@ -4,6 +4,7 @@ import android.app.Application;
 
 import cc.huoyan.receipt.common.ui.ToastEx;
 import cc.huoyan.receipt.data.ReceiptStore;
+import cc.huoyan.receipt.device.camera.CameraLifecycle;
 import cc.huoyan.receipt.domain.RecognitionPolicy;
 import cc.huoyan.receipt.domain.StaffFaceService;
 import cc.huoyan.receipt.sdk.ReceiptFaceEngine;
@@ -34,6 +35,7 @@ public final class ReceiptApplication extends Application {
         super.onCreate();
         instance = this;
         ToastEx.initialize(this);
+        registerActivityLifecycleCallbacks(new CameraLifecycle());
         store = new ReceiptStore(this);
         staffFaces = new StaffFaceService(store, new ReceiptFaceEngine());
         ReceiptSdk.start();

@@ -77,13 +77,13 @@ public final class MaterialRgbFrame {
             throw new IllegalArgumentException("物料裁剪区域无效");
         if (area.left == 0 && area.top == 0 && area.right == width && area.bottom == height)
             return this;
-        long pixels = (long) area.width() * area.height();
-        if (area.width() > MAX_IMAGE_EDGE || area.height() > MAX_IMAGE_EDGE || pixels > MAX_IMAGE_PIXELS)
+        long pixelCount = (long) area.width() * area.height();
+        if (area.width() > MAX_IMAGE_EDGE || area.height() > MAX_IMAGE_EDGE || pixelCount > MAX_IMAGE_PIXELS)
             throw new IllegalArgumentException("物料 RGB888 图像超过 4096 边长或 8 Mi 像素限制");
         int rowBytes = area.width() * 3;
         byte[] output = new byte[rowBytes * area.height()];
         for (int row = 0; row < area.height(); row++)
-            System.arraycopy(pixels, ((area.top + row) * width + area.left) * 3,
+            System.arraycopy(this.pixels, ((area.top + row) * width + area.left) * 3,
                     output, row * rowBytes, rowBytes);
         return new MaterialRgbFrame(output, area.width(), area.height());
     }

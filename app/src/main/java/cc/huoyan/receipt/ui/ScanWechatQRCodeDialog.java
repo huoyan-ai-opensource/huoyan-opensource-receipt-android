@@ -12,19 +12,19 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 import cc.huoyan.receipt.device.camera.AutoFitTextureView;
 import cc.huoyan.receipt.device.camera.CameraFrame;
 import cc.huoyan.receipt.device.camera.CameraController;
-import cc.huoyan.receipt.device.camera.CameraUtils;
+import cc.huoyan.receipt.device.camera.CameraDeviceInfo;
 import cc.huoyan.receipt.common.ui.WindowUtil;
 
 /**
  * 扫码预览视图；会话节流及解码交由 Presenter，宿主继续处理二维码业务。
  */
-public class ScanWechatQRCodeDialog extends DialogFragment implements QrScanPresenter.View {
+public class ScanWechatQRCodeDialog extends ImmersiveDialogFragment implements QrScanPresenter.View {
     /**
      * 相机预览控件，仅在主线程访问。
      */
@@ -50,9 +50,10 @@ public class ScanWechatQRCodeDialog extends DialogFragment implements QrScanPres
      */
     private CameraController cameraController;
     /**
-     * 页面实例独立的订阅键，旧页面销毁不能移除新订阅。
+     * 扫码窗口独立持有临时镜头和预览申请，退出时归还下层窗口。
      */
-    private final String cameraListenerKey = getClass().getSimpleName() + "@" + System.identityHashCode(this);
+    private CameraController.Profile profile;
+    private CameraController.Preview binding;
     /**
      * 最新规范化帧，扫码与识别共享同一图像方向。
      */
@@ -107,18 +108,44 @@ public class ScanWechatQRCodeDialog extends DialogFragment implements QrScanPres
         previewImageHeight = 0;
         worker = java.util.concurrent.Executors.newSingleThreadExecutor();
         presenter = new QrScanPresenter(this, worker, ui::post, android.os.SystemClock::elapsedRealtime);
-        QrScanPresenter session = presenter;
-        cameraController.addListener(cameraListenerKey, new CameraController.FrameListener() {
-            /** 相机线程只交付尺寸，不访问预览控件。 */
-            @Override
-            public void onFrame(CameraFrame entity) {
-                latestFrame = entity;
-                if (entity != null) session.frameAvailable(entity.getWidth(), entity.getHeight());
-            }
-        });
         registerCameraSelection(view);
-        CameraUtils.getInstance().setPreview(surfaceView);
         return view;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (profile == null) profile = cameraController.scannerProfile();
+        if (profile != null) startPreview();
+        else {
+            binding = cameraController.reserveDialog(surfaceView);
+            cc.huoyan.receipt.common.ui.ToastEx.showFailureToast(requireContext(),
+                    getString(R.string.select_option_unavailable));
+        }
+    }
+
+    private void startPreview() {
+        QrScanPresenter session = presenter;
+        binding = cameraController.bind(surfaceView, profile, true, frame -> {
+            latestFrame = frame;
+            session.frameAvailable(frame.getWidth(), frame.getHeight());
+        }, null, null, () -> {
+            session.cameraChanged();
+            latestFrame = null;
+            previewImageWidth = previewImageHeight = 0;
+        });
+    }
+
+    private void stopPreview() {
+        if (binding != null) binding.close();
+        binding = null;
+        latestFrame = null;
+    }
+
+    @Override
+    public void onPause() {
+        stopPreview();
+        super.onPause();
     }
 
     /**
@@ -126,25 +153,28 @@ public class ScanWechatQRCodeDialog extends DialogFragment implements QrScanPres
      */
     private void registerCameraSelection(View view) {
         view.findViewById(R.id.scanSwitchCamera).setOnClickListener(v -> {
+            if (profile == null) {
+                profile = cameraController.scannerProfile();
+                if (profile == null) return;
+                startPreview();
+            }
             java.util.List<String> labels = new java.util.ArrayList<>();
             java.util.List<String> ids = new java.util.ArrayList<>();
-            for (cc.huoyan.receipt.device.camera.CameraDeviceInfo device : cameraController.getDevices()) {
+            for (CameraDeviceInfo device : cameraController.getDevices(profile.type)) {
                 labels.add(ReceiptText.message(requireContext(), device.label));
                 ids.add(device.id);
             }
             cc.huoyan.receipt.common.ui.SelectOptionDialog.show(getChildFragmentManager(), "scanCamera",
-                    getString(R.string.scan_switch_camera), labels, ids, cameraController.getCurrentCameraId());
+                    getString(R.string.scan_switch_camera), labels, ids, profile.device.id);
         });
         cc.huoyan.receipt.common.ui.SelectOptionDialog.listen(getChildFragmentManager(), this,
                 "scanCamera", (position, selected) -> {
-                    for (cc.huoyan.receipt.device.camera.CameraDeviceInfo device : cameraController.getDevices()) {
+                    if (profile == null) return;
+                    for (CameraDeviceInfo device : cameraController.getDevices(profile.type)) {
                         if (!device.id.equals(selected)) continue;
-                        if (device.id.equals(cameraController.getCurrentCameraId())) return;
-                        presenter.cameraChanged();
-                        latestFrame = null;
-                        previewImageWidth = 0;
-                        previewImageHeight = 0;
-                        cameraController.selectCamera(device.id);
+                        if (device.id.equals(profile.device.id)) return;
+                        profile = cameraController.scannerDevice(profile, device);
+                        if (isResumed()) startPreview();
                         return;
                     }
                     cc.huoyan.receipt.common.ui.ToastEx.showFailureToast(requireContext(),
@@ -236,11 +266,9 @@ public class ScanWechatQRCodeDialog extends DialogFragment implements QrScanPres
      */
     @Override
     public void onDestroyView() {
-        cameraController.removeListener(cameraListenerKey);
+        stopPreview();
         presenter.detach();
         worker.shutdown();
-        cameraController.unbind(surfaceView);
-        latestFrame = null;
         surfaceView = null;
         previewContainer = null;
         if (listener != null) listener.onDismiss();

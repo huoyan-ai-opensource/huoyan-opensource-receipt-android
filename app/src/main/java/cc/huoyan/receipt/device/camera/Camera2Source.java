@@ -1,8 +1,5 @@
 package cc.huoyan.receipt.device.camera;
 
-import cc.huoyan.receipt.R;
-import cc.huoyan.receipt.ui.ReceiptText;
-
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -25,6 +22,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.ui.ReceiptText;
 import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.data.SPManager;
 
@@ -52,6 +51,8 @@ final class Camera2Source implements CameraSource {
      * 当前硬件句柄。
      */
     private CameraDevice device;
+    private int deviceGeneration;
+    private boolean openingDevice;
     /**
      * 当前捕获会话。
      */
@@ -108,6 +109,25 @@ final class Camera2Source implements CameraSource {
      * 当前选择的系统设备标识。
      */
     private String cameraId;
+    private final String resolution;
+
+    Camera2Source(CameraController.Profile profile) {
+        cameraId = profile == null ? null : profile.device.id;
+        resolution = profile == null ? null : profile.resolution;
+    }
+
+    static boolean concurrent(String first, String second) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return false;
+        try {
+            CameraManager manager = ReceiptApplication.getInstance().getSystemService(CameraManager.class);
+            for (java.util.Set<String> pair : manager.getConcurrentCameraIds())
+                if (pair.contains(first) && pair.contains(second)) return true;
+        } catch (CameraAccessException | RuntimeException failure) {
+            android.util.Log.w("Camera2Source", "查询系统相机并发能力失败", failure);
+        }
+        return false;
+    }
+
     /**
      * 视图尺寸变化时重算像素变换。
      */
@@ -119,17 +139,27 @@ final class Camera2Source implements CameraSource {
     @Override
     public List<CameraDeviceInfo> devices() {
         List<CameraDeviceInfo> result = new ArrayList<>();
+        boolean usbVideoPresent = UvcCameraSource.hasVideoDevice();
         try {
             for (String id : manager.getCameraIdList()) {
-                Integer facing = manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING);
-                String label = facing != null && facing == CameraCharacteristics.LENS_FACING_BACK ? ReceiptText.get(R.string.receipt_runtime_rear_camera)
-                        : facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT ? ReceiptText.get(R.string.receipt_runtime_front_camera) : ReceiptText.get(R.string.receipt_runtime_built_in_camera);
-                CameraDeviceInfo info = new CameraDeviceInfo(id, label + " " + id);
-                if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK)
-                    result.add(0, info);
-                else result.add(info);
+                try {
+                    CameraCharacteristics characteristics = manager.getCameraCharacteristics(id);
+                    Integer facing = characteristics.get(CameraCharacteristics.LENS_FACING);
+                    Integer hardware = characteristics.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL);
+                    boolean external = Integer.valueOf(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_EXTERNAL)
+                            .equals(hardware) || Integer.valueOf(CameraCharacteristics.LENS_FACING_EXTERNAL).equals(facing);
+                    if (usbVideoPresent && external) continue;
+                    String label = facing != null && facing == CameraCharacteristics.LENS_FACING_BACK ? ReceiptText.get(R.string.receipt_runtime_rear_camera)
+                            : facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT ? ReceiptText.get(R.string.receipt_runtime_front_camera) : ReceiptText.get(R.string.receipt_runtime_built_in_camera);
+                    CameraDeviceInfo info = new CameraDeviceInfo(id, label + " " + id);
+                    if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK)
+                        result.add(0, info);
+                    else result.add(info);
+                } catch (CameraAccessException | RuntimeException unavailable) {
+                    android.util.Log.w("Camera2Source", "系统相机已断开，跳过无效设备 ID");
+                }
             }
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | RuntimeException e) {
             android.util.Log.e("Camera2Source", "枚举相机失败", e);
         }
         return result;
@@ -140,6 +170,7 @@ final class Camera2Source implements CameraSource {
      */
     @Override
     public String id() {
+        if (cameraId != null) return cameraId;
         String saved = SPManager.getInstance().getString("camera2_device", "");
         if (!saved.isEmpty()) return saved;
         List<CameraDeviceInfo> available = devices();
@@ -154,11 +185,13 @@ final class Camera2Source implements CameraSource {
         List<CameraSize> result = new ArrayList<>();
         try {
             if (id().isEmpty()) return result;
-            StreamConfigurationMap map = manager.getCameraCharacteristics(id()).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            CameraCharacteristics info = manager.getCameraCharacteristics(id());
+            StreamConfigurationMap map = info.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             if (map == null) return result;
             Size[] yuv = map.getOutputSizes(ImageFormat.YUV_420_888);
             Size[] texture = map.getOutputSizes(SurfaceTexture.class);
-            if (yuv == null || texture == null) return result;
+            if (texture == null) return result;
+            if (yuv == null) return result;
             List<Size> previews = Arrays.asList(texture);
             for (Size item : yuv)
                 if (previews.contains(item) && item.getWidth() * (long) item.getHeight() <= 1920L * 1080
@@ -176,8 +209,7 @@ final class Camera2Source implements CameraSource {
      */
     private CameraSize chooseSize() {
         List<CameraSize> available = sizes();
-        String saved = SPManager.getInstance().getString("camera2_resolution_" + cameraId, "1280*720");
-        for (CameraSize item : available) if (item.key().equals(saved)) return item;
+        for (CameraSize item : available) if (item.key().equals(resolution)) return item;
         for (CameraSize item : available) if (item.width <= 1280 && item.height <= 720) return item;
         return available.isEmpty() ? null : available.get(available.size() - 1);
     }
@@ -187,21 +219,68 @@ final class Camera2Source implements CameraSource {
      */
     @Override
     public void start(AutoFitTextureView view, Callback target) {
-        stop();
+        // 设备与页面输出分开计代。页面切换只作废上次的纹理、读取器及分析回调。
+        releaseOutputs();
         preview = view;
         callback = target;
-        cameraId = id();
-        if (!cameraId.isEmpty()) SPManager.getInstance().putString("camera2_device", cameraId);
-        int token = generation;
         if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            fail(token, ReceiptText.get(R.string.receipt_runtime_allow_camera_access_in_system_settings));
+            fail(generation, ReceiptText.get(R.string.receipt_runtime_allow_camera_access_in_system_settings));
             return;
         }
+        if (device != null) {
+            attachOutputs();
+            return;
+        }
+        if (openingDevice) return;
+        cameraId = id();
         size = chooseSize();
-        if (size == null || view.getSurfaceTexture() == null) {
-            fail(token, ReceiptText.get(R.string.receipt_runtime_the_selected_system_camera_is_unavailable));
+        if (size == null) {
+            fail(generation, ReceiptText.get(R.string.receipt_runtime_the_selected_system_camera_is_unavailable));
             return;
         }
+        int handle = ++deviceGeneration;
+        openingDevice = true;
+        try {
+            manager.openCamera(cameraId, new CameraDevice.StateCallback() {
+                @Override
+                public void onOpened(CameraDevice camera) {
+                    if (handle != deviceGeneration) {
+                        camera.close();
+                        return;
+                    }
+                    openingDevice = false;
+                    device = camera;
+                    attachOutputs();
+                }
+
+                @Override
+                public void onDisconnected(CameraDevice camera) {
+                    camera.close();
+                    if (handle == deviceGeneration)
+                        fail(generation, ReceiptText.get(R.string.receipt_runtime_system_camera_disconnected));
+                }
+
+                @Override
+                public void onError(CameraDevice camera, int error) {
+                    camera.close();
+                    if (handle == deviceGeneration)
+                        fail(generation, ReceiptText.get(R.string.receipt_runtime_camera_open_code, error));
+                }
+            }, main);
+            main.postDelayed(() -> {
+                if (handle == deviceGeneration && openingDevice)
+                    fail(generation, ReceiptText.get(R.string.receipt_runtime_system_camera_startup_timed_out));
+            }, 10000);
+        } catch (CameraAccessException | RuntimeException e) {
+            fail(generation, ReceiptText.get(R.string.receipt_runtime_camera_open_failed, e.getMessage()));
+        }
+    }
+
+    private void attachOutputs() {
+        AutoFitTextureView view = preview;
+        if (view == null) return;
+        int token = generation;
+        Callback target = callback;
         try {
             CameraCharacteristics info = manager.getCameraCharacteristics(cameraId);
             Integer sensor = info.get(CameraCharacteristics.SENSOR_ORIENTATION);
@@ -225,32 +304,7 @@ final class Camera2Source implements CameraSource {
             final int angle = rotation;
             reader.setOnImageAvailableListener(input -> receive(input, token, angle, target), new Handler(worker.getLooper()));
             starting = true;
-            manager.openCamera(cameraId, new CameraDevice.StateCallback() {
-                /** 过期设备立即关闭，当前设备创建捕获会话。 */
-                @Override
-                public void onOpened(CameraDevice camera) {
-                    if (token != generation) {
-                        camera.close();
-                        return;
-                    }
-                    device = camera;
-                    configure(token);
-                }
-
-                /** 系统断连时释放资源并单次提示。 */
-                @Override
-                public void onDisconnected(CameraDevice camera) {
-                    camera.close();
-                    fail(token, ReceiptText.get(R.string.receipt_runtime_system_camera_disconnected));
-                }
-
-                /** 权限或占用等硬件错误交给统一提示。 */
-                @Override
-                public void onError(CameraDevice camera, int error) {
-                    camera.close();
-                    fail(token, ReceiptText.get(R.string.receipt_runtime_camera_open_code, error));
-                }
-            }, main);
+            configure(token);
             main.postDelayed(() -> {
                 if (token == generation && starting)
                     fail(token, ReceiptText.get(R.string.receipt_runtime_system_camera_startup_timed_out));
@@ -260,12 +314,12 @@ final class Camera2Source implements CameraSource {
         }
     }
 
-    /**
-     * 在主线程建立预览和分析流，自动对焦仅在硬件支持时启用。
-     */
     private void configure(int token) {
         try {
-            device.createCaptureSession(Arrays.asList(surface, reader.getSurface()), new CameraCaptureSession.StateCallback() {
+            List<Surface> outputs = new ArrayList<>();
+            outputs.add(surface);
+            if (reader != null) outputs.add(reader.getSurface());
+            device.createCaptureSession(outputs, new CameraCaptureSession.StateCallback() {
                 /** 会话就绪后开始连续采集。 */
                 @Override
                 public void onConfigured(CameraCaptureSession capture) {
@@ -277,8 +331,9 @@ final class Camera2Source implements CameraSource {
                     try {
                         CaptureRequest.Builder request = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
                         request.addTarget(surface);
-                        request.addTarget(reader.getSurface());
-                        int[] modes = manager.getCameraCharacteristics(cameraId).get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
+                        if (reader != null) request.addTarget(reader.getSurface());
+                        CameraCharacteristics info = manager.getCameraCharacteristics(cameraId);
+                        int[] modes = info.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
                         if (modes != null) for (int mode : modes)
                             if (mode == CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
                                 request.set(CaptureRequest.CONTROL_AF_MODE, mode);
@@ -363,6 +418,16 @@ final class Camera2Source implements CameraSource {
      */
     @Override
     public void stop() {
+        deviceGeneration++;
+        openingDevice = false;
+        releaseOutputs();
+        if (device != null) {
+            device.close();
+            device = null;
+        }
+    }
+
+    private void releaseOutputs() {
         generation++;
         opened = false;
         starting = false;
@@ -373,13 +438,14 @@ final class Camera2Source implements CameraSource {
             session.close();
             session = null;
         }
-        if (device != null) {
-            device.close();
-            device = null;
-        }
         if (reader != null) {
-            reader.close();
+            // 已取出的图像可能还在逐行读取直接缓冲区。等同一队列里的读帧退出后再关闭。
+            ImageReader previous = reader;
             reader = null;
+            previous.setOnImageAvailableListener(null, null);
+            if (worker == null || !new Handler(worker.getLooper()).post(previous::close)) {
+                previous.close();
+            }
         }
         if (surface != null) {
             surface.release();
@@ -404,7 +470,7 @@ final class Camera2Source implements CameraSource {
      */
     @Override
     public boolean opening() {
-        return starting;
+        return openingDevice || starting;
     }
 
     /**

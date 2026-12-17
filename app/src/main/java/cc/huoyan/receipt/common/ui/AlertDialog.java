@@ -10,11 +10,10 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.R;
 
-public class AlertDialog extends DialogFragment {
+public class AlertDialog extends ImmersiveDialogFragment {
     private AlertConfirmDialogListener listener;
 
     /**

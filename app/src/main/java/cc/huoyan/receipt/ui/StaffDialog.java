@@ -11,15 +11,15 @@ import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 import cc.huoyan.receipt.common.ui.BoundedDialogLayout;
 
 /**
  * 新增和编辑共用的人员档案弹窗。员工主键为 0 时新增。
  */
-public final class StaffDialog extends DialogFragment {
+public final class StaffDialog extends ImmersiveDialogFragment {
     static final String RESULT = "staffName";
     static final String STAFF_ID = "staffId";
     static final String STAFF_NAME = "staffName";

@@ -18,16 +18,16 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 import cc.huoyan.receipt.common.ui.BoundedDialogLayout;
 import cc.huoyan.receipt.common.ui.DebounceClickListener;
 
 /**
  * 激活码分段输入与专用键盘；授权和扫码继续由宿主协调。
  */
-public class ActivateCodeDialog extends DialogFragment {
+public class ActivateCodeDialog extends ImmersiveDialogFragment {
     /**
      * 当前宿主的输入出口，销毁视图后释放。
      */

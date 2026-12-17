@@ -8,14 +8,14 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.TextView;
 
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 
 /**
  * 员工匹配后的身份确认；重建时保留结果，确认前不创建识别会话。
  */
-public final class StaffRecognitionDialog extends DialogFragment {
+public final class StaffRecognitionDialog extends ImmersiveDialogFragment {
     public static final String RESULT = "staffRecognition";
     private StaffAvatarLoader avatars;
     private boolean submitted;

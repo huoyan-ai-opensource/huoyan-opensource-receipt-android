@@ -13,11 +13,10 @@ import android.widget.ProgressBar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.R;
 
-public class LoadingDialog extends DialogFragment {
+public class LoadingDialog extends ImmersiveDialogFragment {
     /**
      * 当前提示文案，视图重建时从参数恢复。
      */

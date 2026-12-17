@@ -8,14 +8,14 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.TextView;
 
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 
 /**
  * 收菜记录删除按单据主键确认，重建后仍由当前页面接收结果。
  */
-public final class ReceiptRecordDeleteDialog extends DialogFragment {
+public final class ReceiptRecordDeleteDialog extends ImmersiveDialogFragment {
     static final String TAG = "receipt-record-delete";
     static final String RESULT = "receiptRecordDelete";
     static final String DISMISS = "receiptRecordDeleteDismiss";

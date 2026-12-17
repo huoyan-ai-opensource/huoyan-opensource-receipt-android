@@ -19,7 +19,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.LifecycleOwner;
 
@@ -31,7 +30,7 @@ import java.util.List;
 /**
  * 横竖屏共用的单选弹窗；选项快照随 Fragment 保存，普通选项取消不发送结果，模型会话显式接收取消。
  */
-public class SelectOptionDialog extends DialogFragment {
+public class SelectOptionDialog extends ImmersiveDialogFragment {
     private static final String TAG = "selectOption";
     private boolean submitted;
 

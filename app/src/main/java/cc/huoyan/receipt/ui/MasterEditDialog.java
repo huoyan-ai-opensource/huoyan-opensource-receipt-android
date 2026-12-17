@@ -18,7 +18,6 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-import androidx.fragment.app.DialogFragment;
 
 import com.google.gson.Gson;
 
@@ -28,6 +27,8 @@ import java.util.Map;
 
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.common.ui.BoundedDialogLayout;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
+import cc.huoyan.receipt.common.ui.WindowUtil;
 import cc.huoyan.receipt.domain.Records.Master;
 
 import static cc.huoyan.receipt.domain.ReceiptRules.money;
@@ -36,7 +37,7 @@ import static cc.huoyan.receipt.domain.ReceiptRules.price;
 /**
  * 物料、供应商和仓库共用资料弹窗；未提交的原始输入只保存在弹窗中。
  */
-public final class MasterEditDialog extends DialogFragment {
+public final class MasterEditDialog extends ImmersiveDialogFragment {
     static final String TAG = "master-editor";
     static final String RESULT = "master-result";
     private static final String[] UNITS = {"kg", "斤", "个", "件", "袋", "箱"};
@@ -94,7 +95,14 @@ public final class MasterEditDialog extends DialogFragment {
         String[] labels = new String[UNITS.length];
         for (int i = 0; i < UNITS.length; i++)
             labels[i] = ReceiptText.unit(requireContext(), UNITS[i]);
-        ArrayAdapter<String> units = new ArrayAdapter<>(requireContext(), R.layout.receipt_master_unit_option, labels);
+        ArrayAdapter<String> units = new ArrayAdapter<String>(requireContext(), R.layout.receipt_master_unit_option, labels) {
+            @Override
+            public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                View row = super.getDropDownView(position, convertView, parent);
+                if (row != convertView) WindowUtil.hideDropDownNavigation(row);
+                return row;
+            }
+        };
         units.setDropDownViewResource(R.layout.receipt_master_unit_option);
         unit.setAdapter(units);
         unit.setSelection(Math.max(0, Arrays.asList(UNITS).indexOf(original.unit)));

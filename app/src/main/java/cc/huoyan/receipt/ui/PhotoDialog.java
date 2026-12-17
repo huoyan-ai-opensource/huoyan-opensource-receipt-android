@@ -5,15 +5,15 @@ import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
 
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 
 /**
  * 凭证在后台按屏幕采样读取，原始文件保持不变。
  */
-public final class PhotoDialog extends DialogFragment {
+public final class PhotoDialog extends ImmersiveDialogFragment {
     private ImageView image;
 
     public static PhotoDialog create(String path) {

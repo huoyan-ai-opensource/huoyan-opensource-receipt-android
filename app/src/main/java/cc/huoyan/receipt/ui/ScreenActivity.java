@@ -1,7 +1,6 @@
 package cc.huoyan.receipt.ui;
 
 import android.os.Bundle;
-import android.view.View;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -53,10 +52,16 @@ public abstract class ScreenActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        // 人脸拍摄、识别使用浮窗主题，首次取焦点前就要隐藏导航栏。
+        WindowUtil.hideNavigationBar(this);
+    }
+
+    @Override
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
-        if (focus)
-            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        if (focus) WindowUtil.hideNavigationBar(this);
     }
 
     protected void error(String text) {

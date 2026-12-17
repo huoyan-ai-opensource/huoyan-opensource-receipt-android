@@ -12,11 +12,11 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import androidx.fragment.app.DialogFragment;
 
 import com.google.gson.Gson;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 import cc.huoyan.receipt.common.ui.BoundedDialogLayout;
 import cc.huoyan.receipt.domain.Records.PurchaseLine;
 
@@ -25,7 +25,7 @@ import static cc.huoyan.receipt.domain.ReceiptRules.*;
 /**
  * 采购物料在当前单据内编辑；未确认的输入由弹窗独立保存，避免污染采购计划。
  */
-public final class PurchaseLineDialog extends DialogFragment {
+public final class PurchaseLineDialog extends ImmersiveDialogFragment {
     public static final String RESULT = "purchaseLineResult";
     private EditText quantityInput, priceInput;
     private boolean submitted;

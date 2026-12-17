@@ -9,15 +9,15 @@ import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 import cc.huoyan.receipt.common.ui.BoundedDialogLayout;
 
 /**
  * 采购单危险操作分步确认，通过可恢复的结果交给宿主执行。
  */
-public final class PurchaseActionDialog extends DialogFragment {
+public final class PurchaseActionDialog extends ImmersiveDialogFragment {
     public static final String RESULT = "purchaseAction";
     private EditText reason;
     private boolean submitted;

@@ -8,14 +8,14 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.TextView;
 
-import androidx.fragment.app.DialogFragment;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 
 /**
  * 单笔草稿明细删除确认，绑定单据和明细主键，重建后也不影响其他行。
  */
-public final class ReceiptLineDeleteDialog extends DialogFragment {
+public final class ReceiptLineDeleteDialog extends ImmersiveDialogFragment {
     static final String TAG = "receipt-line-delete";
     static final String RESULT = "receiptLineDelete";
     static final String DISMISS = "receiptLineDeleteDismiss";

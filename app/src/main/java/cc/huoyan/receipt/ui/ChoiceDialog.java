@@ -6,16 +6,16 @@ import android.graphics.drawable.ColorDrawable;
 import android.view.*;
 import android.widget.*;
 
-import androidx.fragment.app.DialogFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 
 /**
  * 可重建的选项弹窗；结果通过 FragmentResult 交给当前页面。
  */
-public final class ChoiceDialog extends DialogFragment {
+public final class ChoiceDialog extends ImmersiveDialogFragment {
     @Override
     public void onDismiss(android.content.DialogInterface dialog) {
         super.onDismiss(dialog);

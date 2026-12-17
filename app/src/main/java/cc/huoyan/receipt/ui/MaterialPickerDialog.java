@@ -10,10 +10,10 @@ import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 
-import androidx.fragment.app.DialogFragment;
 import androidx.recyclerview.widget.*;
 
 import cc.huoyan.receipt.R;
+import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
 import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.domain.MaterialCatalog;
 
@@ -23,7 +23,7 @@ import java.util.concurrent.*;
 /**
  * 大物料清单的搜索、分类与显式确认；结果只传主键，业务页面重新核对资料。
  */
-public final class MaterialPickerDialog extends DialogFragment {
+public final class MaterialPickerDialog extends ImmersiveDialogFragment {
     public static final String RESULT = "materialPick", DISMISS = "materialPickDismiss";
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();

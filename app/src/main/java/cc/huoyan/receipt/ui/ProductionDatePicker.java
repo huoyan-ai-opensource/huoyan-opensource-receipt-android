@@ -25,6 +25,7 @@ import java.util.Locale;
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.common.LocalePreference;
 import cc.huoyan.receipt.common.ui.BoundedDialogLayout;
+import cc.huoyan.receipt.common.ui.WindowUtil;
 
 /**
  * 生产日期使用应用内日历；确认或清空才回填，取消保留原值。
@@ -102,7 +103,7 @@ final class ProductionDatePicker {
             field.addOnAttachStateChangeListener(owner);
             dialog.setOnDismissListener(ignored -> field.removeOnAttachStateChangeListener(owner));
             render();
-            dialog.show();
+            WindowUtil.showImmersive(dialog);
             Window window = dialog.getWindow();
             if (window == null) return;
             Context context = field.getContext();

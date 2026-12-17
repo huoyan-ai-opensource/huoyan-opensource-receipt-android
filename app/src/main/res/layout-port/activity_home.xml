@@ -182,6 +182,8 @@
             </LinearLayout>
         </LinearLayout>
 
+        <include layout="@layout/home_receiving_actions" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="@dimen/dp_24"

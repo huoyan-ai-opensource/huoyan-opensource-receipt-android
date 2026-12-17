@@ -6,7 +6,7 @@ import java.util.concurrent.FutureTask;
 import cc.huoyan.receipt.sdk.client.SdkSnapshot;
 
 /**
- * 前台每五秒读取状态；点击及选择收菜方式后重新验证，离开页面立即废弃旧回调。
+ * 前台每五秒读取状态，点击收菜入口后重新验证，离开页面立即废弃旧回调。
  */
 final class HomeEntryPresenter {
     interface View {
@@ -70,7 +70,7 @@ final class HomeEntryPresenter {
     }
 
     /**
-     * 空字符串代表先选收菜方式；非空目标只允许在本次检查通过后导航。
+     * 仅在本次检查通过后进入所选收菜流程。
      */
     void requestEntry(String target) {
         if (!active || view == null || pendingTarget != null) return;

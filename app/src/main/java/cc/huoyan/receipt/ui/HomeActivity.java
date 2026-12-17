@@ -62,12 +62,7 @@ public final class HomeActivity extends ScreenActivity {
 
             @Override
             public void enter(String target) {
-                if (!target.isEmpty()) {
-                    open(target);
-                } else if (getSupportFragmentManager().findFragmentByTag("mode") == null) {
-                    ChoiceDialog.create(getString(R.string.receipt_pages_receiving_mode), "receiveMode", new String[]{getString(R.string.receipt_pages_receiving_purchase), getString(R.string.receipt_pages_receiving_direct)},
-                            new String[]{"purchases", "newReceipt"}).show(getSupportFragmentManager(), "mode");
-                }
+                open(target);
             }
 
             @Override
@@ -85,18 +80,15 @@ public final class HomeActivity extends ScreenActivity {
                 statusHandler.removeCallbacksAndMessages(null);
             }
         });
-        getSupportFragmentManager().setFragmentResultListener("receiveMode", this, (key, b) -> {
-            String target = b.getString("id");
-            if ("purchases".equals(target) || "newReceipt".equals(target))
-                entry.requestEntry(target);
-        });
         getSupportFragmentManager().setFragmentResultListener(MASTER_MANAGEMENT, this, (key, result) -> {
             String target = result.getString("id");
             if ("supplier".equals(target) || "warehouse".equals(target)) {
                 open(target);
             }
         });
-        findViewById(R.id.enterCheckout).setOnClickListener(v -> entry.requestEntry(""));
+        findViewById(R.id.homeReceivePurchase).setOnClickListener(v -> entry.requestEntry("purchases"));
+        findViewById(R.id.homeReceiveDirect).setOnClickListener(v -> entry.requestEntry("newReceipt"));
+        findViewById(R.id.enterCheckout).setOnClickListener(v -> entry.requestEntry("purchases"));
         renderEntry(HomeReceiptState.STARTING, null);
     }
 
@@ -147,7 +139,10 @@ public final class HomeActivity extends ScreenActivity {
                 findViewById(R.id.homeCheckoutArrow) == null && state.actionable() ? R.drawable.land_icon_arrow_right : 0, 0);
         androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(action, ColorStateList.valueOf(foreground));
         View button = findViewById(R.id.homeCheckoutButton);
-        (button == null ? action : button).setBackgroundTintList(ColorStateList.valueOf(buttonColor));
+        View statusButton = button == null ? action : button;
+        statusButton.setVisibility(ready ? View.GONE : View.VISIBLE);
+        statusButton.setBackgroundTintList(ColorStateList.valueOf(buttonColor));
+        findViewById(R.id.homeReceivingActions).setVisibility(ready ? View.VISIBLE : View.GONE);
         ImageView arrow = findViewById(R.id.homeCheckoutArrow);
         if (arrow != null) {
             arrow.setImageTintList(ColorStateList.valueOf(foreground));

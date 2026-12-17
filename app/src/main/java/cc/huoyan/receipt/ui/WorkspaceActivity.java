@@ -17,7 +17,8 @@ import java.util.function.Consumer;
 
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.ReceiptApplication;
-import cc.huoyan.receipt.common.ui.WindowUtil;
+import cc.huoyan.receipt.common.ui.FormScrollView;
+import cc.huoyan.receipt.common.ui.ImmersiveDialog;
 import cc.huoyan.receipt.data.*;
 import cc.huoyan.receipt.device.camera.*;
 import cc.huoyan.receipt.device.scale.*;
@@ -2484,7 +2485,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                 : line.recognizedCount > 0 ? R.string.receipt_material_count_hint : R.string.receipt_material_manual_hint));
         ((TextView) form.findViewById(R.id.dialogLineConfirm)).setText(adding ? getString(R.string.receipt_ws_confirm_and_add) : getString(R.string.receipt_ws_save));
         form.findViewById(R.id.dialogLineRemove).setVisibility(adding ? View.GONE : View.VISIBLE);
-        android.app.Dialog dialog = new android.app.Dialog(this);
+        ImmersiveDialog dialog = new ImmersiveDialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(form);
         receiptLineDialog = dialog;
@@ -2534,7 +2535,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                     dialog.dismiss();
                 });
         });
-        WindowUtil.showImmersive(dialog);
+        dialog.show();
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);

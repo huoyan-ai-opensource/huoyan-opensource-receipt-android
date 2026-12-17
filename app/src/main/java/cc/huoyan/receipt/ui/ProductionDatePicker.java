@@ -8,7 +8,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -25,6 +24,7 @@ import java.util.Locale;
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.common.LocalePreference;
 import cc.huoyan.receipt.common.ui.BoundedDialogLayout;
+import cc.huoyan.receipt.common.ui.ImmersiveDialog;
 import cc.huoyan.receipt.common.ui.WindowUtil;
 
 /**
@@ -70,7 +70,7 @@ final class ProductionDatePicker {
             }
             month = YearMonth.from(selected);
             firstYear = Math.min(MAX_YEAR - 11, Math.max(MIN_YEAR, month.getYear() - 5));
-            dialog = new Dialog(field.getContext());
+            dialog = new ImmersiveDialog(field.getContext());
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             root = LayoutInflater.from(field.getContext()).inflate(R.layout.receipt_date_dialog, null);
             dialog.setContentView(root);
@@ -103,7 +103,8 @@ final class ProductionDatePicker {
             field.addOnAttachStateChangeListener(owner);
             dialog.setOnDismissListener(ignored -> field.removeOnAttachStateChangeListener(owner));
             render();
-            WindowUtil.showImmersive(dialog);
+            WindowUtil.hideKeyboard(field);
+            dialog.show();
             Window window = dialog.getWindow();
             if (window == null) return;
             Context context = field.getContext();
@@ -115,7 +116,6 @@ final class ProductionDatePicker {
             int height = decor.getHeight() > 0 ? decor.getHeight() : field.getResources().getDisplayMetrics().heightPixels;
             ((BoundedDialogLayout) root).setMaxHeight(height - inset);
             window.setBackgroundDrawableResource(android.R.color.transparent);
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
             window.setLayout(Math.min(field.getResources().getDimensionPixelSize(R.dimen.dp_260),
                     width - inset), ViewGroup.LayoutParams.WRAP_CONTENT);
         }

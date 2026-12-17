@@ -7,13 +7,13 @@ import android.graphics.drawable.ColorDrawable;
 import android.os.*;
 import android.text.*;
 import android.view.*;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 
 import androidx.recyclerview.widget.*;
 
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.common.ui.ImmersiveDialogFragment;
+import cc.huoyan.receipt.common.ui.WindowUtil;
 import cc.huoyan.receipt.ReceiptApplication;
 import cc.huoyan.receipt.domain.MaterialCatalog;
 
@@ -108,7 +108,6 @@ public final class MaterialPickerDialog extends ImmersiveDialogFragment {
         });
         root.findViewById(R.id.materialPickerClose).setOnClickListener(v -> {
             cancelled = true;
-            hideKeyboard();
             dismiss();
         });
         root.findViewById(R.id.materialPickerConfirm).setOnClickListener(v -> {
@@ -118,7 +117,6 @@ public final class MaterialPickerDialog extends ImmersiveDialogFragment {
             Bundle result = request();
             result.putString("id", item.id);
             getParentFragmentManager().setFragmentResult(RESULT, result);
-            hideKeyboard();
             dismiss();
         });
         selection();
@@ -195,8 +193,7 @@ public final class MaterialPickerDialog extends ImmersiveDialogFragment {
 
     private void hideKeyboard() {
         if (root == null) return;
-        InputMethodManager keyboard = (InputMethodManager) requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE);
-        if (keyboard != null) keyboard.hideSoftInputFromWindow(root.getWindowToken(), 0);
+        WindowUtil.hideKeyboard(root);
         root.requestFocus();
     }
 

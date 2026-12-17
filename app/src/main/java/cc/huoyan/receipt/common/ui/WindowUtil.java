@@ -35,10 +35,6 @@ public class WindowUtil {
         }
     }
 
-    public static void showImmersive(Dialog dialog) {
-        showImmersive(dialog, dialog::show);
-    }
-
     static void showImmersive(Dialog dialog, Runnable show) {
         Window window = dialog.getWindow();
         if (window == null) {
@@ -108,15 +104,16 @@ public class WindowUtil {
         }
     }
 
-    public static void hideKeyboard(Activity activity) {
-        try {
-            InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-            View currentFocus = activity.getCurrentFocus();
-            if (imm != null && currentFocus != null) {
-                imm.hideSoftInputFromWindow(currentFocus.getWindowToken(), 0);
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+    /**
+     * 只收起指定窗口的输入法，不延迟到下一个弹窗取得焦点后再操作。
+     */
+    public static void hideKeyboard(View view) {
+        if (view == null || view.getWindowToken() == null) return;
+        InputMethodManager imm = (InputMethodManager) view.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && view.hasWindowFocus()) {
+            WindowInsetsController controller = view.getWindowInsetsController();
+            if (controller != null) controller.hide(WindowInsets.Type.ime());
         }
     }
 }

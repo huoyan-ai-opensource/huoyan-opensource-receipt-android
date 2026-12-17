@@ -1,6 +1,5 @@
 package cc.huoyan.receipt.ui;
 
-import android.content.Context;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.InputType;
@@ -11,7 +10,6 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.CompoundButton;
 import android.widget.EditText;
@@ -85,7 +83,7 @@ public final class MasterEditDialog extends ImmersiveDialogFragment {
                 | android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         finalInput.setOnEditorActionListener((view, action, event) -> {
             if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
-            hideKeyboard();
+            WindowUtil.hideKeyboard(view);
             return true;
         });
         root.findViewById(R.id.materialFields).setVisibility(material ? View.VISIBLE : View.GONE);
@@ -206,7 +204,7 @@ public final class MasterEditDialog extends ImmersiveDialogFragment {
         Bundle result = new Bundle();
         result.putString("master", gson.toJson(draft));
         result.putString("destination", requireArguments().getString("destination", ""));
-        hideKeyboard();
+        WindowUtil.hideKeyboard(getView());
         setSubmitting(true);
         // 写库成功前保留弹窗；重复编码等持久化失败可在原表单直接修正。
         getParentFragmentManager().setFragmentResult(RESULT, result);
@@ -222,19 +220,14 @@ public final class MasterEditDialog extends ImmersiveDialogFragment {
     private void requestClose() {
         if (submitting || getParentFragmentManager().isStateSaved()) return;
         if (baseline.equals(gson.toJson(rawValues()))) close();
-        else if (getParentFragmentManager().findFragmentByTag("confirm") == null)
+        else if (getParentFragmentManager().findFragmentByTag("confirm") == null) {
+            WindowUtil.hideKeyboard(getView());
             ((ScreenActivity) requireActivity()).confirm(getString(R.string.rd_leave_editor), getString(R.string.rd_discard_changes), this::close);
+        }
     }
 
     void close() {
-        hideKeyboard();
         dismiss();
-    }
-
-    private void hideKeyboard() {
-        if (getView() == null) return;
-        InputMethodManager keyboard = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (keyboard != null) keyboard.hideSoftInputFromWindow(requireView().getWindowToken(), 0);
     }
 
     @Override

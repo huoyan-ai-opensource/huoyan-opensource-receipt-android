@@ -11,8 +11,17 @@ import android.widget.ScrollView;
  * 键盘缩小表单区域时，保持整个输入框位于可见区，而非只露出光标。
  */
 public final class FormScrollView extends ScrollView {
+    private EditText cursorField;
+
     public FormScrollView(Context context, AttributeSet attrs) {
         super(context, attrs);
+    }
+
+    /**
+     * 多行输入框高于键盘上方的可见区域时，优先保留当前输入行。
+     */
+    public void followCursorWhenClipped(EditText field) {
+        cursorField = field;
     }
 
     @Override
@@ -34,7 +43,10 @@ public final class FormScrollView extends ScrollView {
         if (focus instanceof EditText) {
             Rect field = fieldBounds(focus);
             // EditText 后续请求的光标区域不能把输入框的边缘重新滚到固定底栏后面。
-            if (Rect.intersects(requested, field)) requested.union(field);
+            if (Rect.intersects(requested, field)) {
+                if (followCursor(focus)) requested.set(field);
+                else requested.union(field);
+            }
         }
         int delta = computeScrollDeltaToGetChildRectOnScreen(requested);
         if (immediate) scrollBy(0, delta);
@@ -50,9 +62,14 @@ public final class FormScrollView extends ScrollView {
             scrollBy(0, computeScrollDeltaToGetChildRectOnScreen(fieldBounds(focus)));
     }
 
+    private boolean followCursor(View field) {
+        return field == cursorField && field.getHeight() > getHeight() - getPaddingTop() - getPaddingBottom();
+    }
+
     private Rect fieldBounds(View field) {
         Rect rect = new Rect();
-        field.getDrawingRect(rect);
+        if (followCursor(field)) field.getFocusedRect(rect);
+        else field.getDrawingRect(rect);
         offsetDescendantRectToMyCoords(field, rect);
         return rect;
     }

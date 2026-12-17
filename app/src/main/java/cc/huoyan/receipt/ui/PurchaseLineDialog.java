@@ -1,6 +1,5 @@
 package cc.huoyan.receipt.ui;
 
-import android.content.Context;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.LayoutInflater;
@@ -8,7 +7,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -81,10 +79,7 @@ public final class PurchaseLineDialog extends ImmersiveDialogFragment {
         });
         root.findViewById(R.id.purchaseLineRemove).setVisibility(editing ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.purchaseLineRemove).setOnClickListener(v -> submit(line, true));
-        root.findViewById(R.id.purchaseLineCancel).setOnClickListener(v -> {
-            hideKeyboard();
-            dismiss();
-        });
+        root.findViewById(R.id.purchaseLineCancel).setOnClickListener(v -> dismiss());
         return root;
     }
 
@@ -96,15 +91,8 @@ public final class PurchaseLineDialog extends ImmersiveDialogFragment {
         result.putString("line", new Gson().toJson(line));
         result.putBoolean("editing", requireArguments().getBoolean("editing"));
         result.putBoolean("remove", remove);
-        hideKeyboard();
         dismiss();
         getParentFragmentManager().setFragmentResult(RESULT, result);
-    }
-
-    private void hideKeyboard() {
-        if (quantityInput == null) return;
-        InputMethodManager keyboard = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (keyboard != null) keyboard.hideSoftInputFromWindow(quantityInput.getWindowToken(), 0);
     }
 
     @Override

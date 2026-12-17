@@ -1,20 +1,19 @@
 package cc.huoyan.receipt.common.ui;
 
 import android.app.Dialog;
+import android.os.Bundle;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 
 /**
- * 在 DialogFragment 首次显示和恢复时，先为弹窗自己的窗口隐藏底部导航栏。
+ * 沿用 DialogFragment 的主题与生命周期，由弹窗统一管理导航栏和系统键盘。
  */
 public abstract class ImmersiveDialogFragment extends DialogFragment {
+    @NonNull
     @Override
-    public void onStart() {
-        Dialog dialog = getDialog();
-        if (dialog == null) {
-            super.onStart();
-            return;
-        }
-        WindowUtil.showImmersive(dialog, super::onStart);
+    public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+        return new ImmersiveDialog(requireContext(), getTheme());
     }
 }

@@ -31,6 +31,4 @@
             android:layout_marginTop="@dimen/dp_8"
             android:layout_weight="11" />
     </LinearLayout>
-
-    <include layout="@layout/receipt_completed_footer" />
 </LinearLayout>

@@ -264,6 +264,8 @@ public final class WorkspaceActivity extends ScreenActivity {
             pendingReceiptRecordDelete = new Bundle(result);
             applyReceiptRecordDelete();
         });
+        getSupportFragmentManager().setFragmentResultListener(ReceiptVoidDialog.RESULT, this, (key, result) ->
+                voidReceipt(result.getString("receiptId", ""), result.getString("reason")));
         getSupportFragmentManager().setFragmentResultListener(ReceiptRecordDeleteDialog.DISMISS, this, (key, result) -> {
             if (!busy && pendingReceiptRecordDelete == null) deletingReceiptId = null;
             getWindow().getDecorView().post(this::startLiveCapture);
@@ -1549,15 +1551,22 @@ public final class WorkspaceActivity extends ScreenActivity {
         if (!draft) receiptReview = false;
         int layout = receiptReview ? R.layout.receipt_receiving_review
                 : draft ? R.layout.receipt_receiving : R.layout.receipt_document;
-        String title = getString(r.purchaseId.isEmpty() ? R.string.receipt_ws_direct_receiving : R.string.receipt_ws_order_receiving);
+        String title;
+        if ("completed".equals(r.status)) {
+            title = getString(R.string.receipt_ws_receiving_records);
+        } else if (receiptReview) {
+            title = getString(R.string.receiving_review_title);
+        } else {
+            title = getString(r.purchaseId.isEmpty() ? R.string.receipt_ws_direct_receiving : R.string.receipt_ws_order_receiving);
+            if (!draft) title += " · " + displayValue(status(r));
+        }
         if (completedDirectReceipt(r.id) != null) {
-            pageLayout(R.layout.receipt_direct_completed, title + " · " + displayValue(status(r)));
+            pageLayout(R.layout.receipt_direct_completed, title);
             CompletedReceiptPanel.bind(this, r);
             bindReceiptVoid(r);
             return;
         }
-        pageLayout(layout, receiptReview ? getString(R.string.receiving_review_title)
-                : title + (draft ? "" : " · " + displayValue(status(r))));
+        pageLayout(layout, title);
         if (!receiptReview) text(R.id.documentNumber, r.number);
         if (!draft || receiptReview) {
             Purchase purchase = findPurchase(r.purchaseId);
@@ -1636,9 +1645,9 @@ public final class WorkspaceActivity extends ScreenActivity {
         bindStoredProof(R.id.reviewDocument, R.string.receiving_view_document, r.documentProof);
         visible(R.id.documentSave, false);
         visible(R.id.documentComplete, false);
-        visible(R.id.documentDanger, "completed".equals(r.status));
+        visible(R.id.documentDanger, false);
         visible(R.id.documentDelete, false);
-        visible(R.id.documentReason, "completed".equals(r.status));
+        visible(R.id.documentReason, false);
         if ("completed".equals(r.status)) bindReceiptVoid(r);
         visible(R.id.documentClosed, true);
         text(R.id.documentClosed, getString(R.string.receipt_ws_completed_at) + date(r.completedAt) + ("void".equals(r.status) ? getString(R.string.receipt_ws_nvoid_reason) + r.voidReason + getString(R.string.receipt_ws_nvoided_at) + date(r.voidAt) : ""));
@@ -1652,16 +1661,17 @@ public final class WorkspaceActivity extends ScreenActivity {
     }
 
     private void bindReceiptVoid(Receipt r) {
-        editorField(R.id.documentReason, "reason", getString(R.string.receipt_ws_void_reason),
-                pendingVoidReason == null ? "" : pendingVoidReason, false);
-        action(R.id.documentDanger, getString(R.string.receipt_ws_void_this_receipt), () -> {
-            String reason = value("reason");
-            if (reason.isEmpty()) {
-                error(getString(R.string.receipt_ws_enter_a_reason_for_voiding_this_receipt));
+        TextView action = findViewById(R.id.navAction);
+        action.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        action.setMinWidth(getResources().getDimensionPixelSize(R.dimen.dp_56));
+        action.setBackgroundTintList(getColorStateList(R.color.home_checkout_unactivated));
+        action.setTextColor(getColor(R.color.receipt_action_warning_text));
+        action.setVisibility(View.VISIBLE);
+        UiKit.bindAction(action, getString(R.string.receipt_ws_void_this_receipt), () -> {
+            if (busy || !pendingGate.isEmpty() || getSupportFragmentManager().isStateSaved()
+                    || getSupportFragmentManager().findFragmentByTag(ReceiptVoidDialog.TAG) != null)
                 return;
-            }
-            confirm(getString(R.string.receipt_ws_void_receipt), getString(R.string.receipt_ws_the_receipt_and_all_photos_will_be),
-                    () -> voidReceipt(r.id, reason));
+            ReceiptVoidDialog.create(r.id).showNow(getSupportFragmentManager(), ReceiptVoidDialog.TAG);
         });
     }
 

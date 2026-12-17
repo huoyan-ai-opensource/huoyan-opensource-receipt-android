@@ -552,14 +552,14 @@ public class AppFlowTest {
         tapHomeTile(R.id.homePrint);
         await("收菜记录", false);
         click("SCQA001  ·  已完成  ·  测试收菜员");
-        await("采购收菜 · 已完成", false);
-        type("作废原因 *", "验收作废原因");
+        await("收菜记录", false);
         click("作废此单据");
         await("作废收菜单", false);
+        type("作废原因 *", "验收作废原因");
         click("确认");
         until(() -> current() instanceof RecognitionActivity);
         back();
-        await("采购收菜 · 已完成", false);
+        await("收菜记录", false);
         assertEquals("completed", isolated.receipt(completed.id).status);
         back();
         await("收菜记录", false);
@@ -1793,7 +1793,7 @@ public class AppFlowTest {
         click("完成收菜");
         click("确认");
         until(() -> isolated.receipt(r.id).status.equals("completed"));
-        await("采购收菜 · 已完成", false);
+        await("收菜记录", false);
         assertEquals("已收齐 · 超收", purchaseStatus(p, isolated.receipts()));
         assertFalse(await("收菜人员", true).isEnabled());
         assertFalse(current().findViewById(R.id.documentAdd).isShown());
@@ -1804,9 +1804,9 @@ public class AppFlowTest {
         click("作废测试物料  ");
         await(app.getString(R.string.receipt_close_photo), false);
         click(app.getString(R.string.receipt_close_photo));
-        type("作废原因 *", "数量录错重录");
         app.recognition.clear();
         click("作废此单据");
+        type("作废原因 *", "数量录错重录");
         click("确认");
         confirmVoidIdentity(r.staffId, r.operator);
         until(() -> isolated.receipt(r.id).status.equals("void"));

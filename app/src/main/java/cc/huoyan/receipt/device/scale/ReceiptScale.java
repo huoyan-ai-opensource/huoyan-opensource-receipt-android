@@ -9,6 +9,7 @@ import android.hardware.usb.*;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.serialport.SerialPort;
 
 import com.hoho.android.usbserial.driver.*;
@@ -37,6 +38,7 @@ public final class ReceiptScale implements AutoCloseable {
     private final ScheduledExecutorService commandTimer = Executors.newSingleThreadScheduledExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private static final int COMMAND_TIMEOUT_MS = 1000;
+    private static final int READ_INTERVAL_MS = 500;
     private volatile boolean running;
     private volatile boolean closed;
     private volatile UsbSerialPort port;
@@ -44,6 +46,11 @@ public final class ReceiptScale implements AutoCloseable {
     private SerialPort nativePort;
     private OutputStream nativeOutput;
     private PendingCommand pendingCommand;
+    private PendingCommand pendingRead;
+    private volatile long lastReadingAt;
+    private long lastReadRequestAt;
+    private volatile long commandGeneration;
+    private long packetGeneration;
     private aclasdriver.AclasScale aclas;
     private long sameSince;
     private BigDecimal last;
@@ -153,6 +160,7 @@ public final class ReceiptScale implements AutoCloseable {
                     if (!running) return;
                     nativePort = opened;
                     nativeOutput = opened.getOutputStream();
+                    lastReadRequestAt = SystemClock.elapsedRealtime();
                     attached = true;
                 }
                 InputStream input = opened.getInputStream();
@@ -161,13 +169,16 @@ public final class ReceiptScale implements AutoCloseable {
                 while (running) {
                     int available = input.available();
                     if (available == 0) {
+                        requestReadingIfNeeded();
                         Thread.sleep(20);
                         continue;
                     }
+                    long generation = commandGeneration;
                     int count = input.read(bytes, 0, Math.min(bytes.length, available));
                     if (count < 0)
                         throw new IOException(ReceiptText.get(R.string.receipt_runtime_serial_port_is_closed));
-                    consume(packet, bytes, count);
+                    consume(packet, bytes, count, generation);
+                    requestReadingIfNeeded();
                 }
             } catch (Exception e) {
                 boolean notify = running;
@@ -242,13 +253,16 @@ public final class ReceiptScale implements AutoCloseable {
                 if (!running) return;
                 connection = openedConnection;
                 port = openedPort;
+                lastReadRequestAt = SystemClock.elapsedRealtime();
                 attached = true;
             }
             ByteArrayOutputStream packet = new ByteArrayOutputStream();
             byte[] bytes = new byte[256];
             while (running) {
-                int count = openedPort.read(bytes, 200);
-                consume(packet, bytes, count);
+                long generation = commandGeneration;
+                int count = openedPort.read(bytes, isShouheng() ? 100 : 200);
+                consume(packet, bytes, count, generation);
+                requestReadingIfNeeded();
             }
         } catch (Exception e) {
             boolean notify = running;
@@ -265,6 +279,10 @@ public final class ReceiptScale implements AutoCloseable {
                 if (openedConnection != null) openedConnection.close();
             }
         }
+    }
+
+    public boolean isShouheng() {
+        return ScaleCommands.SHOUHENG.equals(protocol);
     }
 
     public synchronized boolean supportsCommands() {
@@ -304,18 +322,56 @@ public final class ReceiptScale implements AutoCloseable {
             }
             command = new PendingCommand(tare ? ScaleCommands.tare(protocol) : ScaleCommands.zero(protocol), completion);
             pendingCommand = command;
+            // 尚未写出的 R 让位于用户命令。已开始的 R 仍由同一写线程先完成。
+            if (pendingRead != null && !pendingRead.started)
+                finishCommand(pendingRead, null, false);
         }
+        enqueue(command);
+    }
+
+    /**
+     * 连续上报时不发 R。无效包和命令写入都不能刷新重量的有效期。
+     */
+    private void requestReadingIfNeeded() {
+        if (!ScaleCommands.supportsRead(protocol)) return;
+        PendingCommand read;
+        synchronized (this) {
+            long now = SystemClock.elapsedRealtime();
+            if (!supportsCommands() || pendingCommand != null || pendingRead != null
+                    || now - lastReadingAt < READ_INTERVAL_MS || now - lastReadRequestAt < READ_INTERVAL_MS)
+                return;
+            read = new PendingCommand(ScaleCommands.read(protocol), null);
+            pendingRead = read;
+        }
+        enqueue(read);
+    }
+
+    private void enqueue(PendingCommand command) {
         try {
-            command.timeout = commandTimer.schedule(() -> finishCommand(command,
-                            new IOException("电子秤指令发送超时，请重新连接后重试"), true),
-                    COMMAND_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            // 超时覆盖排队等待，避免自动读数阻塞时用户命令一直没有回执。
+            synchronized (this) {
+                if (command.finished) return;
+                command.timeout = commandTimer.schedule(() -> finishCommand(command,
+                                new IOException("电子秤指令发送超时，请重新连接后重试"), true),
+                        COMMAND_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            }
             commandIo.execute(() -> {
                 try {
                     UsbSerialPort usbTarget;
                     OutputStream serialTarget;
                     synchronized (this) {
-                        if (!running || closed || command.finished)
+                        if (command.finished) return;
+                        if (!running || closed)
                             throw new IOException(ReceiptText.get(R.string.receipt_runtime_the_scale_connection_is_closed));
+                        if (command == pendingRead) {
+                            long now = SystemClock.elapsedRealtime();
+                            if (pendingCommand != null || now - lastReadingAt < READ_INTERVAL_MS) {
+                                finishCommand(command, null, false);
+                                return;
+                            }
+                            lastReadRequestAt = now;
+                        }
+                        command.started = true;
                         usbTarget = port;
                         serialTarget = nativeOutput;
                     }
@@ -341,26 +397,37 @@ public final class ReceiptScale implements AutoCloseable {
             command.finished = true;
             if (failure == null && (!running || closed || (port == null && nativeOutput == null)))
                 failure = new IOException("电子秤连接已中断");
+            disconnect = disconnect && running && !closed;
             if (disconnect) running = false;
-            if (pendingCommand == command) pendingCommand = null;
+            if (pendingRead == command) pendingRead = null;
+            if (pendingCommand == command) {
+                pendingCommand = null;
+                if (ScaleCommands.supportsRead(protocol)) {
+                    commandGeneration++;
+                    lastReadRequestAt = SystemClock.elapsedRealtime();
+                }
+            }
         }
         if (command.timeout != null) command.timeout.cancel(false);
         if (disconnect) {
             io.shutdownNow();
             release();
+            main.post(() -> {
+                if (!closed && listener != null)
+                    listener.error(ReceiptText.get(R.string.receipt_runtime_the_scale_connection_was_interrupted_reconnect_the_scale));
+            });
         }
-        Exception result = failure;
-        main.post(() -> {
-            if (disconnect && listener != null)
-                listener.error(ReceiptText.get(R.string.receipt_runtime_the_scale_connection_was_interrupted_reconnect_the_scale));
-            command.completion.accept(result);
-        });
+        if (command.completion != null) {
+            Exception result = failure;
+            main.post(() -> command.completion.accept(result));
+        }
     }
 
     private static final class PendingCommand {
         final byte[] bytes;
         final Consumer<Exception> completion;
         volatile ScheduledFuture<?> timeout;
+        boolean started;
         boolean finished;
 
         PendingCommand(byte[] bytes, Consumer<Exception> completion) {
@@ -372,7 +439,16 @@ public final class ReceiptScale implements AutoCloseable {
     /**
      * 两种串口共用流式拆帧，处理半包、粘包和帧头重同步。
      */
-    private void consume(ByteArrayOutputStream packet, byte[] bytes, int count) {
+    private void consume(ByteArrayOutputStream packet, byte[] bytes, int count, long generation) {
+        if (isShouheng()) {
+            // 阻塞读期间如已去皮或置零，无法确定这批字节属于哪次称重，等下一帧。
+            if (generation != commandGeneration) {
+                packet.reset();
+                return;
+            }
+            consumeShouheng(packet, bytes, count, generation);
+            return;
+        }
         for (int i = 0; i < count; i++) {
             if ("恒定".equals(protocol)) {
                 if (packet.size() == 0 && bytes[i] != 0x0a) continue;
@@ -385,17 +461,41 @@ public final class ReceiptScale implements AutoCloseable {
             packet.write(bytes[i]);
             boolean finished = "恒定".equals(protocol) ? packet.size() == 10 : bytes[i] == '\n';
             if (finished) {
-                publish(packet.toByteArray());
+                publish(packet.toByteArray(), generation);
                 packet.reset();
             }
             if (packet.size() > 512) packet.reset();
         }
     }
 
-    private void publish(byte[] packet) {
-        long now = android.os.SystemClock.elapsedRealtime();
+    private void consumeShouheng(ByteArrayOutputStream packet, byte[] bytes, int count, long generation) {
+        // 跨去皮或置零的半包不能拼作新重量。新帧头也可直接终止截断的旧帧。
+        if (packetGeneration != generation) {
+            packet.reset();
+            packetGeneration = generation;
+        }
+        for (int i = 0; i < count; i++) {
+            byte value = bytes[i];
+            if (value == 's' || value == 'w') packet.reset();
+            else if (packet.size() == 0) continue;
+            else if (packet.size() == 1 && value != 'n' && value != 'g') {
+                packet.reset();
+                continue;
+            }
+            packet.write(value);
+            if (packet.size() == ScaleReading.SHOUHENG_FRAME_SIZE) {
+                publish(packet.toByteArray(), generation);
+                packet.reset();
+            }
+        }
+    }
+
+    private void publish(byte[] packet, long generation) {
+        long now = SystemClock.elapsedRealtime();
+        if (!running || closed || generation != commandGeneration) return;
         ScaleReading reading = ScaleReading.parse(protocol, packet, now);
         if (reading == null) return;
+        lastReadingAt = now;
         if (last == null || last.compareTo(reading.kg) != 0 || (reading.stabilityReported && !reading.deviceStable))
             sameSince = now;
         last = reading.kg;
@@ -443,11 +543,14 @@ public final class ReceiptScale implements AutoCloseable {
     @Override
     public void close() {
         PendingCommand pending;
+        PendingCommand read;
         synchronized (this) {
             running = false;
             closed = true;
             pending = pendingCommand;
+            read = pendingRead;
         }
+        if (read != null) finishCommand(read, new IOException("电子秤连接已关闭"), false);
         if (pending != null) finishCommand(pending, new IOException("电子秤连接已关闭"), false);
         if (registered) {
             context.unregisterReceiver(permission);

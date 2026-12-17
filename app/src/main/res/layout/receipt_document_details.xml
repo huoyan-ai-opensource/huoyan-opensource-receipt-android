@@ -110,13 +110,4 @@
                 android:text="@string/receipt_layout_delete_purchase" />
         </LinearLayout>
     </cc.huoyan.receipt.common.ui.FormScrollView>
-
-    <TextView
-        android:id="@+id/documentDanger"
-        style="@style/ReceiptAction.Warning"
-        android:layout_width="wrap_content"
-        android:layout_gravity="end"
-        android:layout_marginHorizontal="@dimen/dp_8"
-        android:layout_marginBottom="@dimen/dp_8"
-        android:text="@string/receipt_layout_delete_draft_photos" />
 </LinearLayout>

@@ -2,7 +2,8 @@
 <resources>
     <string name="receipt_scale_tare">Tare</string>
     <string name="receipt_scale_zero">Zero</string>
-    <string name="receipt_scale_command_unavailable">Connect a Hengding scale that supports tare and zero first.</string>
+    <string name="receipt_scale_shouheng">Shouheng</string>
+    <string name="receipt_scale_command_unavailable">Connect a Hengding or Shouheng scale that supports tare and zero first.</string>
     <string name="receipt_scale_command_failed">Failed to send the %1$s command. Check the scale connection and try again.</string>
     <string name="receipt_scale_command_sent">%1$s command sent. Check the next reading from the scale.</string>
     <string name="receipt_scale_command_waiting">Waiting for a new scale reading</string>

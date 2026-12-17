@@ -2,7 +2,8 @@
 <resources>
     <string name="receipt_scale_tare">去皮</string>
     <string name="receipt_scale_zero">置零</string>
-    <string name="receipt_scale_command_unavailable">请先连接支持去皮和置零的衡顶秤。</string>
+    <string name="receipt_scale_shouheng">首衡</string>
+    <string name="receipt_scale_command_unavailable">请先连接支持去皮和置零的衡顶秤或首衡秤。</string>
     <string name="receipt_scale_command_failed">%1$s指令发送失败，请检查电子秤连接后重试。</string>
     <string name="receipt_scale_command_sent">%1$s指令已发送，请以电子秤的新读数为准。</string>
     <string name="receipt_scale_command_waiting">等待电子秤返回新读数</string>

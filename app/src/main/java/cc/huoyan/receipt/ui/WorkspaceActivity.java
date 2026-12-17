@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.ReceiptApplication;
+import cc.huoyan.receipt.common.ui.WindowUtil;
 import cc.huoyan.receipt.data.*;
 import cc.huoyan.receipt.device.camera.*;
 import cc.huoyan.receipt.device.scale.*;
@@ -75,6 +76,9 @@ public final class WorkspaceActivity extends ScreenActivity {
     private boolean stable;
     private boolean scaleCommandPending;
     private long scaleGeneration;
+    private long scaleBaselineGeneration;
+    private long discardScaleReadingsThrough = -1;
+    private Boolean weighingNetWeight;
     private TextView scaleLabel;
     private Consumer<String> choice;
     private CameraSettingsPanel cameraSettings;
@@ -145,6 +149,8 @@ public final class WorkspaceActivity extends ScreenActivity {
             Bundle baselines = state.getBundle("editorBaselines");
             if (baselines != null) editorBaselines = baselines;
             weighingOwner = state.getString("weighingOwner", "");
+            if (state.containsKey("weighingNetWeight"))
+                weighingNetWeight = state.getBoolean("weighingNetWeight");
             scaleBaudDraft = state.getString("scaleBaudDraft");
             if (state.getBoolean("weighingLocked")) {
                 String baseline = state.getString("weighingLockedWeight");
@@ -694,6 +700,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                 return getString(R.string.receipt_ws_select_174);
             case "触为":
                 return getString(R.string.receipt_ws_chuwei);
+            case ScaleCommands.SHOUHENG:
+                return getString(R.string.receipt_scale_shouheng);
             case "恒定":
             case "衡顶":
                 return getString(R.string.receipt_ws_hengding_182);
@@ -1886,6 +1894,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         }
         if (!weighingOwner.equals(editingReceipt.id)) {
             weighingOwner = editingReceipt.id;
+            weighingNetWeight = null;
             forgetFrozenMaterial();
             weighingCycle = new cc.huoyan.receipt.domain.WeighingCycle();
             if (!editingReceipt.lines.isEmpty()) weighingCycle.lock();
@@ -1978,6 +1987,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                 captureFields();
                 String owner = editingReceipt.id;
                 long placement = weighingCycle.generation();
+                long baseline = scaleBaselineGeneration;
                 List<float[]> capturedBounds = copyMaterialBounds(lastMaterialBounds);
                 int capturedWidth = lastMaterialWidth, capturedHeight = lastMaterialHeight;
                 String code = results.size() == 1 ? results.get(0).code : "";
@@ -2016,7 +2026,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                         throw new IllegalStateException(getString(R.string.receipt_ws_unable_to_retain_the_material_image_recognize));
                     return new MaterialCaptureProof(batch, frozen);
                 }, captured -> {
-                    if (!"receipt".equals(page) || editingReceipt == null || !owner.equals(editingReceipt.id)) {
+                    if (baseline != scaleBaselineGeneration || !"receipt".equals(page)
+                            || editingReceipt == null || !owner.equals(editingReceipt.id)) {
                         captured.preview.recycle();
                         return;
                     }
@@ -2523,7 +2534,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                     dialog.dismiss();
                 });
         });
-        dialog.show();
+        WindowUtil.showImmersive(dialog);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
@@ -2872,10 +2883,13 @@ public final class WorkspaceActivity extends ScreenActivity {
             String protocol = sp.getString("scale_protocol", "触为");
             String protocolName = displayValue(protocol);
             settingsRow(R.id.settingsProtocol, getString(R.string.receipt_ws_device_protocol), protocolName + "  ›", () ->
-                    choose(getString(R.string.receipt_ws_scale_protocol), Arrays.asList(getString(R.string.receipt_ws_chuwei), getString(R.string.receipt_ws_hengding_182)), Arrays.asList("触为", "恒定"), selected -> {
-                        sp.putString("scale_protocol", selected);
-                        render();
-                    }));
+                    choose(getString(R.string.receipt_ws_scale_protocol),
+                            Arrays.asList(getString(R.string.receipt_ws_chuwei), getString(R.string.receipt_ws_hengding_182),
+                                    getString(R.string.receipt_scale_shouheng)),
+                            Arrays.asList("触为", "恒定", ScaleCommands.SHOUHENG), selected -> {
+                                sp.putString("scale_protocol", selected);
+                                render();
+                            }));
         }
         visible(R.id.settingsConfigHint, false);
         text(R.id.settingsPreviewTitle, getString(R.string.receipt_ws_live_weight));
@@ -2922,6 +2936,14 @@ public final class WorkspaceActivity extends ScreenActivity {
                 public void reading(ScaleReading v, boolean isStable) {
                     runOnUiThread(() -> {
                         if (token != scaleGeneration || scale == null || isFinishing()) return;
+                        if (v.netWeight != null && (scaleCommandPending || v.receivedAt <= discardScaleReadingsThrough
+                                || !scale.supportsCommands()))
+                            return;
+                        if (liveCapture != null) {
+                            if (v.netWeight != null && weighingNetWeight != null && !v.netWeight.equals(weighingNetWeight))
+                                resetScaleBaseline();
+                            weighingNetWeight = v.netWeight;
+                        }
                         reading = v;
                         stable = isStable;
                         if (liveCapture != null) liveCapture.weight(v, isStable);
@@ -2963,6 +2985,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void stopScale() {
         scaleGeneration++;
         scaleCommandPending = false;
+        discardScaleReadingsThrough = -1;
         if (scale != null) {
             scale.close();
             scale = null;
@@ -2984,6 +3007,17 @@ public final class WorkspaceActivity extends ScreenActivity {
         }
     }
 
+    // 毛净切换或首衡去皮、置零后，旧读数与异步识别结果均不能进入新一轮称重。
+    private void resetScaleBaseline() {
+        scaleBaselineGeneration++;
+        weighingNetWeight = null;
+        reading = null;
+        stable = false;
+        weighingCycle.resetScale();
+        forgetFrozenMaterial();
+        if (liveCapture != null) liveCapture.resetScale();
+    }
+
     private void sendScaleCommand(boolean tare) {
         if (busy || scaleCommandPending || lineDialogOpen || materialCaptureBatch != null) return;
         ReceiptScale target = scale;
@@ -2993,12 +3027,19 @@ public final class WorkspaceActivity extends ScreenActivity {
         }
         long token = scaleGeneration;
         scaleCommandPending = true;
-        pauseMaterialRecognition();
-        if (liveCapture != null) liveCapture.unavailable();
+        boolean shouheng = target.isShouheng();
+        if (shouheng) {
+            resetScaleBaseline();
+            if (scaleLabel != null) scaleLabel.setText("— kg");
+        } else {
+            pauseMaterialRecognition();
+            if (liveCapture != null) liveCapture.unavailable();
+        }
         refreshScaleCommands();
         Consumer<Exception> completion = failure -> runOnUiThread(() -> {
             if (isFinishing() || isDestroyed() || token != scaleGeneration || scale != target)
                 return;
+            if (shouheng) discardScaleReadingsThrough = android.os.SystemClock.elapsedRealtime();
             scaleCommandPending = false;
             refreshScaleCommands();
             if (failure != null) {
@@ -3036,6 +3077,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         state.putString("weighingOwner", weighingOwner);
+        if (weighingNetWeight != null) state.putBoolean("weighingNetWeight", weighingNetWeight);
         state.putString("scaleBaudDraft", scaleBaudDraft);
         state.putBoolean("weighingLocked", weighingCycle.isLocked());
         if (weighingCycle.lockedWeight() != null)

@@ -41,6 +41,11 @@ public final class WeighingCycle {
         return !locked && kg.compareTo(TOLERANCE_KG) > 0;
     }
 
+    public void resetScale() {
+        currentWeight = null;
+        restart();
+    }
+
     public void restart() {
         locked = false;
         lockedWeight = null;

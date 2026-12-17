@@ -52,6 +52,7 @@ public class RoundMaskFrameLayout extends RelativeLayout {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        path.rewind();
         rectF.set(0, 0, w, h);
         path.addRoundRect(rectF, radius, radius, Path.Direction.CW);
     }

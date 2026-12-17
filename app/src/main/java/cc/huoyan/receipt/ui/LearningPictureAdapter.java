@@ -41,6 +41,8 @@ final class LearningPictureAdapter extends RecyclerView.Adapter<LearningPictureA
         }
     };
     private boolean closed;
+    private long imageGeneration;
+    private boolean forceNextReplace;
 
     LearningPictureAdapter(LongConsumer remove) {
         this(remove, R.layout.item_learning_picture);
@@ -52,21 +54,38 @@ final class LearningPictureAdapter extends RecyclerView.Adapter<LearningPictureA
     }
 
     void replace(List<SdkLearningPage.Image> next) {
-        boolean unchanged = images.size() == next.size();
-        for (int index = 0; unchanged && index < images.size(); index++) {
+        boolean samePrefix = images.size() <= next.size();
+        for (int index = 0; samePrefix && index < images.size(); index++) {
             SdkLearningPage.Image current = images.get(index), replacement = next.get(index);
-            unchanged = current.uid == replacement.uid && current.available == replacement.available
+            samePrefix = current.uid == replacement.uid && current.available == replacement.available
                     && Objects.equals(current.url, replacement.url);
         }
-        if (unchanged) return;
+        if (samePrefix && images.size() == next.size() && !forceNextReplace) return;
+        // SDK 删除后可能复用 UID 和地址。列表提交时切换代次，保留普通分页的缓存。
+        if (!samePrefix || forceNextReplace) clearImageCache();
+        forceNextReplace = false;
         images.clear();
         images.addAll(next);
         notifyDataSetChanged();
     }
 
+    void invalidateImages() {
+        clearImageCache();
+        forceNextReplace = true;
+    }
+
+    private void clearImageCache() {
+        imageGeneration++;
+        cache.evictAll();
+    }
+
     void markCaptured(long uid) {
         captured.add(uid);
-        notifyDataSetChanged();
+        invalidateImages();
+    }
+
+    void unmarkCaptured(long uid) {
+        captured.remove(uid);
     }
 
     long[] capturedIds() {
@@ -82,7 +101,7 @@ final class LearningPictureAdapter extends RecyclerView.Adapter<LearningPictureA
 
     void clearCaptured() {
         captured.clear();
-        notifyDataSetChanged();
+        invalidateImages();
     }
 
     @Override
@@ -101,7 +120,9 @@ final class LearningPictureAdapter extends RecyclerView.Adapter<LearningPictureA
         holder.itemView.findViewById(R.id.newPicture).setVisibility(captured.contains(image.uid) ? View.VISIBLE : View.GONE);
         holder.itemView.findViewById(R.id.del).setOnClickListener(v -> remove.accept(image.uid));
         String key = image.uid + ":" + image.url;
-        holder.picture.setTag(key);
+        long generation = imageGeneration;
+        Object requestTag = new Object();
+        holder.picture.setTag(requestTag);
         if (!image.available) return;
         Bitmap cached = cache.get(key);
         if (cached != null) {
@@ -124,9 +145,13 @@ final class LearningPictureAdapter extends RecyclerView.Adapter<LearningPictureA
             } catch (Exception ignored) { /* 图片不可用时保留样本及删除入口，不能伪造原图。 */ }
             Bitmap result = bitmap;
             main.post(() -> {
-                if (closed || result == null) return;
+                if (result == null) return;
+                if (closed || generation != imageGeneration || holder.picture.getTag() != requestTag) {
+                    result.recycle();
+                    return;
+                }
                 cache.put(key, result);
-                if (key.equals(holder.picture.getTag())) holder.picture.setImageBitmap(result);
+                holder.picture.setImageBitmap(result);
             });
         });
     }
@@ -134,6 +159,8 @@ final class LearningPictureAdapter extends RecyclerView.Adapter<LearningPictureA
     static byte[] read(String address) throws Exception {
         if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+        connection.setUseCaches(false);
+        connection.setRequestProperty("Cache-Control", "no-cache, no-store");
         connection.setConnectTimeout(4000);
         connection.setReadTimeout(4000);
         try {

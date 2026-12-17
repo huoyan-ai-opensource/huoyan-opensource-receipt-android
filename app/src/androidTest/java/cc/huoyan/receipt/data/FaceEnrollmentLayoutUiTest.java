@@ -133,10 +133,9 @@ public final class FaceEnrollmentLayoutUiTest {
                 assertTrue(samples.findViewHolderForAdapterPosition(1).itemView.getGlobalVisibleRect(second));
                 assertTrue("前两张样本应位于同一行", first.right <= second.left && first.top == second.top);
                 View firstCard = samples.findViewHolderForAdapterPosition(0).itemView;
-                assertEquals("人脸样本卡片应为 16:9", 16f / 9f,
-                        firstCard.getWidth() / (float) firstCard.getHeight(), 0.05f);
                 ImageView firstImage = firstCard.findViewById(R.id.img);
-                assertEquals(ImageView.ScaleType.CENTER_CROP, firstImage.getScaleType());
+                assertTrue("人脸样本应按小图尺寸调整展示高度", firstImage.getAdjustViewBounds());
+                assertEquals(ImageView.ScaleType.FIT_CENTER, firstImage.getScaleType());
                 assertTrue("可用样本应加载 HTTP 原图", firstImage.getDrawable() instanceof BitmapDrawable);
                 assertEquals(240, ((BitmapDrawable) firstImage.getDrawable()).getBitmap().getWidth());
                 ImageView missingImage = samples.findViewHolderForAdapterPosition(1).itemView.findViewById(R.id.img);

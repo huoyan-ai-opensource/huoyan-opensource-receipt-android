@@ -8,9 +8,7 @@ import android.util.LruCache;
 import android.widget.ImageView;
 
 import java.lang.ref.WeakReference;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -30,7 +28,6 @@ final class StaffAvatarLoader implements AutoCloseable {
     private final ThreadPoolExecutor worker = (ThreadPoolExecutor) Executors.newFixedThreadPool(2);
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<ImageView, Future<?>> requests = new WeakHashMap<>();
-    private final Set<String> missing = new HashSet<>();
     private final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(4 * 1024 * 1024) {
         @Override
         protected int sizeOf(String key, Bitmap value) {
@@ -57,7 +54,6 @@ final class StaffAvatarLoader implements AutoCloseable {
             show(image, saved);
             return;
         }
-        if (missing.contains(key)) return;
         WeakReference<ImageView> target = new WeakReference<>(image);
         long requestedGeneration = generation;
         requests.put(image, worker.submit(() -> {
@@ -76,9 +72,10 @@ final class StaffAvatarLoader implements AutoCloseable {
                 ImageView view = target.get();
                 if (view == null || view.getTag(R.id.staffAvatarRequest) != token) return;
                 requests.remove(view);
-                if (result == null) missing.add(key);
-                else cache.put(key, result);
-                if (result != null) show(view, result);
+                // 超时或样本暂未可读时保留默认头像，下一次绑定可重新读取。
+                if (result == null) return;
+                cache.put(key, result);
+                show(view, result);
             });
         }));
     }
@@ -117,7 +114,6 @@ final class StaffAvatarLoader implements AutoCloseable {
         worker.purge();
         main.removeCallbacksAndMessages(null);
         cache.evictAll();
-        missing.clear();
     }
 
     @Override

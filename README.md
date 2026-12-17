@@ -16,7 +16,7 @@
 
 完整 App 使用 `cc.huoyan.opensource.receipt` 包名，JAR 使用 `cc.huoyan.receipt.sdk.client`。配套 SDK 是另行安装的应用，包名为 `cc.huoyan`；JAR 负责通信，不包含识别引擎或模型。
 
-当前版本为 App **2.0.2**（`versionCode=4`），配套独立客户端 JAR **2.1.6**。客户端支持分页查询当前分区的已学物料和样本数。开源 App 不调用设备归属绑定，也不内置客户账号。详见[更新记录](CHANGELOG.md)。
+当前版本为 App **2.0.3**（`versionCode=5`），配套独立客户端 JAR **2.1.6**。客户端支持分页查询当前分区的已学物料和样本数。开源 App 不调用设备归属绑定，也不内置客户账号。详见[更新记录](CHANGELOG.md)。
 
 ## 功能与界面
 

@@ -2,6 +2,7 @@
 gradlew text eol=lf
 *.sh text eol=lf
 *.pro text eol=lf
+huoyanReceiptClient/src/main/resources/raw/config text eol=lf
 *.bat text eol=crlf
 *.png binary
 *.ttf binary

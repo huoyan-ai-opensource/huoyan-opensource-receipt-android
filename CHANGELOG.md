@@ -2,6 +2,15 @@
 
 App、独立客户端 JAR、配套 SDK APK 和模型分别管理版本。可下载文件以 [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases) 的实际附件为准。
 
+## 2.0.3 — 2026-12-17
+
+- 收菜 App `2.0.3`（`versionCode=5`），配套客户端 JAR 沿用 `2.1.6`。
+- 首页分开提供按采购单收菜和直接收菜入口。
+- 物料与人脸相机统一管理，支持预热和预览切换，优化扫码时的相机占用。
+- 完整显示 SDK 人脸小图，修复删除后重新学习仍显示旧图的问题。
+- 新增首衡秤支持，按秤协议执行去皮和置零，切换净重状态后重置称重基准。
+- 打开弹窗和下拉菜单时保持沉浸显示。
+
 ## 2.0.2 — 2026-12-16
 
 - 收菜 App `2.0.2`（`versionCode=4`），配套客户端 JAR `2.1.6`。

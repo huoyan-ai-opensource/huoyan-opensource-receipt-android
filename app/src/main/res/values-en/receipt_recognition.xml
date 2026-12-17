@@ -14,4 +14,5 @@
     <string name="receipt_recognition_sdk_unavailable">Face recognition is unavailable. Check that the SDK is running and connected; recognition will retry automatically</string>
     <string name="receipt_recognition_retry_hint">Unable to recognize a face. Face the camera in good lighting; retrying automatically</string>
     <string name="receipt_recognition_progress">Keep still. Confirming (%1$d/%2$d)</string>
+    <string name="receipt_recognition_photo_ready">Receiver %1$s recognized. Ready to take a photo.</string>
 </resources>

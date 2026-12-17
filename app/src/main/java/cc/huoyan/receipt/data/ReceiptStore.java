@@ -320,7 +320,7 @@ public final class ReceiptStore extends SQLiteOpenHelper implements cc.huoyan.re
     }
 
     /**
-     * 自动保存单据资料。已有草稿保留库中的明细和凭证，首次保存只接受有业务内容的草稿。
+     * 自动保存单据资料。已有草稿保留库中的明细、凭证和收货人，首次保存只接受有业务内容的草稿。
      * 返回是否写入，已完成或已作废的单据直接跳过。
      */
     public boolean saveDraftDetails(Receipt value) {
@@ -332,22 +332,124 @@ public final class ReceiptStore extends SQLiteOpenHelper implements cc.huoyan.re
             if (!"draft".equals(value.status)) throw new IllegalArgumentException("草稿状态无效");
             if (stored == null) {
                 boolean hasContent = value.supplier != null || value.warehouse != null || value.face != null
+                        || value.jointFace != null || value.materialProof != null || value.documentProof != null
                         || (value.note != null && !value.note.trim().isEmpty())
                         || (value.lines != null && !value.lines.isEmpty());
                 if (!hasContent) return false;
                 stored = value;
             } else {
-                stored.supplier = value.supplier;
+                stored.selectSupplier(value.supplier);
                 stored.warehouse = value.warehouse;
                 stored.note = value.note;
-                stored.staffId = value.staffId;
-                stored.operator = value.operator;
             }
             write(db, "receipt", stored.id, stored);
             db.setTransactionSuccessful();
             return true;
         } finally {
             db.endTransaction();
+        }
+    }
+
+    /**
+     * 只替换本次拍摄的凭证。仅收菜人员凭证绑定在职员工，联检照片不写入身份。
+     */
+    public Receipt saveReceiptProof(String id, ReceiptProofKind kind, Proof proof, Receipt unsaved) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            Receipt current = receipt(id);
+            if (current == null && unsaved != null && id.equals(unsaved.id)) current = unsaved;
+            if (current == null || !"draft".equals(current.status))
+                throw new IllegalArgumentException("单据已完成或不存在");
+            validateReceiptProof(current, kind, proof);
+            switch (kind) {
+                case STAFF:
+                    Staff staff = staff(proof.recognizedStaffId);
+                    if (staff == null || !staff.active)
+                        throw new IllegalArgumentException("本单收菜人员已离职或不存在，不能完成收菜");
+                    current.face = proof;
+                    current.staffId = staff.id;
+                    current.operator = staff.name;
+                    break;
+                case JOINT:
+                    current.jointFace = proof;
+                    break;
+                case MATERIAL:
+                    throw new IllegalArgumentException("补充凭证须指定称重记录");
+                case DOCUMENT:
+                    current.documentProof = proof;
+                    break;
+            }
+            write(db, "receipt", id, current);
+            db.setTransactionSuccessful();
+            return current;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /**
+     * 仅更新目标草稿中这一笔的照片，不用旧页面快照覆盖称重数据。
+     */
+    public Receipt updateLineProof(String id, String lineId, Proof append, String removeId) {
+        if (append == null ? removeId == null || removeId.isEmpty() : removeId != null)
+            throw new IllegalArgumentException("无效的凭证操作");
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            Receipt current = receipt(id);
+            if (current == null || !"draft".equals(current.status))
+                throw new IllegalArgumentException("单据已完成或不存在");
+            ReceiptLine target = null;
+            for (ReceiptLine line : current.lines) {
+                if (line.id.equals(lineId)) target = line;
+            }
+            if (target == null) throw new IllegalArgumentException("称重记录不存在");
+            List<Proof> photos = target.materialProofs();
+            if (append != null) {
+                validateReceiptProof(current, ReceiptProofKind.MATERIAL, append);
+                // 重建页面可能再次收到同一拍照回执，已落库的照片不重复追加。
+                for (ReceiptLine line : current.lines) {
+                    for (Proof existing : line.materialProofs()) {
+                        if (!append.requestId.equals(existing.requestId)) continue;
+                        if (line == target && append.path.equals(existing.path)) return current;
+                        throw new IllegalArgumentException("每笔明细须使用独立新拍的物料照片");
+                    }
+                }
+                photos.add(append);
+            } else {
+                // 与删除称重记录一致，照片文件随整单草稿清理。
+                if (!photos.removeIf(proof -> removeId.equals(proof.requestId)))
+                    throw new IllegalArgumentException("凭证照片不存在");
+            }
+            Proof primary = photos.isEmpty() ? null : photos.remove(0);
+            if (primary != target.photo) {
+                // 补拍只替换凭证，保留用户已确认的物料，不触发识别或纠正学习。
+                target.photo = primary;
+                target.manualConfirmation = true;
+            }
+            target.extraPhotos = photos;
+            write(db, "receipt", id, current);
+            db.setTransactionSuccessful();
+            return current;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private void validateReceiptProof(Receipt receipt, ReceiptProofKind kind, Proof proof) {
+        if (proof == null || proof.capturedAt < receipt.createdAt || proof.facePhotoOnly)
+            throw new IllegalArgumentException("凭证丢失或损坏，请重新拍照");
+        evidence.validate(receipt.id, proof);
+        // 旧版已完成收货人识别的草稿没有角色字段，仍按同帧身份和检测记录核对。
+        if (kind == ReceiptProofKind.STAFF) {
+            if ((proof.receiptRole != null && !proof.receiptRole.isEmpty() && !kind.role.equals(proof.receiptRole))
+                    || proof.recognizedStaffId <= 0 || !cc.huoyan.receipt.domain.ProofRules.faceVerified(proof))
+                throw new IllegalArgumentException("请拍摄收菜人员人脸，并通过 SDK 单人脸检测");
+        } else if (!kind.role.equals(proof.receiptRole) || proof.recognizedStaffId != 0
+                || (kind == ReceiptProofKind.JOINT && (proof.detectedFaces < 1
+                || !proof.requestId.equals(proof.detectionSession)))) {
+            throw new IllegalArgumentException("凭证丢失或损坏，请重新拍照");
         }
     }
 
@@ -361,7 +463,7 @@ public final class ReceiptStore extends SQLiteOpenHelper implements cc.huoyan.re
 
     /**
      * 完成单据只复核本单绑定的员工仍存在且在职，不依赖其他单据的识别会话。
-     * {@code operator} 保留本单首次识别时的姓名快照。
+     * {@code operator} 保留本单最近一次成功拍摄人脸凭证时的姓名快照。
      */
     public void complete(String id, cc.huoyan.receipt.domain.RecognitionPolicy policy,
                          boolean confirmExcess, boolean confirmZero) {
@@ -382,18 +484,23 @@ public final class ReceiptStore extends SQLiteOpenHelper implements cc.huoyan.re
             for (ReceiptLine l : r.lines) {
                 active(l.material, "物料");
                 validateLine(l);
-                evidence.validate(id, l.photo);
-                if (l.photo.capturedAt < r.createdAt || !proofIds.add(l.photo.requestId))
-                    throw new IllegalArgumentException("每笔明细须使用独立新拍的物料照片");
+                for (Proof proof : l.materialProofs()) {
+                    evidence.validate(id, proof);
+                    if (proof.capturedAt < r.createdAt || !proofIds.add(proof.requestId))
+                        throw new IllegalArgumentException("每笔明细须使用独立新拍的物料照片");
+                }
                 if (l.priceFen == 0 && !confirmZero)
                     throw new IllegalArgumentException("存在零单价，请明确确认后完成");
             }
-            if (r.face == null || r.face.capturedAt < r.createdAt || proofIds.contains(r.face.requestId))
+            if (r.face == null || r.face.recognizedStaffId != r.staffId)
                 throw new IllegalArgumentException("请拍摄收菜人员人脸照片");
-            // 历史 photo-only 凭证仍可完成；新单据必须通过 SDK 单人脸检测（见 ProofRules）。
-            if (!cc.huoyan.receipt.domain.ProofRules.faceVerified(r.face))
-                throw new IllegalArgumentException("请拍摄收菜人员人脸，并通过 SDK 单人脸检测");
-            evidence.validate(id, r.face);
+            validateReceiptProof(r, ReceiptProofKind.STAFF, r.face);
+            if (r.jointFace != null) validateReceiptProof(r, ReceiptProofKind.JOINT, r.jointFace);
+            if (r.documentProof != null)
+                validateReceiptProof(r, ReceiptProofKind.DOCUMENT, r.documentProof);
+            for (Proof proof : new Proof[]{r.face, r.jointFace, r.documentProof})
+                if (proof != null && !proofIds.add(proof.requestId))
+                    throw new IllegalArgumentException("凭证丢失或损坏，请重新拍照");
             if (!r.purchaseId.isEmpty()) {
                 Purchase p = purchase(r.purchaseId);
                 if (p == null || p.closed)
@@ -401,11 +508,16 @@ public final class ReceiptStore extends SQLiteOpenHelper implements cc.huoyan.re
                 if (!p.supplier.id.equals(r.supplier.id))
                     throw new IllegalArgumentException("供应商与采购单不一致");
                 for (ReceiptLine l : r.lines) {
-                    PurchaseLine planned = null;
-                    for (PurchaseLine pl : p.lines)
-                        if (pl.material.id.equals(l.material.id)) planned = pl;
-                    if (planned == null || !planned.material.unit.equals(l.material.unit))
-                        throw new IllegalArgumentException("采购收菜只允许计划内物料和原计划单位");
+                    PurchaseLine planned = plannedLine(p, l.material.id);
+                    if (planned != null) {
+                        if (!planned.material.unit.equals(l.material.unit))
+                            throw new IllegalArgumentException("采购单内物料须使用原计划单位");
+                    } else {
+                        Master current = master(l.material.id);
+                        if (!"material".equals(current.kind) || !current.unit.equals(l.material.unit)
+                                || !outsideOrderKey(p, current).equals(l.outsideOrderConfirmation))
+                            throw new IllegalArgumentException("请重新确认采购单外物料");
+                    }
                 }
                 if (!excess(p, receipts(), r).isEmpty() && !confirmExcess)
                     throw new IllegalArgumentException("本次收菜将超出采购计划，请明确确认超收");

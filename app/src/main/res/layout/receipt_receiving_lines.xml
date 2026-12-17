@@ -35,15 +35,9 @@
         android:layout_marginBottom="@dimen/dp_6"
         android:textSize="@dimen/sp_7" />
 
-    <TextView
-        android:id="@+id/documentSource"
-        style="@style/ReceiptText"
-        android:layout_marginTop="@dimen/dp_3"
-        android:layout_marginBottom="@dimen/dp_8"
-        android:textColor="#637187"
-        android:textSize="@dimen/sp_6_5" />
-
-    <include layout="@layout/receipt_document_columns" />
+    <include
+        android:id="@+id/receivingColumns"
+        layout="@layout/receipt_document_columns" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -64,6 +58,7 @@
             android:gravity="center"
             android:lineSpacingExtra="@dimen/dp_6"
             android:padding="@dimen/dp_8"
+            android:text="@string/receipt_ws_no_receiving_lines_yet_nplace_a_material"
             android:textColor="#6E7C90"
             android:textSize="@dimen/sp_8" />
     </FrameLayout>

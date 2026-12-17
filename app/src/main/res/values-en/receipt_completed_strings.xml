@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_completed_number">Receipt No.</string>
+    <string name="receipt_completed_time">Completed</string>
+    <string name="receipt_completed_price">Unit price</string>
+    <string name="receipt_completed_proof">Photo</string>
+    <string name="receipt_completed_face">Staff photo</string>
+    <string name="receipt_completed_view">View</string>
+    <string name="receipt_completed_none">No photo</string>
+    <string name="receipt_completed_error">Photo unavailable</string>
+    <string name="receipt_completed_pages">%1$s  %2$d / %3$d</string>
+    <string name="receipt_completed_date">Date</string>
+    <string name="receipt_completed_weight">Weight</string>
+    <string name="receipt_completed_material">Material</string>
+</resources>

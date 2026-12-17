@@ -9,6 +9,7 @@
     <string name="receipt_line_no_specification">No specification</string>
     <string name="receipt_material_count_hint">Priced by recognized item count. Check the quantity and unit price.</string>
     <string name="receipt_material_manual_hint">Material selected manually. Check its specification, quantity and unit price. Weighed materials must be weighed separately.</string>
-    <string name="receipt_material_line_amount">Line amount  ¥%1$s</string>
-    <string name="receipt_material_line_amount_pending">Line amount  —</string>
+    <string name="receipt_material_line_amount_label">Line amount</string>
+    <string name="receipt_material_line_amount">¥%1$s</string>
+    <string name="receipt_material_line_amount_pending">—</string>
 </resources>

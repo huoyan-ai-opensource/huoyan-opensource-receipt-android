@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checklist_order">Ordered %1$s %2$s · ¥%3$s/%2$s</string>
+    <string name="checklist_previous">Previously received %1$s %2$s</string>
+    <string name="checklist_actual">Received %1$s · Photo taken</string>
+    <string name="checklist_over_detail">Received %1$s · Over by %2$s %3$s</string>
+    <string name="checklist_per_entry_price">See individual prices</string>
+    <string name="checklist_pending">Pending</string>
+    <string name="checklist_weighed">Weighed</string>
+    <string name="checklist_done">Received</string>
+    <string name="checklist_over">Over</string>
+    <string name="checklist_outside">Extra</string>
+    <string name="checklist_outside_confirm">Receive as an extra item</string>
+    <string name="checklist_outside_required">Confirm receipt as an extra item</string>
+    <string name="checklist_extra_summary">\nExtra items: %1$s</string>
+    <string name="checklist_history">%1$s · Weighings (%2$d)</string>
+    <string name="checklist_number">No. %1$d</string>
+    <string name="checklist_net">Total net weight</string>
+    <string name="checklist_quantity">Total quantity</string>
+    <string name="checklist_proof">Photo taken</string>
+    <string name="checklist_view">View photo</string>
+    <string name="checklist_details">Weighing details · %1$s</string>
+    <string name="checklist_photos">Item photos (%1$d)</string>
+    <string name="checklist_add_photo">Add photo</string>
+    <string name="checklist_remove_photo">Delete photo</string>
+    <string name="checklist_remove_photo_message">Delete this photo? The weighing record will be kept.</string>
+    <string name="checklist_missing_photo">Received %1$s · Photo needed</string>
+    <string name="checklist_delete">Delete entry</string>
+    <string name="checklist_continue">Continue</string>
+    <string name="checklist_compare">Order comparison</string>
+    <string name="checklist_ordered">Ordered %1$s %2$s</string>
+    <string name="checklist_before">Weighed %1$s %2$s</string>
+    <string name="checklist_counted">Entered %1$s %2$s</string>
+    <string name="checklist_after">After entry %1$s %2$s</string>
+</resources>

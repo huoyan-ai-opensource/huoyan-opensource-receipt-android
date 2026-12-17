@@ -39,7 +39,7 @@
             android:layout_marginStart="@dimen/dp_4"
             android:layout_marginBottom="@dimen/dp_0"
             android:layout_weight="1"
-            android:text="@string/receipt_layout_complete_receiving"
+            android:text="@string/receiving_next"
             android:textSize="@dimen/sp_7" />
     </LinearLayout>
 </LinearLayout>

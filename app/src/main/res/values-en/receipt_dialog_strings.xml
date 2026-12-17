@@ -89,7 +89,8 @@
         <item>Take a staff face photo that passes SDK single-face detection</item>
         <item>This purchase order is closed and cannot receive more goods</item>
         <item>Supplier does not match the purchase order</item>
-        <item>Only planned materials and their original units are allowed for this purchase order</item>
+        <item>Use the original unit for items on the purchase order</item>
+        <item>Confirm the item outside this order again</item>
         <item>This receipt exceeds the purchase plan. Confirm the excess quantity.</item>
         <item>Enter a reason for voiding this receipt.</item>
         <item>Only completed receipts can be voided</item>

@@ -9,6 +9,7 @@
     <string name="receipt_line_no_specification">未填写规格</string>
     <string name="receipt_material_count_hint">按识别件数计价，请核对数量和单价。</string>
     <string name="receipt_material_manual_hint">手工选择物料，请核对规格、数量和单价；称重物料须单独称重。</string>
-    <string name="receipt_material_line_amount">本次金额  ¥%1$s</string>
-    <string name="receipt_material_line_amount_pending">本次金额  —</string>
+    <string name="receipt_material_line_amount_label">本次金额</string>
+    <string name="receipt_material_line_amount">¥%1$s</string>
+    <string name="receipt_material_line_amount_pending">—</string>
 </resources>

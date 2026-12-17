@@ -76,7 +76,7 @@
     <string name="receipt_ws_purchase_order">"采购单："</string>
     <string name="receipt_ws_select_warehouse">"请选择仓库  ›"</string>
     <string name="receipt_ws_receiving_staff">"收菜人员"</string>
-    <string name="receipt_ws_not_identified_identify_the_staff_member_again">"未识别，请重新识别员工"</string>
+    <string name="receipt_ws_not_identified_identify_the_staff_member_again">"请拍摄收菜人照片完成识别"</string>
     <string name="receipt_ws_retake_staff_photo_saved">"重新拍摄本单人像（已留证）"</string>
     <string name="receipt_ws_take_receiving_staff_photo">"拍摄本单收菜人像 *"</string>
     <string name="receipt_ws_view_face_photo">"查看人脸凭证"</string>
@@ -119,7 +119,7 @@
     <string name="receipt_ws_receiving_completed">"收菜已完成"</string>
     <string name="receipt_ws_save_receiving_record">"保存收菜记录"</string>
     <string name="receipt_ws_save_face_photo">"保存人脸凭证"</string>
-    <string name="receipt_ws_single_face_verified_photo_saved">"单人脸检测通过，凭证已保存"</string>
+    <string name="receipt_ws_single_face_verified_photo_saved">"收菜人和人脸凭证已保存"</string>
     <string name="receipt_ws_sample_learned">"样本已学习"</string>
     <string name="receipt_ws_the_recognized_material_is_disabled_select_an">"识别到已停用物料，请选择可用物料"</string>
     <string name="receipt_ws_the_recognized_material_is_not_in_the">"识别物料不在当前可用清单，请人工确认"</string>

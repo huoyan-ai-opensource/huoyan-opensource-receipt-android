@@ -10,7 +10,7 @@ import cc.huoyan.receipt.domain.RecognitionPolicy;
 import cc.huoyan.receipt.domain.Staff;
 
 /**
- * 新单与无人员历史草稿的识别入口；识别结果交给当前待办理单据，不建立跨单身份。
+ * 作废操作的独立身份校验，不参与收货人回填。
  */
 final class RecognitionGate {
     /**

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checklist_order">订购 %1$s %2$s · ¥%3$s/%2$s</string>
+    <string name="checklist_previous">此前已收 %1$s %2$s</string>
+    <string name="checklist_actual">实称 %1$s · 已拍凭证</string>
+    <string name="checklist_over_detail">实称 %1$s · 超出 %2$s %3$s</string>
+    <string name="checklist_per_entry_price">单价见称重记录</string>
+    <string name="checklist_pending">待称</string>
+    <string name="checklist_weighed">已称重</string>
+    <string name="checklist_done">已收齐</string>
+    <string name="checklist_over">超量</string>
+    <string name="checklist_outside">采购单外</string>
+    <string name="checklist_outside_confirm">作为采购单外物料入库</string>
+    <string name="checklist_outside_required">请确认作为采购单外物料入库</string>
+    <string name="checklist_extra_summary">\n采购单外物料：%1$s</string>
+    <string name="checklist_history">%1$s · 称重记录（%2$d 次）</string>
+    <string name="checklist_number">第 %1$d 次</string>
+    <string name="checklist_net">累计净重</string>
+    <string name="checklist_quantity">累计数量</string>
+    <string name="checklist_proof">已拍凭证</string>
+    <string name="checklist_view">查看凭证</string>
+    <string name="checklist_details">食材称重明细 · %1$s</string>
+    <string name="checklist_photos">食材凭证照片（%1$d 张）</string>
+    <string name="checklist_add_photo">补充凭证</string>
+    <string name="checklist_remove_photo">删除凭证照片</string>
+    <string name="checklist_remove_photo_message">确定删除这张照片？称重记录将保留。</string>
+    <string name="checklist_missing_photo">实称 %1$s · 待补凭证</string>
+    <string name="checklist_delete">删除本条记录</string>
+    <string name="checklist_continue">继续称重</string>
+    <string name="checklist_compare">本单对照</string>
+    <string name="checklist_ordered">订购 %1$s %2$s</string>
+    <string name="checklist_before">已称 %1$s %2$s</string>
+    <string name="checklist_counted">已录入 %1$s %2$s</string>
+    <string name="checklist_after">本笔后 %1$s %2$s</string>
+</resources>

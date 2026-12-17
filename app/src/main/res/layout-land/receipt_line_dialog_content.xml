@@ -6,9 +6,10 @@
     android:orientation="horizontal">
 
     <LinearLayout
-        android:layout_width="@dimen/dp_140"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/dp_12"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="@dimen/dp_14"
+        android:layout_weight="36"
         android:orientation="vertical">
 
         <include layout="@layout/receipt_line_dialog_material" />
@@ -16,7 +17,8 @@
         <ImageView
             android:id="@+id/dialogMaterialPhoto"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/dp_120"
+            android:layout_height="@dimen/dp_90"
+            android:layout_weight="1"
             android:background="@drawable/land_field"
             android:clipToOutline="true"
             android:contentDescription="@string/receipt_layout_line_photo_description"
@@ -25,8 +27,8 @@
 
     <LinearLayout
         android:layout_width="@dimen/dp_0"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:layout_weight="64"
         android:orientation="vertical">
 
         <TextView
@@ -35,6 +37,10 @@
             android:layout_marginBottom="@dimen/dp_10"
             android:visibility="gone" />
 
-        <include layout="@layout/receipt_line_dialog_fields" />
+        <include
+            layout="@layout/receipt_line_dialog_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
     </LinearLayout>
 </LinearLayout>

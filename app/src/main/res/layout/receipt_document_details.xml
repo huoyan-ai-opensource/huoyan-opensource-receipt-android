@@ -67,7 +67,7 @@
                 <TextView
                     android:id="@+id/documentProofTitle"
                     style="@style/ReceiptText"
-                    android:text="@string/receipt_layout_staff_evidence_required"
+                    android:text="@string/receiving_proof_title"
                     android:textSize="@dimen/sp_7"
                     android:textColor="#637187"
                     android:layout_marginBottom="@dimen/dp_4" />
@@ -81,6 +81,21 @@
                     android:id="@+id/documentViewFace"
                     style="@style/ReceiptAction.Secondary"
                     android:text="@string/receipt_layout_view_face" />
+
+                <TextView
+                    android:id="@+id/reviewMaterial"
+                    style="@style/ReceiptAction.Secondary"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/reviewJoint"
+                    style="@style/ReceiptAction.Secondary"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/reviewDocument"
+                    style="@style/ReceiptAction.Secondary"
+                    android:visibility="gone" />
 
             </LinearLayout>
 

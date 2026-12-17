@@ -76,6 +76,17 @@ public final class ReceiptRules {
         throw new IllegalArgumentException("计件物料不能使用秤重量");
     }
 
+    public static PurchaseLine plannedLine(Purchase purchase, String materialId) {
+        if (purchase != null) for (PurchaseLine line : purchase.lines)
+            if (line.material.id.equals(materialId)) return line;
+        return null;
+    }
+
+    public static String outsideOrderKey(Purchase purchase, Master material) {
+        if (purchase == null || plannedLine(purchase, material.id) != null) return "";
+        return purchase.id + ":" + material.id + ":" + material.unit;
+    }
+
     public static Map<String, BigDecimal> received(Purchase purchase, List<Receipt> receipts) {
         Map<String, BigDecimal> result = new HashMap<>();
         for (Receipt r : receipts) {

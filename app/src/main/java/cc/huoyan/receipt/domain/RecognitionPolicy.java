@@ -1,10 +1,7 @@
 package cc.huoyan.receipt.domain;
 
 /**
- * 员工人脸识别闸门：每单首次识别并绑定人员，不提供手工选人降级。
- *
- * <p>新单和缺少人员的历史草稿必须重新识别；已有人员的单据不再依赖进程会话。
- * 作废操作保留独立的会话校验。
+ * 作废操作使用独立会话。开单、恢复草稿不取会话身份，完成前核对凭证绑定的收货人。
  */
 public final class RecognitionPolicy {
     /**
@@ -96,13 +93,12 @@ public final class RecognitionPolicy {
     }
 
     /**
-     * 收菜入口始终要求本次识别，不能使用上一单的人员会话跳过。
-     * 作废等操作仍检查会话及员工在职状态。
+     * 开单和续单只放行，不带入任何员工。作废仍检查会话及员工在职状态。
      */
     public synchronized Decision admit(Entry entry, long now, boolean staffActive) {
-        if (entry == Entry.DIRECT_RECEIPT || entry == Entry.PURCHASE_RECEIPT
-                || entry == Entry.DRAFT_RESUME)
-            return Decision.deny(Denial.NOT_IDENTIFIED, "请先识别本单收菜人员");
+        if (entry == Entry.HOME_TILE || entry == Entry.DIRECT_RECEIPT
+                || entry == Entry.PURCHASE_RECEIPT || entry == Entry.DRAFT_RESUME)
+            return new Decision(true, Denial.NONE, "", 0, "");
         Session current = session(now);
         if (current == null)
             return Decision.deny(Denial.NOT_IDENTIFIED, "请先通过员工人脸识别再" + action(entry));

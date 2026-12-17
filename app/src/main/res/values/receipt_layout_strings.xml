@@ -18,7 +18,7 @@
     <string name="receipt_layout_select_supplier">请选择供应商</string>
     <string name="receipt_layout_warehouse_required">入库仓库 *</string>
     <string name="receipt_layout_select_warehouse">请选择仓库</string>
-    <string name="receipt_layout_staff_evidence_required">收菜人员凭证 *</string>
+    <string name="receipt_layout_staff_evidence_required">收菜人照片</string>
     <string name="receipt_layout_capture_face">拍摄人脸</string>
     <string name="receipt_layout_view_face">查看人脸凭证</string>
     <string name="receipt_layout_delete_purchase">删除采购单</string>

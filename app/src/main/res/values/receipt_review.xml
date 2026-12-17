@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receiving_next">下一步</string>
+    <string name="receiving_review_title">确认收菜</string>
+    <string name="receiving_proof_title">收菜凭证</string>
+    <string name="receiving_retake">重拍</string>
+    <string name="receiving_joint_photo">双人联检</string>
+    <string name="receiving_document_photo">单据凭证</string>
+    <string name="receiving_material_photo">物料凭证</string>
+    <string name="receiving_photo_hint">将凭证放入画面并拍照</string>
+    <string name="receiving_save_photo">正在保存凭证</string>
+    <string name="receiving_joint_detecting">请保持不动，正在检测人脸</string>
+    <string name="receiving_proof_previous">上一张</string>
+    <string name="receiving_proof_next">下一张</string>
+    <string name="receiving_proof_position">%1$d / %2$d</string>
+    <string name="receiving_staff_title">收菜人</string>
+    <string name="receiving_joint_title">双人联检</string>
+    <string name="receiving_document_title">单据</string>
+    <string name="receiving_photo_required">必拍</string>
+    <string name="receiving_photo_optional">选拍</string>
+    <string name="receiving_view_material">查看物料凭证</string>
+    <string name="receiving_view_joint">查看双人联检凭证</string>
+    <string name="receiving_view_document">查看单据凭证</string>
+    <string name="receiving_lines_required">请先添加收菜明细</string>
+    <string name="receiving_line_proof_required">请为「%1$s」补充称重凭证</string>
+    <string name="receiving_invalid_photo">凭证丢失或损坏，请重新拍照</string>
+    <string name="receiving_photo_saved">凭证已保存</string>
+</resources>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?android:attr/selectableItemBackground"
+    android:focusable="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/dp_44"
+        android:paddingHorizontal="@dimen/dp_6"
+        android:paddingVertical="@dimen/dp_6">
+
+        <cc.huoyan.receipt.ui.ReceiptEvidenceImage
+            android:id="@+id/checklistThumb"
+            android:layout_width="@dimen/dp_32"
+            android:layout_height="@dimen/dp_32"
+            android:layout_marginEnd="@dimen/dp_8"
+            android:background="@drawable/land_field"
+            android:clipToOutline="true"
+            android:contentDescription="@null"
+            android:scaleType="centerInside"
+            android:src="@drawable/land_icon_products" />
+
+        <LinearLayout
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/checklistName"
+                style="@style/ChecklistName" />
+
+            <TextView
+                android:id="@+id/checklistDetail"
+                style="@style/ChecklistNote" />
+
+            <TextView
+                android:id="@+id/checklistPrevious"
+                style="@style/ChecklistNote" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/checklistBadge"
+            style="@style/ChecklistBadge" />
+
+        <TextView
+            android:id="@+id/checklistAmount"
+            style="@style/ReceiptText"
+            android:layout_width="wrap_content"
+            android:layout_marginStart="@dimen/dp_6"
+            android:gravity="end"
+            android:maxWidth="@dimen/dp_72"
+            android:minWidth="@dimen/dp_44"
+            android:textColor="#FA6400"
+            android:textSize="@dimen/sp_9" />
+
+        <ImageView
+            android:layout_width="@dimen/dp_10"
+            android:layout_height="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_4"
+            android:contentDescription="@null"
+            android:src="@drawable/checklist_chevron" />
+    </LinearLayout>
+
+    <View style="@style/ChecklistDivider" />
+</LinearLayout>

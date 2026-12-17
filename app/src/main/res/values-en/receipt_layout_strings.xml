@@ -19,7 +19,7 @@
     <string name="receipt_layout_select_supplier">Select supplier</string>
     <string name="receipt_layout_warehouse_required">Warehouse *</string>
     <string name="receipt_layout_select_warehouse">Select warehouse</string>
-    <string name="receipt_layout_staff_evidence_required">Staff photo *</string>
+    <string name="receipt_layout_staff_evidence_required">Receiver photo</string>
     <string name="receipt_layout_capture_face">Take face photo</string>
     <string name="receipt_layout_view_face">View face photo</string>
     <string name="receipt_layout_delete_purchase">Delete purchase order</string>

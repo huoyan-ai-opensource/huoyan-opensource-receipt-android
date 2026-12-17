@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receiving_next">Next</string>
+    <string name="receiving_review_title">Confirm receipt</string>
+    <string name="receiving_proof_title">Receipt photos</string>
+    <string name="receiving_retake">Retake</string>
+    <string name="receiving_joint_photo">Joint inspection</string>
+    <string name="receiving_document_photo">Document photo</string>
+    <string name="receiving_material_photo">Material photo</string>
+    <string name="receiving_photo_hint">Frame the subject and take a photo</string>
+    <string name="receiving_save_photo">Saving photo</string>
+    <string name="receiving_joint_detecting">Hold still while a face is detected</string>
+    <string name="receiving_proof_previous">Previous</string>
+    <string name="receiving_proof_next">Next</string>
+    <string name="receiving_proof_position">%1$d / %2$d</string>
+    <string name="receiving_staff_title">Receiver</string>
+    <string name="receiving_joint_title">Joint inspection</string>
+    <string name="receiving_document_title">Document</string>
+    <string name="receiving_photo_required">Required</string>
+    <string name="receiving_photo_optional">Optional</string>
+    <string name="receiving_view_material">View material photo</string>
+    <string name="receiving_view_joint">View joint inspection photo</string>
+    <string name="receiving_view_document">View document photo</string>
+    <string name="receiving_lines_required">Add a receipt line first</string>
+    <string name="receiving_line_proof_required">Add a weighing photo for %1$s</string>
+    <string name="receiving_invalid_photo">Photo missing or damaged. Please retake it.</string>
+    <string name="receiving_photo_saved">Photo saved</string>
+</resources>

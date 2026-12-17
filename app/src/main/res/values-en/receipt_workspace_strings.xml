@@ -76,7 +76,7 @@
     <string name="receipt_ws_purchase_order">"Purchase order: "</string>
     <string name="receipt_ws_select_warehouse">"Select warehouse  ›"</string>
     <string name="receipt_ws_receiving_staff">"Receiving staff"</string>
-    <string name="receipt_ws_not_identified_identify_the_staff_member_again">"Not identified. Identify the staff member again."</string>
+    <string name="receipt_ws_not_identified_identify_the_staff_member_again">"Take a face photo to identify the receiver."</string>
     <string name="receipt_ws_retake_staff_photo_saved">"Retake staff photo (saved)"</string>
     <string name="receipt_ws_take_receiving_staff_photo">"Take receiving staff photo *"</string>
     <string name="receipt_ws_view_face_photo">"View face photo"</string>
@@ -119,7 +119,7 @@
     <string name="receipt_ws_receiving_completed">"Receiving completed"</string>
     <string name="receipt_ws_save_receiving_record">"Saving receiving record…"</string>
     <string name="receipt_ws_save_face_photo">"Save face photo"</string>
-    <string name="receipt_ws_single_face_verified_photo_saved">"Single face verified; photo saved"</string>
+    <string name="receipt_ws_single_face_verified_photo_saved">"Receiver and face photo saved"</string>
     <string name="receipt_ws_sample_learned">"Sample learned"</string>
     <string name="receipt_ws_the_recognized_material_is_disabled_select_an">"The recognized material is disabled. Select an available material."</string>
     <string name="receipt_ws_the_recognized_material_is_not_in_the">"The recognized material is not in the available list. Confirm it manually."</string>

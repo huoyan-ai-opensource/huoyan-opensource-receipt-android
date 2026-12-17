@@ -117,6 +117,7 @@ public final class MaterialCaptureRules {
         result.productionDate = source.productionDate;
         result.shelfLifeDays = source.shelfLifeDays;
         result.photo = source.photo;
+        if (source.extraPhotos != null) result.extraPhotos.addAll(source.extraPhotos);
         result.correctionLearningKey = source.correctionLearningKey;
         result.correctionLearningState = source.correctionLearningState;
         result.correctionLearningUid = source.correctionLearningUid;

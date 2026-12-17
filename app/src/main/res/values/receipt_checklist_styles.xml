@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="checklist_pending">#65748A</color>
+    <color name="checklist_weighed">#10845D</color>
+    <color name="checklist_over">#BE6007</color>
+    <color name="checklist_outside">#CA3448</color>
+    <color name="checklist_gray_bg">#EFF2F6</color>
+    <color name="checklist_green_bg">#E3F7EE</color>
+    <color name="checklist_orange_bg">#FFF2DB</color>
+    <color name="checklist_red_bg">#FFEDEF</color>
+    <color name="history_row_pressed">#243F3EED</color>
+    <color name="history_row_focused">#143F3EED</color>
+
+    <style name="ChecklistName" parent="ReceiptText">
+        <item name="android:textSize">@dimen/sp_9</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="ChecklistNote" parent="ReceiptText">
+        <item name="android:layout_marginTop">@dimen/dp_3</item>
+        <item name="android:textSize">@dimen/sp_7</item>
+        <item name="android:textColor">@color/checklist_pending</item>
+    </style>
+
+    <style name="ChecklistBadge" parent="ReceiptText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/dp_5</item>
+        <item name="android:background">@drawable/land_field</item>
+        <item name="android:backgroundTint">@color/checklist_green_bg</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">@dimen/dp_5</item>
+        <item name="android:paddingVertical">@dimen/dp_3</item>
+        <item name="android:textColor">@color/checklist_weighed</item>
+        <item name="android:textSize">@dimen/sp_7</item>
+    </style>
+
+    <style name="ChecklistAction" parent="ReceiptRowAction">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/dp_5</item>
+        <item name="android:minWidth">@dimen/dp_40</item>
+        <item name="android:minHeight">@dimen/dp_22</item>
+        <item name="android:paddingLeft">@dimen/dp_9</item>
+        <item name="android:paddingRight">@dimen/dp_9</item>
+        <item name="android:textSize">@dimen/sp_8</item>
+        <item name="android:background">@drawable/land_field</item>
+        <item name="android:clipToOutline">true</item>
+        <item name="android:foreground">?android:attr/selectableItemBackground</item>
+    </style>
+
+    <style name="ChecklistCompareValue" parent="ChecklistNote">
+        <item name="android:layout_width">@dimen/dp_0</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textColor">#293A51</item>
+    </style>
+
+    <style name="ChecklistDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/dp_0_5</item>
+        <item name="android:background">#E5E9F0</item>
+    </style>
+</resources>

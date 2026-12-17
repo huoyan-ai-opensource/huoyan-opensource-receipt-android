@@ -43,6 +43,7 @@
         android:textSize="@dimen/sp_7" />
 
     <FrameLayout
+        android:id="@+id/proofCaptureFrame"
         android:layout_width="match_parent"
         android:layout_height="@dimen/dp_0"
         android:layout_weight="1"

@@ -35,10 +35,9 @@ import static cc.huoyan.receipt.domain.ReceiptRules.*;
 /**
  * 收菜工作台：本地资料、采购和收菜页面的导航及视图装配。持久化统一交给工作线程。
  *
- * <p>每张新收菜单独识别人员；已绑定人员的草稿恢复和完成沿用本单记录。
+ * <p>开单和续单不要求身份，收货人随本单人脸凭证一起保存。
  */
 public final class WorkspaceActivity extends ScreenActivity {
-    private static final String PURCHASE_DETAIL_GATE = "purchaseDetail:";
     private static final String VOID_RECEIPT_GATE = "voidReceipt:";
     private static final String[] SCALE_BAUD_RATES = {"1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200"};
 
@@ -54,14 +53,10 @@ public final class WorkspaceActivity extends ScreenActivity {
     private Set<String> locked = new HashSet<>();
     private String page = "purchases", masterKind = "material", quickDestination = "";
     /**
-     * 被识别闸门拦下的入口标记，识别通过后按原样重放。
+     * 只有作废操作需要独立校验操作人。
      */
     private String pendingGate = "";
     private boolean replayGateAfterLoad;
-    /**
-     * 仅属于 pendingGate 对应操作，绑定单据后立即消费，不供下一张单复用。
-     */
-    private Staff pendingReceiptStaff;
     private String pendingVoidReason;
     private Purchase editingPurchase;
     private Receipt editingReceipt;
@@ -88,11 +83,14 @@ public final class WorkspaceActivity extends ScreenActivity {
     private String cameraRole = "material";
     private static final int CAPTURE = 41;
     private static final int STAFF_ENROLLMENT = 42;
+    private static final int ADD_WEIGHING_PHOTO = 43;
     private static final String STAFF_DIALOG = "staff-dialog";
     private ReceiptLiveCapture liveCapture;
     private cc.huoyan.receipt.domain.WeighingCycle weighingCycle = new cc.huoyan.receipt.domain.WeighingCycle();
     private String weighingOwner = "";
     private boolean lineDialogOpen;
+    private WeighingHistoryDialog weighingHistory;
+    private String restoreHistoryLine = "", restoreHistoryDetail = "";
     private boolean awaitingMaterialChoice;
     private ReceiptLine pendingMaterialLine;
     private BigDecimal pendingMaterialWeight;
@@ -107,9 +105,13 @@ public final class WorkspaceActivity extends ScreenActivity {
     private String autoSaveError;
     private String deletingReceiptId;
     private Bundle pendingReceiptRecordDelete;
-    private Proof pendingReceiptFace;
-    private String pendingReceiptFaceOwner;
-    private boolean savingReceiptFace;
+    private boolean receiptReview;
+    private ReceiptProofKind reviewKind = ReceiptProofKind.STAFF;
+    private Proof pendingReceiptProof;
+    private String pendingReceiptProofOwner;
+    private String pendingProofLine;
+    private String unsavedProofOwner;
+    private boolean savingReceiptProof;
     private boolean receiptLineDeleteShowing;
     private boolean deletingReceiptLine;
     private Bundle pendingReceiptLineDelete;
@@ -167,6 +169,12 @@ public final class WorkspaceActivity extends ScreenActivity {
             sdkConnectionState = state.getBundle("sdkConnection");
             cameraRole = state.getString("cameraRole", "material");
             page = state.getString("page", page);
+            receiptReview = state.getBoolean("receiptReview");
+            ReceiptProofKind restored = ReceiptProofKind.fromRole(state.getString("reviewKind"));
+            if (restored == ReceiptProofKind.JOINT || restored == ReceiptProofKind.DOCUMENT)
+                reviewKind = restored;
+            restoreHistoryLine = state.getString("historyLine", "");
+            restoreHistoryDetail = state.getString("historyDetail", "");
             masterKind = state.getString("masterKind", "material");
             quickDestination = state.getString("quick", "");
             lineId = state.getString("lineId", "");
@@ -174,13 +182,15 @@ public final class WorkspaceActivity extends ScreenActivity {
             editingPurchase = gson.fromJson(state.getString("purchase"), Purchase.class);
             pendingGate = state.getString("detailGate", "");
             replayGateAfterLoad = state.getBoolean("replayGateAfterLoad");
-            pendingReceiptStaff = gson.fromJson(state.getString("pendingReceiptStaff"), Staff.class);
+            if (!pendingGate.startsWith(VOID_RECEIPT_GATE)) clearPendingGate();
             pendingVoidReason = state.getString("pendingVoidReason");
             pendingReceiptLineDelete = state.getBundle("pendingReceiptLineDelete");
             pendingReceiptRecordDelete = state.getBundle("pendingReceiptRecordDelete");
             deletingReceiptId = state.getString("deletingReceiptId", deletingReceiptId);
-            pendingReceiptFace = gson.fromJson(state.getString("pendingReceiptFace"), Proof.class);
-            pendingReceiptFaceOwner = state.getString("pendingReceiptFaceOwner");
+            pendingReceiptProof = gson.fromJson(state.getString("pendingReceiptProof"), Proof.class);
+            pendingReceiptProofOwner = state.getString("pendingReceiptProofOwner");
+            pendingProofLine = state.getString("pendingProofLine");
+            unsavedProofOwner = state.getString("unsavedProofOwner");
             editingReceipt = gson.fromJson(state.getString("receipt"), Receipt.class);
             editingLine = gson.fromJson(state.getString("line"), ReceiptLine.class);
             pendingPurchaseLineResult = state.getBundle("pendingPurchaseLineResult");
@@ -273,12 +283,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                 if (getSupportFragmentManager().findFragmentByTag(ReceiptRecordDeleteDialog.TAG) == null
                         && pendingReceiptRecordDelete == null) deletingReceiptId = null;
             }
-            if ("newReceipt".equals(page)) {
-                // 首页“直接收菜”直达入口同样要过识别闸门，未通过时退回收菜记录列表。
-                page = "receipts";
-                gate("new", RecognitionPolicy.Entry.DIRECT_RECEIPT, this::startNewReceipt);
-            }
-            render();
+            if ("newReceipt".equals(page)) startNewReceipt();
+            else render();
             if (replayGateAfterLoad) {
                 replayGateAfterLoad = false;
                 replayGate();
@@ -290,7 +296,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             saveMasterResult();
             deleteReceiptLine();
             applyReceiptRecordDelete();
-            savePendingReceiptFace();
+            savePendingReceiptProof();
             resumeMaterialCaptureBatch();
         });
     }
@@ -603,6 +609,10 @@ public final class WorkspaceActivity extends ScreenActivity {
      * 后台采样读取凭证；切页后丢弃旧结果，不占用完整照片内存。
      */
     private void showProof(ImageView view, Proof proof) {
+        showProof(view, proof, 1024);
+    }
+
+    private void showProof(ImageView view, Proof proof, int maxSide) {
         view.setTag(proof.path);
         java.lang.ref.WeakReference<ImageView> target = new java.lang.ref.WeakReference<>(view);
         ReceiptApplication.getInstance().worker.execute(() -> {
@@ -610,7 +620,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             options.inJustDecodeBounds = true;
             android.graphics.BitmapFactory.decodeFile(proof.path, options);
             options.inSampleSize = 1;
-            while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > 1024)
+            while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > maxSide)
                 options.inSampleSize *= 2;
             options.inJustDecodeBounds = false;
             android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(proof.path, options);
@@ -715,8 +725,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         if (getSupportFragmentManager().findFragmentByTag("materialPicker") != null) return false;
         ArrayList<String> ids = new ArrayList<>();
         for (Master master : masters)
-            if ("material".equals(master.kind) && master.enabled
-                    && ("purchase".equals(purpose) || allowedMaterial(master))) ids.add(master.id);
+            if ("material".equals(master.kind) && master.enabled) ids.add(master.id);
         String owner = "purchase".equals(purpose) ? editingPurchase.id : editingReceipt.id;
         String title = getString(R.string.receipt_material_picker_choose), message = "";
         if ("live".equals(purpose) && pendingMaterialLine != null) {
@@ -730,6 +739,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                     if ("material".equals(material.kind) && code.equals(material.code))
                         recognized = material;
                 if (recognized != null && recognized.enabled && !allowedMaterial(recognized)) {
+                    selected = recognized.id;
                     title = getString(R.string.receipt_material_picker_outside_title);
                     message = getString(R.string.receipt_material_picker_outside_message, recognized.name, code);
                 } else {
@@ -776,7 +786,8 @@ public final class WorkspaceActivity extends ScreenActivity {
             checkingMaterial = false;
             pendingMaterialSelection = null;
             if (material == null || !material.enabled || !"material".equals(material.kind)
-                    || (!"purchase".equals(purpose) && !allowedMaterial(material))) {
+                    || (!"purchase".equals(purpose) && !editingReceipt.purchaseId.isEmpty()
+                    && findPurchase(editingReceipt.purchaseId) == null)) {
                 awaitingMaterialChoice = false;
                 pendingMaterialLine = null;
                 pendingMaterialWeight = null;
@@ -836,7 +847,10 @@ public final class WorkspaceActivity extends ScreenActivity {
     @Override
     protected void onTaskFailure(Exception failure) {
         clearPendingGate();
-        savingReceiptFace = false;
+        if (savingReceiptProof) {
+            clearPendingReceiptProof();
+            getWindow().getDecorView().post(this::restoreWeighingHistory);
+        }
         if (savingMaster) {
             savingMaster = false;
             MasterEditDialog dialog = (MasterEditDialog) getSupportFragmentManager().findFragmentByTag(MasterEditDialog.TAG);
@@ -946,7 +960,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             savingMaster = false;
             MasterEditDialog dialog = (MasterEditDialog) getSupportFragmentManager().findFragmentByTag(MasterEditDialog.TAG);
             if (dialog != null) dialog.close();
-            if ("receiptSupplier".equals(destination)) editingReceipt.supplier = saved;
+            if ("receiptSupplier".equals(destination)) editingReceipt.selectSupplier(saved);
             if ("receiptWarehouse".equals(destination)) editingReceipt.warehouse = saved;
             if ("purchaseSupplier".equals(destination)) editingPurchase.supplier = saved;
             if (destination.startsWith("receipt")) autoSaveReceiptDetails();
@@ -1187,57 +1201,20 @@ public final class WorkspaceActivity extends ScreenActivity {
         return editingPurchase.closed || locked.contains(editingPurchase.id);
     }
 
-    /**
-     * 统一入口判定：放行立即执行；被拦下则记住入口，识别通过后由 {@link #replayGate()} 重放。
-     */
-    private void gate(String token, cc.huoyan.receipt.domain.RecognitionPolicy.Entry entry, Runnable action) {
-        if (!pendingGate.isEmpty()) return;
-        pendingReceiptStaff = null;
-        pendingGate = token;
-        if (RecognitionGate.require(this, entry, action)) pendingGate = "";
-    }
-
-    /**
-     * 识别通过后回到原入口；未通过时识别页已给出重试提示，这里不重放。
-     */
     private void replayGate() {
         String token = pendingGate;
-        if (token.isEmpty()) return;
-        if ("new".equals(token)) startNewReceipt();
-        else if ("complete".equals(token)) {
-            if (!bindIdentity(editingReceipt)) return;
-            autoSaveReceiptDetails();
-            completeReceipt();
-        } else if (token.startsWith("draft:"))
-            task(getString(R.string.receipt_ws_read_draft), () -> store.receipt(token.substring(6)), r -> {
-                if (r == null) {
-                    clearPendingGate();
-                    error(getString(R.string.receipt_ws_draft_not_found));
-                } else openReceiptDraft(r);
-            });
-        else if (token.startsWith("purchase:")) loadPurchaseReceipt(token.substring(9));
-        else if (token.startsWith(PURCHASE_DETAIL_GATE))
-            saveEditedPurchaseReceipt(token.substring(PURCHASE_DETAIL_GATE.length()));
-        else if (token.startsWith(VOID_RECEIPT_GATE)) {
-            pendingGate = "";
+        clearPendingGate();
+        if (token.startsWith(VOID_RECEIPT_GATE))
             voidReceipt(token.substring(VOID_RECEIPT_GATE.length()), pendingVoidReason);
-        }
     }
 
     private void clearPendingGate() {
         pendingGate = "";
-        pendingReceiptStaff = null;
         replayGateAfterLoad = false;
     }
 
     private void receivePurchase(String purchaseId) {
         if (busy) return;
-        // 采购单→收菜是开单入口：识别不通过不得读取采购单继续收菜
-        gate("purchase:" + purchaseId, cc.huoyan.receipt.domain.RecognitionPolicy.Entry.PURCHASE_RECEIPT,
-                () -> loadPurchaseReceipt(purchaseId));
-    }
-
-    private void loadPurchaseReceipt(String purchaseId) {
         task(getString(R.string.receipt_ws_read_purchase_order), () -> {
             Purchase purchase = store.purchase(purchaseId);
             if (purchase == null || purchase.closed)
@@ -1249,16 +1226,6 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void receiveEditedPurchase(String purchaseId) {
         if (busy || !"purchase".equals(page) || editingPurchase == null
                 || !editingPurchase.id.equals(purchaseId) || editingPurchase.closed) return;
-        gate(PURCHASE_DETAIL_GATE + purchaseId, cc.huoyan.receipt.domain.RecognitionPolicy.Entry.PURCHASE_RECEIPT,
-                () -> saveEditedPurchaseReceipt(purchaseId));
-    }
-
-    private void saveEditedPurchaseReceipt(String purchaseId) {
-        if (busy || !"purchase".equals(page) || editingPurchase == null
-                || !editingPurchase.id.equals(purchaseId) || editingPurchase.closed) {
-            clearPendingGate();
-            return;
-        }
         captureFields();
         Purchase snapshot = store.copy(editingPurchase, Purchase.class);
         task(getString(R.string.receipt_ws_save_purchase_plan), () -> {
@@ -1275,14 +1242,12 @@ public final class WorkspaceActivity extends ScreenActivity {
      */
     private void openPurchaseReceipt(Purchase purchase) {
         if (purchase == null || purchase.closed) {
-            clearPendingGate();
             error(getString(R.string.receipt_ws_the_purchase_order_is_closed_or_no));
             return;
         }
-        Receipt receipt = newReceipt();
-        if (receipt == null) return;
         editingPurchase = purchase;
-        editingReceipt = receipt;
+        receiptReview = false;
+        editingReceipt = new Receipt();
         editingReceipt.purchaseId = purchase.id;
         editingReceipt.supplier = store.copy(purchase.supplier, Master.class);
         page = "receipt";
@@ -1458,72 +1423,28 @@ public final class WorkspaceActivity extends ScreenActivity {
             if (!accepts(status)) continue;
             Row row = new Row(r.number + "  ·  " + displayValue(status)
                     + (r.operator.isEmpty() ? "" : "  ·  " + r.operator),
-                    (r.supplier == null ? getString(R.string.receipt_ws_no_supplier_selected) : r.supplier.name) + "  " + getResources().getQuantityString(R.plurals.receipt_ws_line_count, r.lines.size(), r.lines.size()) + "  " + date(r.createdAt), () -> {
-                // 同单沿用已保存人员；只有尚未绑定人员的历史草稿需要首次补识别。
-                if ("draft".equals(r.status) && r.staffId <= 0)
-                    gate("draft:" + r.id, cc.huoyan.receipt.domain.RecognitionPolicy.Entry.DRAFT_RESUME,
-                            () -> openReceiptDraft(r));
-                else openReceiptDraft(r);
-            });
+                    (r.supplier == null ? getString(R.string.receipt_ws_no_supplier_selected) : r.supplier.name) + "  "
+                            + getResources().getQuantityString(R.plurals.receipt_ws_line_count, r.lines.size(), r.lines.size())
+                            + "  " + date(r.createdAt), () -> openReceiptDraft(r));
             row.receipt = r;
             rows.add(row);
         }
-        listScreen(getString(R.string.receipt_ws_receiving_records), getString(R.string.receipt_ws_direct_receiving), () -> gate("new",
-                cc.huoyan.receipt.domain.RecognitionPolicy.Entry.DIRECT_RECEIPT, this::startNewReceipt), rows);
+        listScreen(getString(R.string.receipt_ws_receiving_records), getString(R.string.receipt_ws_direct_receiving),
+                this::startNewReceipt, rows);
     }
 
-    /**
-     * 新建收菜单：人员只来自本次入口的识别结果，界面只读。
-     */
     private void startNewReceipt() {
-        Receipt receipt = newReceipt();
-        if (receipt == null) return;
-        editingReceipt = receipt;
+        receiptReview = false;
+        editingReceipt = new Receipt();
         page = "receipt";
         render();
     }
 
-    private Receipt newReceipt() {
-        Receipt r = new Receipt();
-        return bindIdentity(r) ? r : null;
-    }
-
-    /**
-     * 历史草稿（员工底库上线前建档）恢复时绑定当前识别员工，保证仍可完成。
-     */
-    private boolean bindIdentity(Receipt r) {
-        if (r == null) {
-            clearPendingGate();
-            error(getString(R.string.receipt_ws_receipt_not_found));
-            return false;
-        }
-        if (r.staffId <= 0) {
-            Staff identified = pendingReceiptStaff == null ? null : store.staff(pendingReceiptStaff.id);
-            if (identified == null || !identified.active) {
-                clearPendingGate();
-                error(getString(R.string.receipt_ws_identify_an_active_receiving_staff_member_for));
-                return false;
-            }
-            r.staffId = identified.id;
-            r.operator = identified.name;
-        }
-        clearPendingGate();
-        return true;
-    }
-
     private void openReceiptDraft(Receipt source) {
+        receiptReview = false;
         editingReceipt = store.copy(source, Receipt.class);
-        boolean needsIdentity = "draft".equals(editingReceipt.status) && editingReceipt.staffId <= 0;
-        if (needsIdentity && !bindIdentity(editingReceipt)) return;
-        else clearPendingGate();
         page = "receipt";
-        if (needsIdentity) {
-            Receipt snapshot = store.copy(editingReceipt, Receipt.class);
-            task(getString(R.string.receipt_ws_save_receiving_staff), () -> {
-                store.saveDraft(snapshot);
-                return true;
-            }, saved -> render());
-        } else render();
+        render();
     }
 
     private String status(Receipt r) {
@@ -1625,22 +1546,30 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void receiptForm() {
         Receipt r = editingReceipt;
         boolean draft = "draft".equals(r.status);
-        pageLayout(draft ? R.layout.receipt_receiving : R.layout.receipt_document,
-                (r.purchaseId.isEmpty() ? getString(R.string.receipt_ws_direct_receiving) : getString(R.string.receipt_ws_order_receiving)) + (draft ? "" : " · " + displayValue(status(r))));
-        text(R.id.documentNumber, r.number);
-        TextView lineCount = findViewById(R.id.receivingLineCount);
-        if (lineCount != null)
-            lineCount.setText(getResources().getQuantityString(R.plurals.receipt_line_count, r.lines.size(), r.lines.size()));
-        Purchase purchase = findPurchase(r.purchaseId);
-        visible(R.id.documentSource, !r.purchaseId.isEmpty());
-        text(R.id.documentSource, r.purchaseId.isEmpty() ? "" : getString(R.string.receipt_ws_purchase_order) + (purchase == null ? r.purchaseId : purchase.number));
+        if (!draft) receiptReview = false;
+        int layout = receiptReview ? R.layout.receipt_receiving_review
+                : draft ? R.layout.receipt_receiving : R.layout.receipt_document;
+        String title = getString(r.purchaseId.isEmpty() ? R.string.receipt_ws_direct_receiving : R.string.receipt_ws_order_receiving);
+        pageLayout(layout, receiptReview ? getString(R.string.receiving_review_title)
+                : title + (draft ? "" : " · " + displayValue(status(r))));
+        if (!receiptReview) text(R.id.documentNumber, r.number);
+        if (!draft || receiptReview) {
+            Purchase purchase = findPurchase(r.purchaseId);
+            visible(R.id.documentSource, !r.purchaseId.isEmpty());
+            text(R.id.documentSource, r.purchaseId.isEmpty() ? "" : getString(R.string.receipt_ws_purchase_order) + (purchase == null ? r.purchaseId : purchase.number));
+        }
+        refreshReceiptLines();
+        if (draft && !receiptReview) {
+            bindWeighing(r);
+            return;
+        }
         action(R.id.documentSupplier, r.supplier == null ? getString(R.string.receipt_ws_select_supplier) : r.supplier.name, () -> {
             if (!draft || !r.purchaseId.isEmpty()) return;
             captureFields();
             quickDestination = "receiptSupplier";
             selectMaster("supplier", true, m -> {
                 if (editingReceipt == null || !r.id.equals(editingReceipt.id)) return;
-                editingReceipt.supplier = store.copy(m, Master.class);
+                editingReceipt.selectSupplier(store.copy(m, Master.class));
                 quickDestination = "";
                 autoSaveReceiptDetails();
                 render();
@@ -1658,11 +1587,15 @@ public final class WorkspaceActivity extends ScreenActivity {
                 render();
             });
         });
-        // 收菜人由识别写入且只读，杜绝手填/改签；空值提示重新识别
+        // 拍摄凭证后回填本单收货人，不沿用其他单据或作废会话的身份。
         editorField(R.id.documentOperator, "operator", getString(R.string.receipt_ws_receiving_staff),
                 r.operator.isEmpty() ? getString(R.string.receipt_ws_not_identified_identify_the_staff_member_again) : r.operator, false).setEnabled(false);
         EditText note = editorField(R.id.documentNote, "note", getString(R.string.receipt_ws_note), r.note, false);
         note.setEnabled(draft);
+        if (receiptReview) {
+            FormScrollView form = findViewById(R.id.receivingReviewScroll);
+            form.followCursorWhenClipped(note);
+        }
         if (draft) note.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence text, int start, int count, int after) {
@@ -1680,76 +1613,166 @@ public final class WorkspaceActivity extends ScreenActivity {
             public void afterTextChanged(Editable text) {
             }
         });
-        refreshReceiptLines();
-        View add = findViewById(R.id.documentAdd);
-        if (add != null) add.setVisibility(View.GONE);
-        visible(R.id.documentFace, draft);
-        action(R.id.documentFace, r.face != null && (r.face.singleFace || r.face.facePhotoOnly) ? getString(R.string.receipt_ws_retake_staff_photo_saved) : getString(R.string.receipt_ws_take_receiving_staff_photo), () -> {
-            captureFields();
-            persistBeforeCapture("face");
-        });
-        visible(R.id.documentViewFace, r.face != null);
-        action(R.id.documentViewFace, getString(R.string.receipt_ws_view_face_photo), () -> photo(r.face));
-        View saveDraft = findViewById(R.id.documentSave);
-        if (saveDraft != null) saveDraft.setVisibility(View.GONE);
-        visible(R.id.documentComplete, draft);
-        action(R.id.documentComplete, getString(R.string.receipt_ws_complete_receipt), this::completeReceipt);
-        boolean savedDraft = draft && (!r.lines.isEmpty() || r.supplier != null || r.warehouse != null
-                || !r.note.isEmpty() || r.face != null || receipts.stream().anyMatch(item -> item.id.equals(r.id)));
-        visible(R.id.documentDanger, savedDraft || "completed".equals(r.status));
+        if (draft) {
+            bindProofTab(R.id.documentFace, R.string.receiving_staff_title, ReceiptProofKind.STAFF, r.face);
+            bindProofTab(R.id.reviewJoint, R.string.receiving_joint_title, ReceiptProofKind.JOINT, r.jointFace);
+            bindProofTab(R.id.reviewDocument, R.string.receiving_document_title, ReceiptProofKind.DOCUMENT, r.documentProof);
+            visible(R.id.documentDanger, false);
+            action(R.id.documentComplete, getString(R.string.receipt_ws_complete_receipt), this::completeReceipt);
+            return;
+        }
+
+        visible(R.id.documentAdd, false);
+        visible(R.id.documentFace, false);
+        bindStoredProof(R.id.documentViewFace, R.string.receipt_ws_view_face_photo, r.face);
+        bindStoredProof(R.id.reviewMaterial, R.string.receiving_view_material, r.materialProof);
+        bindStoredProof(R.id.reviewJoint, R.string.receiving_view_joint, r.jointFace);
+        bindStoredProof(R.id.reviewDocument, R.string.receiving_view_document, r.documentProof);
+        visible(R.id.documentSave, false);
+        visible(R.id.documentComplete, false);
+        visible(R.id.documentDanger, "completed".equals(r.status));
         visible(R.id.documentDelete, false);
         visible(R.id.documentReason, "completed".equals(r.status));
-        if (draft) {
-            action(R.id.documentDanger, getString(R.string.receiving_delete_current), () -> deleteReceiptRecord(r));
-        } else if ("completed".equals(r.status)) {
-            editorField(R.id.documentReason, "reason", getString(R.string.receipt_ws_void_reason),
-                    pendingVoidReason == null ? "" : pendingVoidReason, false);
-            action(R.id.documentDanger, getString(R.string.receipt_ws_void_this_receipt), () -> {
-                String reason = value("reason");
-                if (reason.isEmpty()) {
-                    error(getString(R.string.receipt_ws_enter_a_reason_for_voiding_this_receipt));
-                    return;
-                }
-                confirm(getString(R.string.receipt_ws_void_receipt), getString(R.string.receipt_ws_the_receipt_and_all_photos_will_be),
-                        () -> voidReceipt(r.id, reason));
-            });
+        if ("completed".equals(r.status)) bindReceiptVoid(r);
+        visible(R.id.documentClosed, true);
+        text(R.id.documentClosed, getString(R.string.receipt_ws_completed_at) + date(r.completedAt) + ("void".equals(r.status) ? getString(R.string.receipt_ws_nvoid_reason) + r.voidReason + getString(R.string.receipt_ws_nvoided_at) + date(r.voidAt) : ""));
+        visible(R.id.receiptLive, false);
+    }
+
+    private void bindReceiptVoid(Receipt r) {
+        editorField(R.id.documentReason, "reason", getString(R.string.receipt_ws_void_reason),
+                pendingVoidReason == null ? "" : pendingVoidReason, false);
+        action(R.id.documentDanger, getString(R.string.receipt_ws_void_this_receipt), () -> {
+            String reason = value("reason");
+            if (reason.isEmpty()) {
+                error(getString(R.string.receipt_ws_enter_a_reason_for_voiding_this_receipt));
+                return;
+            }
+            confirm(getString(R.string.receipt_ws_void_receipt), getString(R.string.receipt_ws_the_receipt_and_all_photos_will_be),
+                    () -> voidReceipt(r.id, reason));
+        });
+    }
+
+    private void bindStoredProof(int id, int label, Proof proof) {
+        visible(id, proof != null);
+        if (proof != null) action(id, getString(label), () -> viewReceiptProof(proof));
+    }
+
+    private void bindProofTab(int id, int title, ReceiptProofKind kind, Proof proof) {
+        View tab = findViewById(id);
+        TextView caption = tab.findViewById(R.id.reviewPhotoCaption);
+        caption.setText(title);
+        ReceiptEvidenceImage thumb = tab.findViewById(R.id.reviewPhotoThumb);
+        if (proof == null) {
+            thumb.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            thumb.setImageResource(R.drawable.land_icon_camera);
+        } else {
+            thumb.load(proof.path, 256, null);
         }
-        visible(R.id.documentClosed, !draft);
-        if (!draft)
-            text(R.id.documentClosed, getString(R.string.receipt_ws_completed_at) + date(r.completedAt) + ("void".equals(r.status) ? getString(R.string.receipt_ws_nvoid_reason) + r.voidReason + getString(R.string.receipt_ws_nvoided_at) + date(r.voidAt) : ""));
-        visible(R.id.receiptLive, draft);
+        Receipt owner = editingReceipt;
+        tab.setOnClickListener(v -> {
+            if (busy || !receiptReview || editingReceipt != owner || !tab.isAttachedToWindow())
+                return;
+            if (reviewKind == kind) {
+                findViewById(R.id.reviewPhotoStage).performClick();
+                return;
+            }
+            selectProofTab(tab, title, kind, proof);
+        });
+        if (reviewKind == kind) selectProofTab(tab, title, kind, proof);
+    }
+
+    private void selectProofTab(View selected, int title, ReceiptProofKind kind, Proof proof) {
+        reviewKind = kind;
+        for (int id : new int[]{R.id.documentFace, R.id.reviewJoint, R.id.reviewDocument}) {
+            View tab = findViewById(id);
+            boolean active = tab == selected;
+            tab.setSelected(active);
+            TextView caption = tab.findViewById(R.id.reviewPhotoCaption);
+            caption.setTextColor(getColor(active ? R.color.home_checkout_primary : R.color.home_checkout_action_starting));
+            caption.setTypeface(caption.getTypeface(), active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
+
+        text(R.id.reviewPhotoTitle, getString(title));
+        boolean required = kind == ReceiptProofKind.STAFF;
+        TextView requirement = findViewById(R.id.reviewPhotoRequirement);
+        requirement.setText(required ? R.string.receiving_photo_required : R.string.receiving_photo_optional);
+        requirement.setBackgroundResource(required ? R.drawable.land_soft : R.drawable.land_field);
+        requirement.setTextColor(getColor(required ? R.color.home_checkout_primary : R.color.home_checkout_action_starting));
+
+        View stage = findViewById(R.id.reviewPhotoStage);
+        stage.setClipToOutline(true);
+        ReceiptEvidenceImage preview = findViewById(R.id.reviewPhotoPreview);
+        View unavailable = findViewById(R.id.reviewPhotoUnavailable);
+        unavailable.setVisibility(View.GONE);
+        visible(R.id.reviewPhotoCapture, proof == null);
+        if (proof == null) preview.clearImage();
+        else
+            preview.load(proof.path, 1920, loaded -> unavailable.setVisibility(loaded ? View.GONE : View.VISIBLE));
+
+        Receipt owner = editingReceipt;
+        View.OnClickListener take = v -> {
+            if (busy || !receiptReview || reviewKind != kind || editingReceipt != owner || !stage.isAttachedToWindow())
+                return;
+            captureFields();
+            persistBeforeCapture(kind.role);
+        };
+        TextView action = findViewById(R.id.reviewPhotoRetake);
+        action.setText(proof == null ? R.string.receipt_layout_take_photo : R.string.receiving_retake);
+        action.setOnClickListener(take);
+        stage.setContentDescription(getString(title) + " " + getString(proof == null
+                ? R.string.receipt_layout_take_photo : R.string.receipt_completed_view));
+        stage.setOnClickListener(proof == null ? take : v -> viewProofs(
+                Arrays.asList(owner.face, owner.jointFace, owner.documentProof), proof));
+    }
+
+    private void bindWeighing(Receipt r) {
+        boolean savedDraft = !r.lines.isEmpty() || r.supplier != null || r.warehouse != null
+                || !r.note.isEmpty() || r.face != null || r.materialProof != null || r.jointFace != null
+                || r.documentProof != null || receipts.stream().anyMatch(item -> item.id.equals(r.id));
+        visible(R.id.documentDanger, savedDraft);
+        action(R.id.documentDanger, getString(R.string.receiving_delete_current), () -> deleteReceiptRecord(r));
+        action(R.id.documentComplete, getString(R.string.receiving_next), () -> {
+            if (busy || lineDialogOpen || materialCaptureBatch != null || deletingReceiptId != null
+                    || scaleCommandPending || awaitingMaterialChoice || checkingMaterial
+                    || receiptLineDeleteShowing || pendingReceiptLineDelete != null) return;
+            if (!hasWeighingPhotos(r)) return;
+            reviewKind = ReceiptProofKind.STAFF;
+            receiptReview = true;
+            render();
+        });
         action(R.id.receiptManual, getString(R.string.receipt_ws_manual_entry), () -> {
             captureFields();
             if (liveCapture != null) liveCapture.manual();
             else error(getString(R.string.receipt_ws_connect_the_material_camera_first));
         });
-        if (draft) action(R.id.receiptRetry, getString(R.string.button_retry_recognition), () -> {
+        action(R.id.receiptRetry, getString(R.string.button_retry_recognition), () -> {
             captureFields();
             if (liveCapture != null) liveCapture.retry();
             else error(getString(R.string.receipt_ws_connect_the_material_camera_first));
         });
-        if (draft) {
-            action(R.id.receiptScaleTare, getString(R.string.receipt_scale_tare), () -> sendScaleCommand(true));
-            action(R.id.receiptScaleZero, getString(R.string.receipt_scale_zero), () -> sendScaleCommand(false));
-            refreshScaleCommands();
+        action(R.id.receiptScaleTare, getString(R.string.receipt_scale_tare), () -> sendScaleCommand(true));
+        action(R.id.receiptScaleZero, getString(R.string.receipt_scale_zero), () -> sendScaleCommand(false));
+        refreshScaleCommands();
+        if (weighingCycle.isLocked() && frozenMaterialProof != null) {
+            ImageView snapshot = findViewById(R.id.receiptPreviewSnapshot);
+            snapshot.setVisibility(View.VISIBLE);
+            showProof(snapshot, frozenMaterialProof);
+            showFrozenMaterialBounds();
         }
-        if (draft) {
-            if (weighingCycle.isLocked() && frozenMaterialProof != null) {
-                ImageView snapshot = findViewById(R.id.receiptPreviewSnapshot);
-                snapshot.setVisibility(View.VISIBLE);
-                showProof(snapshot, frozenMaterialProof);
-                showFrozenMaterialBounds();
-            }
-            startLiveCapture();
-        }
+        startLiveCapture();
     }
 
     /**
-     * 确认添加和删行只刷新明细，保留备注输入框、光标及正在输入的文字。
+     * 确认页只更新合计，称重页另显示笔数和明细。
      */
     private void refreshReceiptLines() {
         Receipt r = editingReceipt;
         boolean draft = "draft".equals(r.status);
+        if (draft && !receiptReview) {
+            showReceivingChecklist(r);
+            return;
+        }
         long sum = 0;
         List<Row> rows = new ArrayList<>();
         for (ReceiptLine line : r.lines) {
@@ -1759,33 +1782,149 @@ public final class WorkspaceActivity extends ScreenActivity {
                 sum = Math.addExact(sum, lineAmount);
             } catch (RuntimeException ignored) {
             }
+            if (receiptReview) continue;
             String detail = line.quantity + " " + ReceiptText.unit(this, line.material.unit) + " × ¥"
                     + (line.priceFen == null ? getString(R.string.receipt_ws_not_set) : money(line.priceFen))
                     + (line.productionDate.isEmpty() ? "" : getString(R.string.receipt_ws_nproduction_date) + line.productionDate)
                     + (line.shelfLifeDays == null ? "" : getString(R.string.receipt_ws_nshelf_life) + line.shelfLifeDays + getString(R.string.receipt_ws_days));
             Row row = new Row(line.material.name + "  " + line.material.specification, detail,
                     "¥" + money(lineAmount), () -> {
-                if (draft) {
-                    captureFields();
-                    editReceiptLine(store.copy(line, ReceiptLine.class), false);
-                } else if (line.photo != null) photo(line.photo);
+                if (line.photo != null) viewLineProof(r.lines, line.photo);
             });
-            if (draft) row.remove = () -> showReceiptLineDelete(line);
             rows.add(row);
         }
-        documentRows(rows, getString(R.string.receipt_ws_no_receiving_lines_yet_nplace_a_material));
+        if (!receiptReview)
+            documentRows(rows, getString(R.string.receipt_ws_no_receiving_lines_yet_nplace_a_material));
         text(R.id.documentTotal, getString(R.string.receipt_ws_total) + money(sum));
-        TextView count = findViewById(R.id.receivingLineCount);
-        if (count != null)
-            count.setText(getResources().getQuantityString(R.plurals.receipt_line_count, r.lines.size(), r.lines.size()));
+    }
+
+    private void showReceivingChecklist(Receipt draft) {
+        RecyclerView list = findViewById(R.id.documentLines);
+        ReceivingChecklist adapter;
+        if (list.getAdapter() instanceof ReceivingChecklist) {
+            adapter = (ReceivingChecklist) list.getAdapter();
+        } else {
+            adapter = new ReceivingChecklist(item -> selectChecklistItem(item, ""));
+            list.setLayoutManager(new LinearLayoutManager(this));
+            list.setAdapter(adapter);
+        }
+        Purchase purchase = draft.purchaseId.isEmpty() ? null : findPurchase(draft.purchaseId);
+        Long sum = adapter.update(purchase, receipts, draft);
+        text(R.id.documentTotal, getString(R.string.receipt_ws_total) + (sum == null ? "—" : money(sum)));
+        int count = draft.lines.size();
+        text(R.id.receivingLineCount, getResources().getQuantityString(R.plurals.receipt_line_count, count, count));
+        visible(R.id.documentEmpty, adapter.getItemCount() == 0);
+        if (!restoreHistoryLine.isEmpty()) list.post(this::restoreWeighingHistory);
+    }
+
+    private void restoreWeighingHistory() {
+        if (restoreHistoryLine.isEmpty() || busy || isFinishing() || isDestroyed()
+                || !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+            return;
+        RecyclerView list = findViewById(R.id.documentLines);
+        if (list == null || !(list.getAdapter() instanceof ReceivingChecklist)) return;
+        ReceivingChecklist.Item item = ((ReceivingChecklist) list.getAdapter()).containing(restoreHistoryLine);
+        String detail = restoreHistoryDetail;
+        restoreHistoryLine = restoreHistoryDetail = "";
+        if (item != null) selectChecklistItem(item, detail);
+    }
+
+    private void selectChecklistItem(ReceivingChecklist.Item item, String detail) {
+        if (busy || lineDialogOpen || receiptReview || editingReceipt == null || !"receipt".equals(page)
+                || !"draft".equals(editingReceipt.status) || materialCaptureBatch != null || scaleCommandPending
+                || receiptLineDeleteShowing || awaitingMaterialChoice || getSupportFragmentManager().isStateSaved())
+            return;
+        captureFields();
+        if (item.lines.isEmpty()) {
+            if (!enabled(item.material)) {
+                error(getString(R.string.receipt_ws_this_material_is_no_longer_available_select));
+                return;
+            }
+            if (liveCapture != null) liveCapture.manual(item.material.id);
+            else error(getString(R.string.receipt_ws_connect_the_material_camera_first));
+            return;
+        }
+        String owner = editingReceipt.id;
+        pauseMaterialRecognition();
+        lineDialogOpen = true;
+        refreshScaleCommands();
+        WeighingHistoryDialog history = new WeighingHistoryDialog(this, item,
+                this::appendWeighingPhoto, this::removeWeighingPhoto,
+                proof -> viewLineProof(item.lines, proof),
+                line -> editReceiptLine(store.copy(line, ReceiptLine.class), false),
+                this::showReceiptLineDelete, () -> {
+            discardScaleReadingsThrough = android.os.SystemClock.elapsedRealtime();
+            resetScaleBaseline();
+            clearReceiptPreviewSnapshot();
+            if (scaleLabel != null) scaleLabel.setText("— kg");
+        });
+        weighingHistory = history;
+        history.windowDialog.setOnDismissListener(d -> {
+            if (weighingHistory != history) return;
+            weighingHistory = null;
+            lineDialogOpen = false;
+            if (isFinishing() || isDestroyed() || isChangingConfigurations() || receiptReview
+                    || editingReceipt == null || !owner.equals(editingReceipt.id) || !"receipt".equals(page))
+                return;
+            if (!busy && !getSupportFragmentManager().isStateSaved()) history.afterDismiss();
+            startLiveCapture();
+        });
+        history.open(this, detail);
+    }
+
+    private boolean hasWeighingPhotos(Receipt receipt) {
+        for (ReceiptLine line : receipt.lines) {
+            if (line.photo == null) {
+                error(getString(R.string.receiving_line_proof_required, line.material.name));
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void appendWeighingPhoto(ReceiptLine line) {
+        if (busy || pendingProofLine != null || editingReceipt == null
+                || editingReceipt.lines.stream().noneMatch(row -> row.id.equals(line.id))) return;
+        pendingReceiptProofOwner = editingReceipt.id;
+        pendingProofLine = line.id;
+        startActivityForResult(new Intent(this, FaceCaptureActivity.class)
+                .putExtra("role", ReceiptProofKind.MATERIAL.role)
+                .putExtra("owner", pendingReceiptProofOwner)
+                .putExtra(CaptureActivity.EXTRA_PROOF_LINE, line.id), ADD_WEIGHING_PHOTO);
+    }
+
+    private void removeWeighingPhoto(ReceiptLine line, Proof proof) {
+        WeighingHistoryDialog history = weighingHistory;
+        if (busy || history == null || editingReceipt == null || !line.id.equals(history.detailId())
+                || getSupportFragmentManager().isStateSaved()
+                || getSupportFragmentManager().findFragmentByTag("confirm") != null) return;
+        String owner = editingReceipt.id;
+        String title = getString(R.string.checklist_remove_photo);
+        confirm(title, getString(R.string.checklist_remove_photo_message), () -> {
+            if (busy || weighingHistory != history || !line.id.equals(history.detailId())
+                    || editingReceipt == null || !owner.equals(editingReceipt.id)) return;
+            task(title, () -> store.updateLineProof(owner, line.id, null, proof.requestId), saved -> {
+                if (editingReceipt == null || !owner.equals(editingReceipt.id)) return;
+                acceptSavedDraft(saved);
+                if (frozenMaterialProof != null && proof.requestId.equals(frozenMaterialProof.requestId))
+                    forgetFrozenMaterial();
+                refreshReceiptLines();
+                if (weighingHistory == history) {
+                    for (ReceiptLine row : saved.lines)
+                        if (row.id.equals(line.id)) history.refreshLine(row);
+                }
+            });
+        });
     }
 
     private void voidReceipt(String id, String reason) {
         if (busy || reason == null || !"receipt".equals(page) || editingReceipt == null
                 || !id.equals(editingReceipt.id) || !"completed".equals(editingReceipt.status))
             return;
+        if (!pendingGate.isEmpty()) return;
         pendingVoidReason = reason;
-        gate(VOID_RECEIPT_GATE + id, cc.huoyan.receipt.domain.RecognitionPolicy.Entry.VOID_RECEIPT, () -> {
+        pendingGate = VOID_RECEIPT_GATE + id;
+        if (RecognitionGate.require(this, RecognitionPolicy.Entry.VOID_RECEIPT, () -> {
             pendingVoidReason = null;
             task(getString(R.string.receipt_ws_void_document), () -> {
                 store.voidReceipt(id, reason);
@@ -1794,7 +1933,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                 editingReceipt = receipt;
                 saved(getString(R.string.receipt_ws_receipt_voided), this::render);
             });
-        });
+        })) clearPendingGate();
     }
 
     /**
@@ -1815,7 +1954,7 @@ public final class WorkspaceActivity extends ScreenActivity {
                 boolean persisted = target.saveDraftDetails(gson.fromJson(serialized, Receipt.class));
                 runOnUiThread(() -> {
                     autoSaveError = null;
-                    if (persisted && !isDestroyed() && !isFinishing() && "receipt".equals(page)
+                    if (persisted && !receiptReview && !isDestroyed() && !isFinishing() && "receipt".equals(page)
                             && editingReceipt != null && id.equals(editingReceipt.id)
                             && "draft".equals(editingReceipt.status))
                         visible(R.id.documentDanger, true);
@@ -1865,8 +2004,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             deletingReceiptId = null;
             if (editingReceipt != null && id.equals(editingReceipt.id)) {
                 editingReceipt = null;
-                pendingReceiptFace = null;
-                pendingReceiptFaceOwner = null;
+                clearPendingReceiptProof();
             }
             lastAutoSaveSnapshot = null;
             page = "receipts";
@@ -1878,12 +2016,18 @@ public final class WorkspaceActivity extends ScreenActivity {
         if (editingReceipt != null && saved.id.equals(editingReceipt.id)) {
             editingReceipt.lines = saved.lines;
             editingReceipt.face = saved.face;
+            editingReceipt.jointFace = saved.jointFace;
+            editingReceipt.materialProof = saved.materialProof;
+            editingReceipt.documentProof = saved.documentProof;
+            editingReceipt.staffId = saved.staffId;
+            editingReceipt.operator = saved.operator;
             return;
         }
         editingReceipt = saved;
     }
 
     private void startLiveCapture() {
+        if (receiptReview || pendingProofLine != null) return;
         refreshScaleCommands();
         if (!"receipt".equals(page) || editingReceipt == null || !"draft".equals(editingReceipt.status)
                 || liveCapture != null
@@ -1906,7 +2050,8 @@ public final class WorkspaceActivity extends ScreenActivity {
         liveCapture = new ReceiptLiveCapture(preview, weighingCycle, new ReceiptLiveCapture.Listener() {
             @Override
             public boolean ready() {
-                return !busy && !lineDialogOpen && !masterEditorActive() && "receipt".equals(page)
+                return !receiptReview && !busy && !lineDialogOpen && pendingProofLine == null
+                        && restoreHistoryLine.isEmpty() && !masterEditorActive() && "receipt".equals(page)
                         && materialCaptureBatch == null
                         && !scaleCommandPending
                         && !awaitingMaterialChoice && deletingReceiptId == null && !receiptLineDeleteShowing
@@ -1984,9 +2129,24 @@ public final class WorkspaceActivity extends ScreenActivity {
 
             @Override
             public void capturedBatch(byte[] jpeg, List<MaterialRecognition> results, ScaleReading weight, ReceiptLiveCapture.Mode mode) {
+                saveCapturedBatch(jpeg, results, weight, mode, "");
+            }
+
+            @Override
+            public void capturedManual(byte[] jpeg, ScaleReading weight, String plannedId) {
+                saveCapturedBatch(jpeg, Collections.emptyList(), weight, ReceiptLiveCapture.Mode.MANUAL, plannedId);
+            }
+
+            private void saveCapturedBatch(byte[] jpeg, List<MaterialRecognition> results, ScaleReading weight,
+                                           ReceiptLiveCapture.Mode mode, String plannedId) {
                 if (!ready()) return;
                 captureFields();
                 String owner = editingReceipt.id;
+                PurchaseLine planned = plannedId.isEmpty() ? null : plannedLine(findPurchase(editingReceipt.purchaseId), plannedId);
+                if (!plannedId.isEmpty() && planned == null) {
+                    error(getString(R.string.receipt_ws_purchase_order_not_found));
+                    return;
+                }
                 long placement = weighingCycle.generation();
                 long baseline = scaleBaselineGeneration;
                 List<float[]> capturedBounds = copyMaterialBounds(lastMaterialBounds);
@@ -1995,6 +2155,11 @@ public final class WorkspaceActivity extends ScreenActivity {
                 task(getString(R.string.receipt_ws_save_material_photo), () -> {
                     MaterialCaptureBatch batch = new MaterialCaptureBatch();
                     batch.owner = owner;
+                    if (planned != null) {
+                        Master current = store.master(plannedId);
+                        if (current == null || !current.enabled || !"material".equals(current.kind))
+                            throw new IllegalArgumentException(getString(R.string.receipt_ws_this_material_is_no_longer_available_select));
+                    }
                     batch.kilograms = weight == null ? "" : weight.kg.toPlainString();
                     batch.allowManualWeight = mode == ReceiptLiveCapture.Mode.RETRY
                             && (weight == null || weight.kg.signum() <= 0);
@@ -2011,6 +2176,11 @@ public final class WorkspaceActivity extends ScreenActivity {
                                 : item.code.isEmpty() ? "识别未确认，人工选择物料" : "SDK 识别编码：" + item.code;
                         line.recognizedCount = mode == ReceiptLiveCapture.Mode.MANUAL ? 0 : 1;
                         line.capturedKilograms = batch.kilograms;
+                        if (planned != null) {
+                            line.material = store.copy(planned.material, Master.class);
+                            line.priceFen = planned.priceFen;
+                            line.manualConfirmation = true;
+                        }
                         store.evidence.validate(owner, line.photo);
                         batch.lines.add(line);
                     }
@@ -2247,8 +2417,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             validateLine(line);
             captureFields();
             Receipt snapshot = store.copy(editingReceipt, Receipt.class);
-            snapshot.lines.removeIf(old -> old.id.equals(line.id));
-            snapshot.lines.add(line);
+            putReceiptLine(snapshot, line);
             boolean correction = "ready".equals(line.correctionLearningState) && isMaterialCorrection(line);
             ReceiptStore target = store;
             task(getString(correction ? R.string.receipt_correction_learning_work : R.string.receipt_line_saving),
@@ -2358,6 +2527,17 @@ public final class WorkspaceActivity extends ScreenActivity {
         }
     }
 
+    private void putReceiptLine(Receipt receipt, ReceiptLine line) {
+        // 编辑单笔保留在同一位置，称重记录按实际录入顺序编号。
+        for (int i = 0; i < receipt.lines.size(); i++) {
+            if (receipt.lines.get(i).id.equals(line.id)) {
+                receipt.lines.set(i, line);
+                return;
+            }
+        }
+        receipt.lines.add(line);
+    }
+
     private void showReceiptLineDelete(ReceiptLine line) {
         if (busy || receiptLineDeleteShowing || !"receipt".equals(page) || editingReceipt == null
                 || !"draft".equals(editingReceipt.status)
@@ -2398,6 +2578,28 @@ public final class WorkspaceActivity extends ScreenActivity {
         refreshScaleCommands();
         pauseMaterialRecognition();
         View form = getLayoutInflater().inflate(R.layout.receipt_line_dialog, null);
+        Purchase purchase = findPurchase(editingReceipt.purchaseId);
+        String outsideKey = outsideOrderKey(purchase, line.material);
+        PurchaseLine plan = plannedLine(purchase, line.material.id);
+        String lineUnit = ReceiptText.unit(this, line.material.unit);
+        // 编辑时排除原记录，只把输入框里的新数量加一次。
+        BigDecimal recorded = BigDecimal.ZERO;
+        if (plan != null) {
+            for (ReceiptLine saved : editingReceipt.lines)
+                if (!saved.id.equals(line.id) && saved.material.id.equals(line.material.id)
+                        && saved.material.unit.equals(line.material.unit))
+                    recorded = recorded.add(new BigDecimal(saved.quantity));
+            form.findViewById(R.id.dialogLineComparison).setVisibility(View.VISIBLE);
+            ((TextView) form.findViewById(R.id.dialogLineOrdered)).setText(
+                    getString(R.string.checklist_ordered, plan.quantity, lineUnit));
+            ((TextView) form.findViewById(R.id.dialogLineRecorded)).setText(
+                    getString(isWeight(line.material.unit) ? R.string.checklist_before : R.string.checklist_counted,
+                            ReceivingChecklist.decimal(recorded), lineUnit));
+        }
+        BigDecimal before = recorded;
+        CheckBox outside = form.findViewById(R.id.dialogOutsideOrder);
+        outside.setVisibility(outsideKey.isEmpty() ? View.GONE : View.VISIBLE);
+        outside.setChecked(!outsideKey.isEmpty() && outsideKey.equals(line.outsideOrderConfirmation));
         TextView learningHint = form.findViewById(R.id.dialogCorrectionLearning);
         boolean correction = "ready".equals(line.correctionLearningState) && isMaterialCorrection(line);
         String learningMessage = "";
@@ -2428,6 +2630,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             priceEdit.setText(pendingConfirmationFields.getString("price", ""));
             productionEdit.setText(pendingConfirmationFields.getString("production", ""));
             shelfEdit.setText(pendingConfirmationFields.getString("shelf", ""));
+            outside.setChecked(!outsideKey.isEmpty() && outsideKey.equals(pendingConfirmationFields.getString("outside")));
         }
         boolean batchLine = adding && materialCaptureBatch != null && materialCaptureBatch.resolved
                 && materialCaptureBatch.position < materialCaptureBatch.lines.size()
@@ -2452,6 +2655,15 @@ public final class WorkspaceActivity extends ScreenActivity {
             ((TextView) form.findViewById(R.id.dialogMaterialSummary)).setText(getString(R.string.receipt_material_price_unit,
                     category, currentPrice.isEmpty() ? "—" : currentPrice, ReceiptText.unit(this, line.material.unit)));
             TextView amount = form.findViewById(R.id.dialogLineAmount);
+            if (plan != null) {
+                TextView after = form.findViewById(R.id.dialogLineAfter);
+                try {
+                    BigDecimal entered = quantity(quantityEdit.getText().toString().trim(), line.material.unit);
+                    after.setText(getString(R.string.checklist_after, ReceivingChecklist.decimal(before.add(entered)), lineUnit));
+                } catch (IllegalArgumentException invalid) {
+                    after.setText(getString(R.string.checklist_after, "—", lineUnit));
+                }
+            }
             try {
                 ReceiptLine preview = store.copy(line, ReceiptLine.class);
                 preview.quantity = quantityEdit.getText().toString().trim();
@@ -2503,13 +2715,20 @@ public final class WorkspaceActivity extends ScreenActivity {
         });
         dialog.setOnShowListener(d -> {
             ImageView photoView = form.findViewById(R.id.dialogMaterialPhoto);
-            if (line.photo != null) showProof(photoView, line.photo);
-            else photoView.setVisibility(View.GONE);
+            if (line.photo != null) {
+                showProof(photoView, line.photo);
+                photoView.setOnClickListener(v -> viewProofs(line.materialProofs(), line.photo));
+            } else photoView.setVisibility(View.GONE);
             form.findViewById(R.id.dialogLineCancel).setOnClickListener(v -> dialog.dismiss());
             form.findViewById(R.id.dialogLineConfirm).setOnClickListener(v -> {
                 if (busy) return;
                 try {
                     ReceiptLine updated = store.copy(line, ReceiptLine.class);
+                    if (!outsideKey.isEmpty() && !outside.isChecked()) {
+                        error(getString(R.string.checklist_outside_required));
+                        return;
+                    }
+                    updated.outsideOrderConfirmation = outsideKey;
                     updated.manualConfirmation = true;
                     updated.quantity = quantityEdit.getText().toString().trim();
                     updated.priceFen = price(priceEdit.getText().toString().trim());
@@ -2554,11 +2773,19 @@ public final class WorkspaceActivity extends ScreenActivity {
         try {
             captureFields();
             Receipt r = store.copy(editingReceipt, Receipt.class);
-            // 同单完成沿用开单身份，无人员的历史草稿才需要补识别。
-            if (r.staffId <= 0) {
-                gate("complete", RecognitionPolicy.Entry.DRAFT_RESUME, this::completeReceipt);
+            if (r.lines.isEmpty()) {
+                error(getString(R.string.receiving_lines_required));
                 return;
             }
+            if (r.supplier == null || r.warehouse == null) {
+                error(getString(r.supplier == null ? R.string.receipt_layout_select_supplier : R.string.receipt_layout_select_warehouse));
+                return;
+            }
+            if (r.staffId <= 0 || r.face == null || r.face.recognizedStaffId != r.staffId || r.face.facePhotoOnly) {
+                error(getString(R.string.receipt_ws_not_identified_identify_the_staff_member_again));
+                return;
+            }
+            if (!hasWeighingPhotos(r)) return;
             long total = total(r);
             StringBuilder message = new StringBuilder(getString(R.string.receipt_ws_completed_receipts_cannot_be_edited_to_correct)).append(money(total));
             boolean zero = false;
@@ -2570,6 +2797,11 @@ public final class WorkspaceActivity extends ScreenActivity {
                 if (p == null)
                     throw new IllegalArgumentException(getString(R.string.receipt_ws_purchase_order_not_found));
                 Map<String, BigDecimal> ex = excess(p, receipts, r);
+                Set<String> extras = new LinkedHashSet<>();
+                for (ReceiptLine line : r.lines)
+                    if (plannedLine(p, line.material.id) == null) extras.add(line.material.name);
+                if (!extras.isEmpty())
+                    message.append(getString(R.string.checklist_extra_summary, TextUtils.join("、", extras)));
                 for (PurchaseLine l : p.lines)
                     if (ex.containsKey(l.material.id))
                         message.append(getString(R.string.receipt_ws_nconfirm_excess_quantity)).append(l.material.name).append(" ").append(ex.get(l.material.id).toPlainString()).append(" ").append(ReceiptText.unit(this, l.material.unit));
@@ -2590,39 +2822,68 @@ public final class WorkspaceActivity extends ScreenActivity {
     private void persistBeforeCapture(String role) {
         Receipt snapshot = store.copy(editingReceipt, Receipt.class);
         task(getString(R.string.receipt_ws_save_receiving_record), () -> {
+            if (ReceiptProofKind.fromRole(role) != null) {
+                // 空白单先取景，取消时不能留下一张空草稿。
+                if (store.saveDraftDetails(snapshot)) return true;
+                if (store.receipt(snapshot.id) != null)
+                    throw new IllegalArgumentException(getString(R.string.receipt_ws_receipt_not_found));
+                return false;
+            }
             store.saveDraft(snapshot);
             return true;
-        }, x -> launchCapture(role, snapshot.id, ""));
+        }, persisted -> {
+            unsavedProofOwner = persisted ? null : snapshot.id;
+            launchCapture(role, snapshot.id, "");
+        });
     }
 
     /**
-     * 人脸回执先保留到页面完成加载，避免重建时因 busy 而漏存凭证。
+     * 拍照回执先保留到页面完成加载，避免重建时因 busy 而漏存凭证。
      */
-    private void savePendingReceiptFace() {
-        if (busy || savingReceiptFace || pendingReceiptFace == null || editingReceipt == null
-                || !editingReceipt.id.equals(pendingReceiptFaceOwner) || !"draft".equals(editingReceipt.status))
+    private void savePendingReceiptProof() {
+        if (busy || savingReceiptProof || pendingReceiptProof == null || editingReceipt == null
+                || !editingReceipt.id.equals(pendingReceiptProofOwner) || !"draft".equals(editingReceipt.status))
             return;
-        Proof proof = pendingReceiptFace;
-        Receipt initial = store.copy(editingReceipt, Receipt.class);
-        savingReceiptFace = true;
-        task(getString(R.string.receipt_ws_save_face_photo), () -> {
-            Receipt latest = store.receipt(initial.id);
-            if (latest == null) latest = initial;
-            latest.face = proof;
-            store.saveDraft(latest);
-            return latest;
-        }, saved -> {
-            savingReceiptFace = false;
-            pendingReceiptFace = null;
-            pendingReceiptFaceOwner = null;
+        Proof proof = pendingReceiptProof;
+        ReceiptProofKind kind = ReceiptProofKind.fromRole(proof.receiptRole);
+        String proofLine = pendingProofLine;
+        if (kind == null || (kind == ReceiptProofKind.MATERIAL) != (proofLine != null)) {
+            clearPendingReceiptProof();
+            error(getString(R.string.receiving_invalid_photo));
+            return;
+        }
+        String id = editingReceipt.id;
+        Receipt initial = id.equals(unsavedProofOwner) ? store.copy(editingReceipt, Receipt.class) : null;
+        savingReceiptProof = true;
+        task(getString(R.string.receiving_save_photo), () -> proofLine == null
+                ? store.saveReceiptProof(id, kind, proof, initial)
+                : store.updateLineProof(id, proofLine, proof, null), saved -> {
+            clearPendingReceiptProof();
+            if (editingReceipt == null || !id.equals(editingReceipt.id)) return;
             acceptSavedDraft(saved);
-            success(getString(R.string.receipt_ws_single_face_verified_photo_saved));
+            if (proofLine != null) {
+                refreshReceiptLines();
+                restoreWeighingHistory();
+                startLiveCapture();
+                return;
+            }
+            success(getString(kind == ReceiptProofKind.STAFF
+                    ? R.string.receipt_ws_single_face_verified_photo_saved : R.string.receiving_photo_saved));
             render();
         });
     }
 
+    private void clearPendingReceiptProof() {
+        savingReceiptProof = false;
+        pendingReceiptProof = null;
+        pendingReceiptProofOwner = null;
+        pendingProofLine = null;
+        unsavedProofOwner = null;
+    }
+
     private void launchCapture(String role, String owner, String code) {
-        startActivityForResult(new Intent(this, "face".equals(role) ? FaceCaptureActivity.class : CaptureActivity.class)
+        boolean proof = ReceiptProofKind.fromRole(role) != null;
+        startActivityForResult(new Intent(this, proof ? FaceCaptureActivity.class : CaptureActivity.class)
                 .putExtra("role", role).putExtra("owner", owner).putExtra("code", code), CAPTURE);
     }
 
@@ -2638,16 +2899,14 @@ public final class WorkspaceActivity extends ScreenActivity {
             return;
         }
         if (request == RecognitionGate.REQUEST_CODE) {
-            if (pendingGate.isEmpty()) return;
+            if (!pendingGate.startsWith(VOID_RECEIPT_GATE)) return;
             Staff identified = RecognitionGate.accepted(this, request, result, data);
             if (identified == null) {
                 clearPendingGate();
                 pendingVoidReason = null;
                 return;
             }
-            if (pendingGate.startsWith(VOID_RECEIPT_GATE)) {
-                RecognitionGate.policy().identify(identified.id, identified.name, System.currentTimeMillis());
-            } else pendingReceiptStaff = identified;
+            RecognitionGate.policy().identify(identified.id, identified.name, System.currentTimeMillis());
             if (busy) {
                 replayGateAfterLoad = true;
             } else {
@@ -2655,7 +2914,37 @@ public final class WorkspaceActivity extends ScreenActivity {
             }
             return;
         }
-        if (request != CAPTURE || result != RESULT_OK || data == null) return;
+        if (request == ADD_WEIGHING_PHOTO) {
+            if (pendingProofLine == null) return;
+            if (editingReceipt == null || !editingReceipt.id.equals(pendingReceiptProofOwner)
+                    || !"receipt".equals(page) || !"draft".equals(editingReceipt.status)) {
+                clearPendingReceiptProof();
+                return;
+            }
+            // 拍照取消或成功都回到同一笔称重明细。若正在重建，等草稿读取完再保存。
+            restoreHistoryLine = restoreHistoryDetail = pendingProofLine;
+            if (result != RESULT_OK || data == null) {
+                clearPendingReceiptProof();
+                return;
+            }
+            Proof proof = gson.fromJson(data.getStringExtra("proof"), Proof.class);
+            if (!pendingReceiptProofOwner.equals(data.getStringExtra("owner"))
+                    || !pendingProofLine.equals(data.getStringExtra(CaptureActivity.EXTRA_PROOF_LINE))
+                    || !ReceiptProofKind.MATERIAL.role.equals(data.getStringExtra("role"))
+                    || proof == null || !ReceiptProofKind.MATERIAL.role.equals(proof.receiptRole)) {
+                clearPendingReceiptProof();
+                error(getString(R.string.receiving_invalid_photo));
+                return;
+            }
+            pendingReceiptProof = proof;
+            savePendingReceiptProof();
+            return;
+        }
+        if (request != CAPTURE) return;
+        if (result != RESULT_OK || data == null) {
+            clearPendingReceiptProof();
+            return;
+        }
         String role = data.getStringExtra("role");
         Proof p = gson.fromJson(data.getStringExtra("proof"), Proof.class);
         if ("learn".equals(role)) {
@@ -2664,12 +2953,21 @@ public final class WorkspaceActivity extends ScreenActivity {
         }
         if (editingReceipt == null || !editingReceipt.id.equals(data.getStringExtra("owner")))
             return;
-        if ("face".equals(role)) {
+        ReceiptProofKind kind = ReceiptProofKind.fromRole(role);
+        if (kind != null) {
+            if (p == null || !role.equals(p.receiptRole) || !"draft".equals(editingReceipt.status)
+                    || (kind == ReceiptProofKind.STAFF && p.recognizedStaffId <= 0)) {
+                clearPendingReceiptProof();
+                error(getString(kind == ReceiptProofKind.STAFF
+                        ? R.string.receipt_ws_not_identified_identify_the_staff_member_again : R.string.receiving_invalid_photo));
+                return;
+            }
             page = "receipt";
-            pendingReceiptFace = p;
-            pendingReceiptFaceOwner = editingReceipt.id;
-            savePendingReceiptFace();
-        } else {
+            receiptReview = true;
+            pendingReceiptProof = p;
+            pendingReceiptProofOwner = editingReceipt.id;
+            savePendingReceiptProof();
+        } else if ("material".equals(role) && p != null) {
             if (editingLine == null) editingLine = new ReceiptLine();
             editingLine.photo = p;
             if (!p.recognizedCode.isEmpty()) {
@@ -2692,9 +2990,7 @@ public final class WorkspaceActivity extends ScreenActivity {
 
     private boolean allowedMaterial(Master m) {
         if (editingReceipt.purchaseId.isEmpty()) return true;
-        Purchase p = findPurchase(editingReceipt.purchaseId);
-        if (p != null) for (PurchaseLine pl : p.lines) if (pl.material.id.equals(m.id)) return true;
-        return false;
+        return plannedLine(findPurchase(editingReceipt.purchaseId), m.id) != null;
     }
 
     private void applyMaterial(Master m) {
@@ -2755,7 +3051,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         text(R.id.editorEvidenceHint, l.photo == null ? getString(R.string.receipt_ws_take_a_fresh_material_photo_and_try) : (l.manualConfirmation ? getString(R.string.receipt_ws_manually_confirmed) : getString(R.string.receipt_ws_recognition_confirmed)) + " · " + displayValue(l.quantitySource));
         if (l.photo != null) {
             showProof((ImageView) findViewById(R.id.editorPhoto), l.photo);
-            findViewById(R.id.editorPhoto).setOnClickListener(v -> photo(l.photo));
+            findViewById(R.id.editorPhoto).setOnClickListener(v -> viewProofs(l.materialProofs(), l.photo));
         }
         action(R.id.editorCapture, l.photo == null ? getString(R.string.receipt_ws_take_material_photo_and_recognize) : getString(R.string.receipt_ws_retake_material_photo_and_recognize), () -> {
             captureFields();
@@ -2772,11 +3068,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                 render();
             });
         });
-        action(R.id.editorSave, getString(R.string.receipt_ws_save_this_line), () -> {
-            captureFields();
-            validateLine(l);
-            editingReceipt.lines.removeIf(old -> old.id.equals(l.id));
-            editingReceipt.lines.add(l);
+        Runnable saveLine = () -> {
+            putReceiptLine(editingReceipt, l);
             Receipt snapshot = store.copy(editingReceipt, Receipt.class);
             task(getString(R.string.receipt_ws_save_receiving_line), () -> {
                 store.saveDraft(snapshot);
@@ -2785,6 +3078,17 @@ public final class WorkspaceActivity extends ScreenActivity {
                 page = "receipt";
                 saved(getString(R.string.receipt_ws_line_saved), this::render);
             });
+        };
+        action(R.id.editorSave, getString(R.string.receipt_ws_save_this_line), () -> {
+            captureFields();
+            validateLine(l);
+            String key = outsideOrderKey(findPurchase(editingReceipt.purchaseId), l.material);
+            if (!key.isEmpty() && !key.equals(l.outsideOrderConfirmation)) {
+                confirm(getString(R.string.checklist_outside), getString(R.string.checklist_outside_confirm), () -> {
+                    l.outsideOrderConfirmation = key;
+                    saveLine.run();
+                });
+            } else saveLine.run();
         });
         visible(R.id.editorDelete, !lineId.isEmpty());
         action(R.id.editorDelete, getString(R.string.receipt_ws_remove_this_line), () -> confirm(getString(R.string.receipt_ws_remove_line), getString(R.string.receipt_ws_remove_this_weighing_record_photos_from_the), () -> {
@@ -2805,7 +3109,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         if ("purchase".equals(page)) {
             if (fields.containsKey("note")) editingPurchase.note = value("note");
         } else if ("receipt".equals(page) && "draft".equals(editingReceipt.status)) {
-            // operator 只由识别会话写入，不从界面取值
+            // 收货人只随人脸凭证写入，不从界面取值。
             if (fields.containsKey("note")) editingReceipt.note = value("note");
         } else if ("line".equals(page)) {
             editingLine.quantity = value("quantity");
@@ -3059,9 +3363,28 @@ public final class WorkspaceActivity extends ScreenActivity {
         else target.zero(completion);
     }
 
-    private void photo(Proof p) {
+    private void viewReceiptProof(Proof selected) {
+        Receipt r = editingReceipt;
+        if (r != null)
+            viewProofs(Arrays.asList(r.face, r.materialProof, r.jointFace, r.documentProof), selected);
+    }
+
+    private void viewLineProof(List<ReceiptLine> lines, Proof selected) {
+        List<Proof> photos = new ArrayList<>();
+        for (ReceiptLine line : lines) photos.addAll(line.materialProofs());
+        viewProofs(photos, selected);
+    }
+
+    private void viewProofs(List<Proof> proofs, Proof selected) {
+        if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()
+                || getSupportFragmentManager().findFragmentByTag("photo") != null) return;
+        PhotoDialog dialog = PhotoDialog.create(proofs, selected);
+        if (dialog == null) {
+            error(getString(R.string.receiving_invalid_photo));
+            return;
+        }
         pauseMaterialRecognition();
-        PhotoDialog.create(p.path).show(getSupportFragmentManager(), "photo");
+        dialog.showNow(getSupportFragmentManager(), "photo");
     }
 
     private void aboutPage() {
@@ -3108,17 +3431,27 @@ public final class WorkspaceActivity extends ScreenActivity {
         state.putString("purchase", gson.toJson(editingPurchase));
         if (!pendingGate.isEmpty()) {
             state.putString("detailGate", pendingGate);
-            state.putBoolean("replayGateAfterLoad", replayGateAfterLoad || pendingReceiptStaff != null);
-            state.putString("pendingReceiptStaff", gson.toJson(pendingReceiptStaff));
+            state.putBoolean("replayGateAfterLoad", replayGateAfterLoad);
             state.putString("pendingVoidReason", pendingVoidReason);
         }
         state.putBundle("pendingPurchaseLineResult", pendingPurchaseLineResult);
         state.putString("receipt", gson.toJson(editingReceipt));
         state.putBundle("pendingReceiptLineDelete", pendingReceiptLineDelete);
         state.putBundle("pendingReceiptRecordDelete", pendingReceiptRecordDelete);
+        state.putBoolean("receiptReview", receiptReview);
+        state.putString("reviewKind", reviewKind.role);
+        state.putString("pendingProofLine", pendingProofLine);
+        if (weighingHistory == null) {
+            state.putString("historyLine", restoreHistoryLine);
+            state.putString("historyDetail", restoreHistoryDetail);
+        } else {
+            state.putString("historyLine", weighingHistory.groupId());
+            state.putString("historyDetail", weighingHistory.detailId());
+        }
         state.putString("deletingReceiptId", deletingReceiptId);
-        state.putString("pendingReceiptFace", gson.toJson(pendingReceiptFace));
-        state.putString("pendingReceiptFaceOwner", pendingReceiptFaceOwner);
+        state.putString("pendingReceiptProof", gson.toJson(pendingReceiptProof));
+        state.putString("pendingReceiptProofOwner", pendingReceiptProofOwner);
+        state.putString("unsavedProofOwner", unsavedProofOwner);
         state.putString("line", gson.toJson(editingLine));
         state.putString("pendingMaterialLine", gson.toJson(pendingMaterialLine));
         state.putString("materialCaptureBatch", gson.toJson(materialCaptureBatch));
@@ -3130,6 +3463,9 @@ public final class WorkspaceActivity extends ScreenActivity {
             inputs.putString("price", ((EditText) receiptLineDialog.findViewById(R.id.dialogPrice)).getText().toString());
             inputs.putString("production", ((EditText) receiptLineDialog.findViewById(R.id.dialogProduction)).getText().toString());
             inputs.putString("shelf", ((EditText) receiptLineDialog.findViewById(R.id.dialogShelf)).getText().toString());
+            if (((CheckBox) receiptLineDialog.findViewById(R.id.dialogOutsideOrder)).isChecked())
+                inputs.putString("outside", outsideOrderKey(findPurchase(editingReceipt.purchaseId),
+                        materialCaptureBatch.lines.get(materialCaptureBatch.position).material));
             state.putBundle("pendingConfirmationFields", inputs);
         } else if (pendingConfirmationFields != null)
             state.putBundle("pendingConfirmationFields", pendingConfirmationFields);
@@ -3153,8 +3489,13 @@ public final class WorkspaceActivity extends ScreenActivity {
                 confirm(getString(R.string.receipt_ws_back_to_list), getString(R.string.receipt_ws_save_any_changes_you_want_to_keep), this::leaveDocument);
             else leaveDocument();
         } else if ("receipt".equals(page)) {
-            if (editingReceipt != null && "draft".equals(editingReceipt.status)) leaveReceiving();
-            else leaveDocument();
+            if (receiptReview) {
+                autoSaveReceiptDetails();
+                receiptReview = false;
+                render();
+            } else if (editingReceipt != null && "draft".equals(editingReceipt.status)) {
+                leaveReceiving();
+            } else leaveDocument();
         } else super.onBackPressed();
     }
 
@@ -3187,6 +3528,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         super.onPostResume();
         // AppCompat 的 RESUMED 分发晚于 onPostResume；下一次主线程调度再恢复设备。
         getWindow().getDecorView().post(() -> {
+            restoreWeighingHistory();
             resumeMaterialCaptureBatch();
             startLiveCapture();
         });
@@ -3215,6 +3557,7 @@ public final class WorkspaceActivity extends ScreenActivity {
         stopLiveCapture();
         clearReceiptPreviewSnapshot();
         if (receiptLineDialog != null) receiptLineDialog.dismiss();
+        if (weighingHistory != null) weighingHistory.windowDialog.dismiss();
         if (sdkConnection != null) sdkConnection.close();
         super.onDestroy();
     }

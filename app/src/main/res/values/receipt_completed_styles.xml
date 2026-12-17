@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="CompletedTitle" parent="ReceiptText">
+        <item name="android:textSize">@dimen/sp_10</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="CompletedField" parent="ReceiptText">
+        <item name="android:textSize">@dimen/sp_8</item>
+        <item name="android:minHeight">@dimen/dp_20</item>
+        <item name="android:gravity">end|center_vertical</item>
+        <item name="android:paddingTop">@dimen/dp_2</item>
+        <item name="android:paddingBottom">@dimen/dp_2</item>
+    </style>
+
+    <style name="CompletedField.Label">
+        <item name="android:layout_width">@dimen/receipt_details_label_width</item>
+        <item name="android:layout_marginEnd">@dimen/dp_4</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textColor">#637187</item>
+    </style>
+
+    <style name="CompletedColumn" parent="ReceiptText">
+        <item name="android:layout_width">@dimen/dp_0</item>
+        <item name="android:layout_weight">2</item>
+        <item name="android:layout_marginEnd">@dimen/dp_3</item>
+        <item name="android:textSize">@dimen/sp_8</item>
+    </style>
+
+    <style name="CompletedColumn.Header">
+        <item name="android:textColor">#516076</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="CompletedColumns">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:paddingLeft">@dimen/dp_6</item>
+        <item name="android:paddingRight">@dimen/dp_6</item>
+        <item name="android:paddingTop">@dimen/dp_5</item>
+        <item name="android:paddingBottom">@dimen/dp_5</item>
+    </style>
+
+    <style name="CompletedOverlay" parent="ReceiptText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:maxWidth">@dimen/dp_120</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:paddingTop">@dimen/dp_1</item>
+        <item name="android:paddingBottom">@dimen/dp_1</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">@dimen/sp_7</item>
+    </style>
+
+    <style name="CompletedOverlay.Label">
+        <item name="android:layout_marginEnd">@dimen/dp_8</item>
+        <item name="android:textColor">#DFE4EC</item>
+    </style>
+
+    <style name="CompletedProofButton" parent="ReceiptAction.Secondary">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_marginBottom">@dimen/dp_0</item>
+        <item name="android:minWidth">@dimen/dp_46</item>
+    </style>
+</resources>

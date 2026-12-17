@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/completedSummary"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/land_card"
+            android:divider="@drawable/receipt_completed_divider"
+            android:orientation="vertical"
+            android:padding="@dimen/dp_8"
+            android:showDividers="middle">
+
+            <TextView
+                style="@style/CompletedTitle"
+                android:layout_marginBottom="@dimen/dp_6"
+                android:text="@string/receipt_layout_document_details" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/CompletedField.Label"
+                    android:text="@string/receipt_completed_number" />
+
+                <TextView
+                    android:id="@+id/documentNumber"
+                    style="@style/CompletedField" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/CompletedField.Label"
+                    android:text="@string/receipt_ws_receiving_staff" />
+
+                <TextView
+                    android:id="@+id/completedStaff"
+                    style="@style/CompletedField" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/CompletedField.Label"
+                    android:text="@string/receipt_ws_supplier" />
+
+                <TextView
+                    android:id="@+id/completedSupplier"
+                    style="@style/CompletedField" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/CompletedField.Label"
+                    android:text="@string/receipt_ws_warehouse" />
+
+                <TextView
+                    android:id="@+id/completedWarehouse"
+                    style="@style/CompletedField" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/CompletedField.Label"
+                    android:text="@string/receipt_completed_time" />
+
+                <TextView
+                    android:id="@+id/completedTime"
+                    style="@style/CompletedField" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/CompletedField.Label"
+                    android:text="@string/receipt_ws_note" />
+
+                <TextView
+                    android:id="@+id/completedNote"
+                    style="@style/CompletedField" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/dp_8"
+            android:layout_weight="1"
+            android:background="@drawable/land_card"
+            android:orientation="vertical"
+            android:padding="@dimen/dp_6">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="@dimen/dp_2"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/CompletedTitle"
+                    android:layout_width="@dimen/dp_0"
+                    android:layout_weight="1"
+                    android:text="@string/receiving_proof_title" />
+
+                <LinearLayout
+                    android:id="@+id/completedProofNavigation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <ImageButton
+                        android:id="@+id/completedProofPrevious"
+                        android:layout_width="@dimen/dp_24"
+                        android:layout_height="@dimen/dp_24"
+                        android:background="@drawable/land_soft"
+                        android:clipToOutline="true"
+                        android:contentDescription="@string/receiving_proof_previous"
+                        android:foreground="?android:attr/selectableItemBackground"
+                        android:rotation="180"
+                        android:scaleType="center"
+                        android:src="@drawable/land_icon_arrow_right" />
+
+                    <TextView
+                        android:id="@+id/completedProofPosition"
+                        style="@style/ReceiptText"
+                        android:layout_width="wrap_content"
+                        android:gravity="center"
+                        android:minWidth="@dimen/dp_32"
+                        android:textColor="@color/home_checkout_primary"
+                        android:textSize="@dimen/sp_8" />
+
+                    <ImageButton
+                        android:id="@+id/completedProofNext"
+                        android:layout_width="@dimen/dp_24"
+                        android:layout_height="@dimen/dp_24"
+                        android:background="@drawable/land_soft"
+                        android:clipToOutline="true"
+                        android:contentDescription="@string/receiving_proof_next"
+                        android:foreground="?android:attr/selectableItemBackground"
+                        android:scaleType="center"
+                        android:src="@drawable/land_icon_arrow_right" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/completedProofs"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/dp_80"
+                android:layout_weight="1"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
+
+            <TextView
+                android:id="@+id/completedNoProof"
+                style="@style/ReceiptReceivingLabel"
+                android:layout_margin="@dimen/dp_2"
+                android:text="@string/receipt_completed_none"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -1550,6 +1550,12 @@ public final class WorkspaceActivity extends ScreenActivity {
         int layout = receiptReview ? R.layout.receipt_receiving_review
                 : draft ? R.layout.receipt_receiving : R.layout.receipt_document;
         String title = getString(r.purchaseId.isEmpty() ? R.string.receipt_ws_direct_receiving : R.string.receipt_ws_order_receiving);
+        if (completedDirectReceipt(r.id) != null) {
+            pageLayout(R.layout.receipt_direct_completed, title + " · " + displayValue(status(r)));
+            CompletedReceiptPanel.bind(this, r);
+            bindReceiptVoid(r);
+            return;
+        }
         pageLayout(layout, receiptReview ? getString(R.string.receiving_review_title)
                 : title + (draft ? "" : " · " + displayValue(status(r))));
         if (!receiptReview) text(R.id.documentNumber, r.number);
@@ -1637,6 +1643,12 @@ public final class WorkspaceActivity extends ScreenActivity {
         visible(R.id.documentClosed, true);
         text(R.id.documentClosed, getString(R.string.receipt_ws_completed_at) + date(r.completedAt) + ("void".equals(r.status) ? getString(R.string.receipt_ws_nvoid_reason) + r.voidReason + getString(R.string.receipt_ws_nvoided_at) + date(r.voidAt) : ""));
         visible(R.id.receiptLive, false);
+    }
+
+    Receipt completedDirectReceipt(String id) {
+        Receipt r = editingReceipt;
+        return "receipt".equals(page) && r != null && r.id.equals(id)
+                && r.purchaseId.isEmpty() && "completed".equals(r.status) ? r : null;
     }
 
     private void bindReceiptVoid(Receipt r) {

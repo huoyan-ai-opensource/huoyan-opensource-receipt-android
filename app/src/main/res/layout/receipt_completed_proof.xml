@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_2">
+
+    <cc.huoyan.receipt.ui.ReceiptEvidenceImage
+        android:id="@+id/completedThumb"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_0"
+        android:layout_weight="1"
+        android:background="@drawable/land_field"
+        android:clipToOutline="true"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/completedCaption"
+        style="@style/ReceiptText"
+        android:layout_marginTop="@dimen/dp_3"
+        android:gravity="center"
+        android:textColor="#516076"
+        android:textSize="@dimen/sp_7" />
+</LinearLayout>

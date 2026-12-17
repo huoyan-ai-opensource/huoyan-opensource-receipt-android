@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/documentReason"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#FFFFFF"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/dp_12"
+    android:paddingTop="@dimen/dp_6"
+    android:paddingEnd="@dimen/dp_12"
+    android:paddingBottom="@dimen/dp_6">
+
+    <TextView
+        android:id="@+id/fieldLabel"
+        style="@style/ReceiptText"
+        android:layout_width="wrap_content"
+        android:textColor="#637187"
+        android:textSize="@dimen/sp_8" />
+
+    <EditText
+        android:id="@+id/fieldInput"
+        style="@style/ReceiptLineDialogField"
+        android:layout_width="@dimen/dp_0"
+        android:layout_marginStart="@dimen/dp_6"
+        android:layout_marginEnd="@dimen/dp_8"
+        android:layout_marginBottom="@dimen/dp_0"
+        android:layout_weight="1"
+        android:inputType="text" />
+
+    <TextView
+        android:id="@+id/documentDanger"
+        style="@style/ReceiptAction.Warning"
+        android:layout_width="wrap_content"
+        android:layout_marginBottom="@dimen/dp_0" />
+</LinearLayout>

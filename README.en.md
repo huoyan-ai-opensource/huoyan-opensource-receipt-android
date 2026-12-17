@@ -17,7 +17,7 @@ The project's own App and client JAR source code is available under [Apache Lice
 
 The App package is `cc.huoyan.opensource.receipt`; the client JAR package is `cc.huoyan.receipt.sdk.client`; the separately installed recognition SDK package is `cc.huoyan`. The JAR provides communication without the recognition engine or models.
 
-App **2.0.3** (`versionCode=5`) ships with client JAR **2.1.6**. The client can page through learned items and sample counts in the current SDK scope. The open-source App does not bind devices or include a customer account. See the [changelog](CHANGELOG.md).
+App **2.0.4** (`versionCode=6`) ships with client JAR **2.1.6**. The client can page through learned items and sample counts in the current SDK scope. The open-source App does not bind devices or include a customer account. See the [changelog](CHANGELOG.md).
 
 ## Interface
 

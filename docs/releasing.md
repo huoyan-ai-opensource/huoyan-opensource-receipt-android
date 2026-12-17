@@ -6,15 +6,15 @@
 
 ## 当前版本来源
 
-本次发布 App 2.0.3（versionCode 5），配套客户端 JAR 2.1.6。通用 JAR 不预设客户号，客户专用文件和账号不进入公开仓库。详见[账号配置与出包](../huoyanReceiptClient/PACKAGING.md)。
+本次发布 App 2.0.4（versionCode 6），配套客户端 JAR 2.1.6。通用 JAR 不预设客户号，客户专用文件和账号不进入公开仓库。详见[账号配置与出包](../huoyanReceiptClient/PACKAGING.md)。
 
 | 产物 | 本次版本 | 配置 |
 | --- | --- | --- |
-| App | `2.0.3`，`versionCode=5` | `app/build.gradle` 的 `appVersionName` 默认值和 `defaultConfig.versionCode` |
+| App | `2.0.4`，`versionCode=6` | `app/build.gradle` 的 `appVersionName` 默认值和 `defaultConfig.versionCode` |
 | 客户端 JAR | `2.1.6`（当前源码） | `huoyanReceiptClient/build.gradle` 的 `clientVersion`，App 的 JAR 依赖同步维护 |
 | SDK 与模型 | 由配套 SDK 实际交付决定 | 运行时查询能力、授权和模型状态，见兼容说明 |
 
-`-PappVersionName` 仅用于显式本地构建，须符合 `MAJOR.MINOR.PATCH`。本次正式发布 tag 可为 `2.0.3` 或 `v2.0.3`，必须与该 tag 源码中的默认版本完全一致，不能通过命令行覆盖版本来掩盖不匹配。每次新的安装包发布都应递增 `versionCode`。
+`-PappVersionName` 仅用于显式本地构建，须符合 `MAJOR.MINOR.PATCH`。本次正式发布 tag 可为 `2.0.4` 或 `v2.0.4`，必须与该 tag 源码中的默认版本完全一致，不能通过命令行覆盖版本来掩盖不匹配。每次新的安装包发布都应递增 `versionCode`。
 
 本轮未运行测试或设备验收，实际构建与附件核对以 Release 记录为准。
 
@@ -26,15 +26,15 @@
 
 ## 附件约定
 
-本次 App 2.0.3 / JAR 2.1.6 必须提供以下六项，Assets 直接展示文件名，不设置 `label` 或 `#label`：
+本次 App 2.0.4 / JAR 2.1.6 必须提供以下六项，Assets 直接展示文件名，不设置 `label` 或 `#label`：
 
 | 附件 | 内容 |
 | --- | --- |
-| `huoyan-receipt-2.0.3-release.apk` | 完整收菜客户端，默认公开 Demo 签名 |
+| `huoyan-receipt-2.0.4-release.apk` | 完整收菜客户端，默认公开 Demo 签名 |
 | `huoyan-receipt-client-2.1.6.zip` | JAR、运行库、双语接入文档、示例、混淆规则和许可 |
 | `huoyan-receipt-client-2.1.6.jar` | 独立客户端 JAR，宿主仍需配套运行库 |
-| [huoyan-receipt-client-2.1.6-integration-guide.zh-CN.docx](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/download/v2.0.3/huoyan-receipt-client-2.1.6-integration-guide.zh-CN.docx) | 中文 Word 接入指南 |
-| [huoyan-receipt-client-2.1.6-integration-guide.en.docx](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/download/v2.0.3/huoyan-receipt-client-2.1.6-integration-guide.en.docx) | 英文 Word 接入指南 |
+| [huoyan-receipt-client-2.1.6-integration-guide.zh-CN.docx](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/download/v2.0.4/huoyan-receipt-client-2.1.6-integration-guide.zh-CN.docx) | 中文 Word 接入指南 |
+| [huoyan-receipt-client-2.1.6-integration-guide.en.docx](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases/download/v2.0.4/huoyan-receipt-client-2.1.6-integration-guide.en.docx) | 英文 Word 接入指南 |
 | `SHA256SUMS` | 其余五项实际附件的 SHA-256，不包含清单自身 |
 
 两份 Word 指南源文件位于 `app/src/main/libs/`，发布时逐份核对 ZIP 内的 `docs/`、源文件与独立附件内容一致。

@@ -6,13 +6,13 @@ WS 支持 Android API 24+，本机 AIDL 支持 API 27+。客户端使用 Java 11
 
 [中文完整接入指南](INTEGRATION_GUIDE.md) · [English Integration Guide](INTEGRATION_GUIDE.en.md) · [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-receipt-android/releases)
 
-JAR 版本 `2.1.6` 与 App `2.0.3`（versionCode 5）独立。发行 ZIP 同时提供运行依赖、示例、混淆规则、中英文 Markdown 和 Word 指南，Word 使用源码 `app/src/main/libs/` 中的原始文件名；Release Assets 单独附上相同指南及 JAR，摘要见 `SHA256SUMS`。
+JAR 版本 `2.1.6` 与 App `2.0.4`（versionCode 6）独立。发行 ZIP 同时提供运行依赖、示例、混淆规则、中英文 Markdown 和 Word 指南，Word 使用源码 `app/src/main/libs/` 中的原始文件名；Release Assets 单独附上相同指南及 JAR，摘要见 `SHA256SUMS`。
 
 2.1.3 新增 `HuoyanReceiptSession`，由 Application 持有并在后台启动连接；同配置复用客户端和初始化缓存，普通请求或页面结束不关闭连接。配置切换等待在途高层调用结束，故障按原通道重连，未知写入不自动重放。独立构造客户端保留原关闭语义。
 
 2.1.4 新增 `HuoyanReceiptClient.clearLearnedData()`，后台同步清理 SDK 物料与人脸学习数据。仅在两域底库、图片副本和索引均清理并校验完成后返回 `SdkLearnedDataClearResult`，否则抛出 `SdkException`；通信中断时按 `isResultUnknown()` 核对结果后再处理。
 
-SDK 初始化时的 `app_version` 使用传入 Context 所属 APK 的实际 `versionName`，AIDL 与 WS 相同，不使用客户端 JAR 版本。Android 宿主应采用 `new HuoyanReceiptClient(context, config)`，例如当前开源 App 上报 `2.0.3`；无 Context 的 WS 实例或包版本不可查时不提供该字段，SDK 不覆盖已知版本。
+SDK 初始化时的 `app_version` 使用传入 Context 所属 APK 的实际 `versionName`，AIDL 与 WS 相同，不使用客户端 JAR 版本。Android 宿主应采用 `new HuoyanReceiptClient(context, config)`，例如当前开源 App 上报 `2.0.4`；无 Context 的 WS 实例或包版本不可查时不提供该字段，SDK 不覆盖已知版本。
 
 ## 2.1.2 的候选结果与可选设备绑定
 

@@ -1,6 +1,6 @@
 # 构建环境与本地验证
 
-本仓库包含 App 和独立客户端两个模块。当前版本为 App `2.0.3`（`versionCode=5`），独立客户端 `2.1.6`。App 只引用 `app/src/main/libs/huoyan-receipt-client-2.1.6.jar`，不会在构建时自动替换为客户端源码输出。项目仅保留当前客户端 JAR，旧版本从 GitHub Releases 获取。
+本仓库包含 App 和独立客户端两个模块。当前版本为 App `2.0.4`（`versionCode=6`），独立客户端 `2.1.6`。App 只引用 `app/src/main/libs/huoyan-receipt-client-2.1.6.jar`，不会在构建时自动替换为客户端源码输出。项目仅保留当前客户端 JAR，旧版本从 GitHub Releases 获取。
 
 ## 环境
 

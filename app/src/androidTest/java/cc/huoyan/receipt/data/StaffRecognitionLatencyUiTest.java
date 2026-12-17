@@ -29,6 +29,7 @@ import org.junit.runner.RunWith;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -219,6 +220,7 @@ public final class StaffRecognitionLatencyUiTest {
         private final Handler main;
         private final Constructor<CameraFrame> constructor;
         private final Field latest;
+        private final Method detectPreviewFace;
         private final long generation;
         private int index;
 
@@ -230,6 +232,8 @@ public final class StaffRecognitionLatencyUiTest {
             constructor.setAccessible(true);
             latest = CaptureActivity.class.getDeclaredField("latest");
             latest.setAccessible(true);
+            detectPreviewFace = CaptureActivity.class.getDeclaredMethod("detectPreviewFace");
+            detectPreviewFace.setAccessible(true);
             Field cameraGeneration = CameraController.class.getDeclaredField("generation");
             cameraGeneration.setAccessible(true);
             generation = cameraGeneration.getLong(camera);
@@ -248,6 +252,8 @@ public final class StaffRecognitionLatencyUiTest {
                 CameraFrame frame = constructor.newInstance(nv21, SIZE, SIZE, generation);
                 if (!camera.isCurrent(frame)) return;
                 latest.set(page, frame);
+                // 夹具绕过了相机回调，发布新帧后也要通知页面，不再依赖固定周期轮询。
+                detectPreviewFace.invoke(page);
             } catch (ReflectiveOperationException error) {
                 throw new AssertionError("无法发布隔离相机帧", error);
             }

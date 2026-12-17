@@ -47,12 +47,14 @@ import cc.huoyan.receipt.common.LocalePreference;
 import cc.huoyan.receipt.device.camera.CameraController;
 import cc.huoyan.receipt.domain.RecognitionPolicy;
 import cc.huoyan.receipt.domain.Records.Master;
+import cc.huoyan.receipt.domain.Records.Proof;
 import cc.huoyan.receipt.domain.Records.Purchase;
 import cc.huoyan.receipt.domain.Records.PurchaseLine;
 import cc.huoyan.receipt.domain.Records.Receipt;
 import cc.huoyan.receipt.domain.Staff;
 import cc.huoyan.receipt.ui.CaptureActivity;
 import cc.huoyan.receipt.ui.FaceBoundsView;
+import cc.huoyan.receipt.ui.FaceCaptureActivity;
 import cc.huoyan.receipt.ui.MaintenanceActivity;
 import cc.huoyan.receipt.ui.RecognitionActivity;
 import cc.huoyan.receipt.ui.WorkspaceActivity;
@@ -131,57 +133,52 @@ public final class StaffRecognitionUiTest {
     }
 
     @Test
-    public void confirmingMatchedStaffReturnsThroughGateAndEntersReceiving() throws Exception {
+    public void faceProofBindsTheReceiverOnlyAfterEnteringReceiving() throws Exception {
         try (Fixture fixture = new Fixture()) {
-            instrument.startActivitySync(new Intent(fixture.app, WorkspaceActivity.class)
-                    .putExtra("target", "newReceipt")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-            RecognitionActivity recognition = await(RecognitionActivity.class,
-                    StaffRecognitionUiTest::recognitionReady);
-            instrument.runOnMainSync(() -> showMatchedStaff(recognition, fixture.staff()));
-            await(RecognitionActivity.class, StaffRecognitionUiTest::identityDialogReady);
-            assertNull("仅命中待确认时不能写入人员会话",
-                    fixture.app.recognition.session(System.currentTimeMillis()));
-            instrument.runOnMainSync(() ->
-                    resultDialog(recognition).findViewById(R.id.recognitionConfirm).performClick());
-
-            WorkspaceActivity receiving = await(WorkspaceActivity.class, page -> {
-                TextView title = page.findViewById(R.id.navTitle);
-                return title != null && "直接收菜".contentEquals(title.getText());
-            });
-            assertNotNull(receiving);
+            WorkspaceActivity receipt = openWorkspace(fixture, "newReceipt", "直接收菜");
+            instrument.runOnMainSync(() -> assertReceiptStaff(receipt, 0, ""));
+            assertTrue("打开空白单不应建档", fixture.isolated.receipts().isEmpty());
+            FaceCaptureActivity capture = openProof(receipt);
+            WorkspaceActivity receiving = returnFaceProof(capture, fixture);
             instrument.runOnMainSync(() -> assertReceiptStaff(receiving, fixture.staffId, fixture.name));
             assertNull("收菜确认结果只能绑定本单，不能成为其他新单的登录会话",
                     fixture.app.recognition.session(System.currentTimeMillis()));
-            assertTrue("确认进入尚未保存的收菜页，不应自动生成正式单据", fixture.isolated.receipts().isEmpty());
+            Receipt saved = fixture.isolated.receipt(editingReceipt(receiving).id);
+            assertEquals("draft", saved.status);
+            assertEquals(fixture.staffId, saved.face.recognizedStaffId);
+            assertEquals(saved.staffId, saved.face.recognizedStaffId);
+            fixture.isolated.evidence.validate(saved.id, saved.face);
         }
     }
 
     @Test
-    public void everyNewDirectReceiptRequiresItsOwnRecognitionAndCancellationDoesNotCreateOne() throws Exception {
+    public void newReceiptsStartUnboundAndCancellingFaceCaptureLeavesNoBlankDraft() throws Exception {
         try (Fixture fixture = new Fixture()) {
             fixture.app.recognition.identify(fixture.staffId, fixture.name, System.currentTimeMillis());
             WorkspaceActivity records = openWorkspace(fixture, "receipts", "收菜记录");
             clickText(records, "直接收菜");
-            RecognitionActivity firstRecognition = await(RecognitionActivity.class, StaffRecognitionUiTest::recognitionReady);
-            WorkspaceActivity first = confirmStaff(firstRecognition, fixture, "直接收菜");
+            WorkspaceActivity first = awaitWorkspace("直接收菜");
+            instrument.runOnMainSync(() -> assertReceiptStaff(first, 0, ""));
             String firstId = editingReceipt(first).id;
             instrument.runOnMainSync(first::onBackPressed);
             records = awaitWorkspace("收菜记录");
             assertTrue("空白单退出不能留下新单", fixture.isolated.receipts().isEmpty());
 
             clickText(records, "直接收菜");
-            RecognitionActivity cancelled = await(RecognitionActivity.class, StaffRecognitionUiTest::recognitionReady);
-            assertNotSame(firstRecognition, cancelled);
+            FaceCaptureActivity cancelled = openProof(awaitWorkspace("直接收菜"));
             instrument.runOnMainSync(() -> cancelled.findViewById(R.id.faceClose).performClick());
+            WorkspaceActivity returned = awaitWorkspace("直接收菜");
+            instrument.runOnMainSync(() -> {
+                assertReceiptStaff(returned, 0, "");
+                returned.onBackPressed();
+            });
             records = awaitWorkspace("收菜记录");
             assertTrue("取消本次识别不能创建收菜单", fixture.isolated.receipts().isEmpty());
 
             clickText(records, "直接收菜");
-            RecognitionActivity nextRecognition = await(RecognitionActivity.class, StaffRecognitionUiTest::recognitionReady);
-            WorkspaceActivity next = confirmStaff(nextRecognition, fixture, "直接收菜");
+            WorkspaceActivity next = awaitWorkspace("直接收菜");
             assertNotEquals("确认结果不能重放成上一张单", firstId, editingReceipt(next).id);
-            instrument.runOnMainSync(() -> assertReceiptStaff(next, fixture.staffId, fixture.name));
+            instrument.runOnMainSync(() -> assertReceiptStaff(next, 0, ""));
         }
     }
 
@@ -192,6 +189,7 @@ public final class StaffRecognitionUiTest {
             draft.number = "SC-PER-ORDER-BOUND";
             draft.staffId = fixture.staffId;
             draft.operator = fixture.name;
+            draft.face = fixture.faceProof(draft.id);
             draft.note = "已经识别的本单";
             fixture.isolated.saveDraft(draft);
             fixture.app.recognition.clear();
@@ -225,10 +223,10 @@ public final class StaffRecognitionUiTest {
             fixture.isolated.saveDraft(legacy);
             WorkspaceActivity records = openWorkspace(fixture, "receipts", "收菜记录");
             clickText(records, legacy.number + "  ·  草稿");
-            RecognitionActivity recognition = await(RecognitionActivity.class, StaffRecognitionUiTest::recognitionReady);
-            // 子识别页仍在前台时重建父页，回执应恢复到同一个历史草稿，不能丢入口或新建一单。
+            FaceCaptureActivity capture = openProof(awaitWorkspace("直接收菜"));
+            // 拍照页仍在前台时重建父页，回执应恢复到同一个历史草稿。
             instrument.runOnMainSync(records::recreate);
-            WorkspaceActivity receiving = confirmStaff(recognition, fixture, "直接收菜");
+            WorkspaceActivity receiving = returnFaceProof(capture, fixture);
             assertNotSame(records, receiving);
             assertEquals(legacy.id, editingReceipt(receiving).id);
             fixture.app.worker.submit(() -> {
@@ -247,16 +245,15 @@ public final class StaffRecognitionUiTest {
     }
 
     @Test
-    public void purchaseListAndDetailEachRequireRecognitionForANewReceipt() throws Exception {
+    public void purchaseListAndDetailOpenUnboundReceiptsWithoutRecognition() throws Exception {
         try (Fixture fixture = new Fixture()) {
             Purchase purchase = fixture.purchase();
             WorkspaceActivity purchases = openWorkspace(fixture, "purchases", "采购单");
             instrument.runOnMainSync(() -> purchases.findViewById(R.id.purchaseReceive).performClick());
-            RecognitionActivity listRecognition = await(RecognitionActivity.class, StaffRecognitionUiTest::recognitionReady);
-            WorkspaceActivity first = confirmStaff(listRecognition, fixture, "采购收菜");
+            WorkspaceActivity first = awaitWorkspace("采购收菜");
             String firstId = editingReceipt(first).id;
             assertEquals(purchase.id, editingReceipt(first).purchaseId);
-            instrument.runOnMainSync(() -> assertReceiptStaff(first, fixture.staffId, fixture.name));
+            instrument.runOnMainSync(() -> assertReceiptStaff(first, 0, ""));
 
             fixture.app.recognition.identify(fixture.staffId, fixture.name, System.currentTimeMillis());
             WorkspaceActivity nextPurchases = openWorkspace(fixture, "purchases", "采购单");
@@ -264,20 +261,28 @@ public final class StaffRecognitionUiTest {
             WorkspaceActivity detail = await(WorkspaceActivity.class,
                     page -> hasTitle(page, "采购单") && page.findViewById(R.id.documentComplete) != null);
             instrument.runOnMainSync(() -> detail.findViewById(R.id.documentComplete).performClick());
-            RecognitionActivity detailRecognition = await(RecognitionActivity.class, StaffRecognitionUiTest::recognitionReady);
-            assertNotSame(listRecognition, detailRecognition);
-            WorkspaceActivity second = confirmStaff(detailRecognition, fixture, "采购收菜");
+            WorkspaceActivity second = awaitWorkspace("采购收菜");
             assertNotEquals(firstId, editingReceipt(second).id);
             assertEquals(purchase.id, editingReceipt(second).purchaseId);
-            instrument.runOnMainSync(() -> assertReceiptStaff(second, fixture.staffId, fixture.name));
+            instrument.runOnMainSync(() -> assertReceiptStaff(second, 0, ""));
         }
     }
 
-    private WorkspaceActivity confirmStaff(RecognitionActivity recognition, Fixture fixture, String title) {
-        instrument.runOnMainSync(() -> showMatchedStaff(recognition, fixture.staff()));
-        await(RecognitionActivity.class, page -> page == recognition && identityDialogReady(page));
-        instrument.runOnMainSync(() -> resultDialog(recognition).findViewById(R.id.recognitionConfirm).performClick());
-        return awaitWorkspace(title);
+    private FaceCaptureActivity openProof(WorkspaceActivity receipt) {
+        instrument.runOnMainSync(() -> receipt.findViewById(R.id.documentFace).performClick());
+        return await(FaceCaptureActivity.class, page -> "face".equals(page.getIntent().getStringExtra("role")));
+    }
+
+    private WorkspaceActivity returnFaceProof(FaceCaptureActivity capture, Fixture fixture) throws Exception {
+        String owner = capture.getIntent().getStringExtra("owner");
+        Proof proof = fixture.faceProof(owner);
+        instrument.runOnMainSync(() -> {
+            capture.setResult(Activity.RESULT_OK, new Intent().putExtra("role", "face")
+                    .putExtra("owner", owner).putExtra("proof", new com.google.gson.Gson().toJson(proof)));
+            capture.finish();
+        });
+        return await(WorkspaceActivity.class, page -> hasTitle(page, "直接收菜")
+                && editingReceipt(page).face != null && proof.requestId.equals(editingReceipt(page).face.requestId));
     }
 
     private WorkspaceActivity openWorkspace(Fixture fixture, String target, String title) {
@@ -337,11 +342,12 @@ public final class StaffRecognitionUiTest {
         assertNotNull(receipt);
         assertEquals(staffId, receipt.staffId);
         assertEquals(name, receipt.operator);
-        View field = textView(page.findViewById(R.id.documentOperator), name);
+        String expected = staffId == 0 ? page.getString(R.string.receipt_ws_not_identified_identify_the_staff_member_again) : name;
+        View field = textView(page.findViewById(R.id.documentOperator), expected);
         assertTrue(field instanceof EditText);
         EditText operator = (EditText) field;
-        assertFalse("收菜人员只允许通过本单首次识别写入", operator.isEnabled());
-        assertEquals(name, operator.getText().toString());
+        assertFalse("收菜人员只允许通过本单人脸凭证写入", operator.isEnabled());
+        assertEquals(expected, operator.getText().toString());
     }
 
     @Test
@@ -734,6 +740,7 @@ public final class StaffRecognitionUiTest {
         final ReceiptStore isolated = new ReceiptStore(app, database);
         final String name = "识别测试员工";
         final long staffId = isolated.addStaff(name);
+        final Set<String> proofOwners = new HashSet<>();
 
         Fixture() throws Exception {
             app.store = isolated;
@@ -762,6 +769,23 @@ public final class StaffRecognitionUiTest {
 
         Staff staff() {
             return isolated.staff(staffId);
+        }
+
+        // 只构造本次隔离单据的拍照回执，验证父页绑定及落库，不调用真实相机或模型。
+        Proof faceProof(String owner) throws Exception {
+            proofOwners.add(owner);
+            Bitmap image = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888);
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            try {
+                assertTrue(image.compress(Bitmap.CompressFormat.JPEG, 95, bytes));
+            } finally {
+                image.recycle();
+            }
+            Proof proof = isolated.evidence.write(owner, bytes.toByteArray());
+            proof.singleFace = true;
+            proof.detectionSession = proof.requestId;
+            proof.recognizedStaffId = staffId;
+            return proof;
         }
 
         Purchase purchase() {
@@ -824,6 +848,7 @@ public final class StaffRecognitionUiTest {
                 }
                 assertTrue(editor.commit());
                 LocalePreference.set(app, originalLanguage);
+                for (String owner : proofOwners) isolated.evidence.deleteDraft(owner);
                 isolated.close();
                 app.deleteDatabase(database);
             }

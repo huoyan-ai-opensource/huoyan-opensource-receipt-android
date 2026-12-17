@@ -106,7 +106,7 @@ public final class MaterialPickerReasonUiTest {
                 assertFalse(title.contains("不在采购单") || message.contains("不在采购单"));
                 assertFalse(title.contains("识别失败") || message.contains("识别失败"));
                 assertFalse(title.contains("未识别") || message.contains("未识别"));
-                assertOnlyPlannedMaterial(root, fixture);
+                assertAvailableMaterials(root, fixture);
             });
             closePicker(page);
             assertTrue(fixture.isolated.receipt(fixture.receipt.id).lines.isEmpty());
@@ -145,8 +145,7 @@ public final class MaterialPickerReasonUiTest {
                 assertFalse("同时停用且计划外时，优先说明该物料不可收菜",
                         text(root, R.id.materialPickerTitle).contains("不在采购单"));
                 assertFalse("取消后新回执不能沿用上次编码", explanation.contains(unknownCode));
-                RecyclerView items = root.findViewById(R.id.materialPickerItems);
-                assertEquals("只列计划内物料，已停用物料不能出现在可选清单", 1, items.getAdapter().getItemCount());
+                assertAvailableMaterials(root, fixture);
             });
             closePicker(page);
             assertTrue(fixture.isolated.receipt(fixture.receipt.id).lines.isEmpty());
@@ -231,19 +230,28 @@ public final class MaterialPickerReasonUiTest {
         String explanation = message.getText().toString();
         assertTrue(explanation.contains(fixture.outside.name));
         assertTrue(explanation.contains(fixture.outside.code));
-        assertTrue("应说明误识别时才从计划内改选", explanation.contains("误识别") || explanation.contains("识别有误"));
-        assertTrue("计划外实物应告知关闭本次操作", explanation.contains("关闭"));
-        assertFalse(root.findViewById(R.id.materialPickerConfirm).isEnabled());
-        assertOnlyPlannedMaterial(root, fixture);
+        assertTrue("应允许改选实际物料", explanation.contains("改选"));
+        assertTrue("单外物料可继续确认", explanation.contains("采购单外物料"));
+        assertTrue(root.findViewById(R.id.materialPickerConfirm).isEnabled());
+        assertTrue(text(root, R.id.materialPickerSelected).contains(fixture.outside.code));
+        assertAvailableMaterials(root, fixture);
     }
 
-    private void assertOnlyPlannedMaterial(View root, Fixture fixture) {
+    private void assertAvailableMaterials(View root, Fixture fixture) {
         RecyclerView items = root.findViewById(R.id.materialPickerItems);
-        assertEquals(1, items.getAdapter().getItemCount());
-        RecyclerView.ViewHolder holder = items.findViewHolderForAdapterPosition(0);
-        assertNotNull(holder);
-        assertEquals(fixture.planned.name + " [" + fixture.planned.code + "]",
-                holder.itemView.getContentDescription().toString());
+        assertEquals("计划内和单外物料均可选，停用物料仍须排除", 2, items.getAdapter().getItemCount());
+        Set<String> choices = new HashSet<>();
+        for (int i = 0; i < 2; i++) choices.add(materialLabel(items, items.getAdapter(), i));
+        assertTrue(choices.contains(fixture.planned.name + " [" + fixture.planned.code + "]"));
+        assertTrue(choices.contains(fixture.outside.name + " [" + fixture.outside.code + "]"));
+    }
+
+    private static <T extends RecyclerView.ViewHolder> String materialLabel(RecyclerView items,
+                                                                            RecyclerView.Adapter<T> adapter, int position) {
+        // 窄屏只显示一列，第二张卡片可能尚未挂载。
+        T holder = adapter.createViewHolder(items, adapter.getItemViewType(position));
+        adapter.bindViewHolder(holder, position);
+        return holder.itemView.getContentDescription().toString();
     }
 
     private void openPicker(WorkspaceActivity page, boolean recognitionAttempted, String code) {

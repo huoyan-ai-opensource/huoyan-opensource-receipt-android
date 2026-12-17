@@ -9,27 +9,32 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * 收菜按单首次识别；完成沿用本单人员，作废保留会话校验。
+ * 开单不带入员工，完成沿用本单人员，作废保留会话校验。
  */
 public class RecognitionPolicyTest {
 
     private static final long T0 = 1_700_000_000_000L;
 
     @Test
-    public void 未识别时需要人员的入口全部拒绝() {
+    public void 未识别时仅作废需要校验人员() {
         RecognitionPolicy policy = new RecognitionPolicy();
         for (RecognitionPolicy.Entry entry : RecognitionPolicy.Entry.values()) {
             RecognitionPolicy.Decision decision = policy.admit(entry, T0, true);
-            assertFalse(entry.label + " 未识别必须拒绝", decision.allowed);
-            assertEquals(RecognitionPolicy.Denial.NOT_IDENTIFIED, decision.denial);
-            assertNotNull(decision.message);
-            assertFalse(decision.message.isEmpty());
+            if (entry == RecognitionPolicy.Entry.VOID_RECEIPT) {
+                assertFalse(decision.allowed);
+                assertEquals(RecognitionPolicy.Denial.NOT_IDENTIFIED, decision.denial);
+                assertNotNull(decision.message);
+                assertFalse(decision.message.isEmpty());
+            } else {
+                assertTrue(entry.label + " 进入时无需识别", decision.allowed);
+                assertEquals(RecognitionPolicy.Denial.NONE, decision.denial);
+            }
             assertEquals(0L, decision.staffId);
         }
     }
 
     @Test
-    public void 已识别其他单据也不能跳过本单首次识别() {
+    public void 开单和续单不能带入已有操作人会话() {
         RecognitionPolicy policy = new RecognitionPolicy();
         policy.identify(7L, "张三", T0);
         for (RecognitionPolicy.Entry entry : new RecognitionPolicy.Entry[]{
@@ -37,8 +42,9 @@ public class RecognitionPolicyTest {
                 RecognitionPolicy.Entry.PURCHASE_RECEIPT,
                 RecognitionPolicy.Entry.DRAFT_RESUME}) {
             RecognitionPolicy.Decision decision = policy.admit(entry, T0 + 1000, true);
-            assertFalse(entry.label + " 必须识别本单人员", decision.allowed);
-            assertEquals(RecognitionPolicy.Denial.NOT_IDENTIFIED, decision.denial);
+            assertTrue(entry.label + " 可进入单据", decision.allowed);
+            assertEquals(RecognitionPolicy.Denial.NONE, decision.denial);
+            assertEquals("", decision.staffName);
             assertEquals(0L, decision.staffId);
         }
     }

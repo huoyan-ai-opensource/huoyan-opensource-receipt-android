@@ -104,14 +104,10 @@ public class AppFlowTest {
         return receiptStaffId;
     }
 
-    private void confirmReceiptIdentity() {
-        confirmReceiptIdentity(receiptStaffId(), "测试收菜员");
-    }
-
     /**
-     * 隔离业务回归显式回传本次人员识别结果，不借用全局会话，也不代表真实模型推理。
+     * 只有作废仍进入独立的身份校验页。隔离回执不代表真实模型推理。
      */
-    private void confirmReceiptIdentity(long staffId, String name) {
+    private void confirmVoidIdentity(long staffId, String name) {
         until(() -> current() instanceof RecognitionActivity);
         Activity recognition = current();
         instrument.runOnMainSync(() -> {
@@ -500,7 +496,7 @@ public class AppFlowTest {
     }
 
     @Test
-    public void purchaseManagementOpensWithoutRecognitionAndReceivingRequiresIt() {
+    public void purchaseListAndDetailsOpenReceivingWithoutRecognition() {
         app.recognition.clear();
         Purchase purchase = purchase(master("material", "QA001", "测试白菜"),
                 master("supplier", "QASUP", "测试供应商"));
@@ -520,30 +516,28 @@ public class AppFlowTest {
 
         String receiveFromList = app.getString(R.string.purchase_receive_from_order);
         click(receiveFromList);
-        until(() -> current() instanceof RecognitionActivity);
+        await("采购收菜", false);
+        assertEquals(app.getString(R.string.receipt_ws_not_identified_identify_the_staff_member_again),
+                ((EditText) await("收菜人员", true)).getText().toString());
         back();
+        await("收菜记录", false);
+        assertEquals(1, isolated.receipts().size());
+        assertEquals(0L, isolated.receipts().get(0).staffId);
+        back();
+        tapHomeTile(R.id.homeRecognition);
         await("新建采购", false);
 
         click(row);
         type("备注", "尚未保存的采购备注");
         click("按采购单收菜");
-        until(() -> current() instanceof RecognitionActivity);
-        back();
-        assertEquals("尚未保存的采购备注", ((EditText) await("备注", true)).getText().toString());
-        assertEquals("已保存的采购备注", isolated.purchase(purchase.id).note);
-        assertTrue(isolated.receipts().isEmpty());
-        assertNull(app.recognition.session(System.currentTimeMillis()));
-
-        long staffId = isolated.addStaff("测试收菜员");
-        click("按采购单收菜");
-        confirmReceiptIdentity(staffId, "测试收菜员");
         await("采购收菜", false);
         assertEquals("尚未保存的采购备注", isolated.purchase(purchase.id).note);
-        assertTrue(isolated.receipts().isEmpty());
+        assertNull(app.recognition.session(System.currentTimeMillis()));
+        assertTrue(isolated.receipts().stream().allMatch(item -> item.staffId == 0 && item.face == null));
     }
 
     @Test
-    public void receiptRecordsOpenWithoutRecognitionAndNewReceiptRequiresIt() throws Exception {
+    public void receiptsAndDraftsOpenDirectlyButVoidingRequiresRecognition() throws Exception {
         app.recognition.clear();
         Purchase purchase = purchase(master("material", "RECORD01", "测试白菜"),
                 master("supplier", "RECORDSUP", "测试供应商"));
@@ -571,12 +565,13 @@ public class AppFlowTest {
         await("收菜记录", false);
 
         click("SCQA-DRAFT  ·  草稿");
-        until(() -> current() instanceof RecognitionActivity);
+        await("直接收菜", false);
+        assertEquals(0L, isolated.receipt(draft.id).staffId);
         back();
         await("收菜记录", false);
 
         click("直接收菜");
-        until(() -> current() instanceof RecognitionActivity);
+        await("收菜人员", true);
         back();
         await("收菜记录", false);
         assertEquals(2, isolated.receipts().size());
@@ -585,18 +580,15 @@ public class AppFlowTest {
 
     @Test
     public void leavingReceivingAutomaticallySavesContentWithoutPromptAndSkipsBlankDraft() throws Exception {
-        long staffId = receiptStaffId();
         try {
             tapHomeTile(R.id.homePrint);
             click("直接收菜");
-            confirmReceiptIdentity(staffId, "测试收菜员");
-            await("直接收菜", false);
+            await("收菜人员", true);
             back();
             await("收菜记录", false);
             assertTrue(isolated.receipts().isEmpty());
             click("直接收菜");
-            confirmReceiptIdentity(staffId, "测试收菜员");
-            await("直接收菜", false);
+            await("收菜人员", true);
             type("备注", "只有备注也应自动保存");
             back();
             await("收菜记录", false);
@@ -684,7 +676,6 @@ public class AppFlowTest {
         assertEquals("10", isolated.purchases().get(0).lines.get(0).quantity);
         shot("purchase-landscape");
         click("按采购单收菜");
-        confirmReceiptIdentity();
         await("采购收菜", false);
         assertFalse(((EditText) await("收菜人员", true)).isEnabled());
         type("备注", "旋转后保留");
@@ -751,7 +742,6 @@ public class AppFlowTest {
         // 此测试验证收菜页降级，不依赖首页 SDK 激活状态。
         instrument.startActivitySync(new Intent(app, cc.huoyan.receipt.ui.WorkspaceActivity.class)
                 .putExtra("target", "newReceipt").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        confirmReceiptIdentity();
         await("直接收菜", false);
         click("请选择供应商  ›");
         click("拍照测试供应商  [CAMSUP]");
@@ -791,7 +781,7 @@ public class AppFlowTest {
         assertTrue(receipt.lines.get(0).manualConfirmation);
         assertNotNull(android.graphics.BitmapFactory.decodeFile(proof.path));
         assertTrue(proof.recognitionNote.contains("手工录入"));
-        click("拍摄收菜人员人脸 *");
+        click(app.getString(R.string.receipt_ws_take_receiving_staff_photo));
         await("拍摄收菜人员人脸", false);
         if ("UVC".equals(cameraType)) acceptUsbPermissionIfShown();
         waitForCameraFrame();
@@ -867,8 +857,7 @@ public class AppFlowTest {
         back();
         click("开始收菜");
         click("直接收菜");
-        confirmReceiptIdentity();
-        await("直接收菜", false);
+        await("收菜人员", true);
         assertDocumentLayout();
         shot("direct-receipt-landscape");
         assertTrue(isolated.receipts().isEmpty());
@@ -1480,8 +1469,7 @@ public class AppFlowTest {
         instrument.startActivitySync(new Intent(app, cc.huoyan.receipt.ui.WorkspaceActivity.class)
                 .putExtra("target", "receipts").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         click("直接收菜");
-        confirmReceiptIdentity();
-        await("直接收菜", false);
+        await("收菜人员", true);
         await("请选择仓库  ›", false);
         type("备注", "检查仓库不得自动选择");
         back();
@@ -1492,7 +1480,6 @@ public class AppFlowTest {
         click("采购单");
         click("CGQA001  ·  未收菜");
         click("按采购单收菜");
-        confirmReceiptIdentity();
         await("采购收菜", false);
         await("请选择仓库  ›", false);
         until(() -> isolated.receipts().size() == 2);
@@ -1507,13 +1494,13 @@ public class AppFlowTest {
 
     @Test
     public void quickCreateSupplierWarehouseDraftAndDelete() throws Exception {
-        // 隔离人员回执仅用于资料弹窗回填验证，不代表真实人脸识别验收。
+        // 已有会话也不得在新单或重建时填入收货人。
         RecognitionPolicy.Session previousSession = app.recognition.session(System.currentTimeMillis());
         long staffId = isolated.addStaff("现场验收员");
         try {
+            app.recognition.identify(staffId, "现场验收员", System.currentTimeMillis());
             instrument.startActivitySync(new Intent(app, cc.huoyan.receipt.ui.WorkspaceActivity.class)
                     .putExtra("target", "newReceipt").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            confirmReceiptIdentity(staffId, "现场验收员");
             await("直接收菜", false);
             assertFalse(((EditText) await("收菜人员", true)).isEnabled());
             type("备注", "快速新建仍保留");
@@ -1545,7 +1532,8 @@ public class AppFlowTest {
             saveMasterEditor();
             await("现场仓库", false);
             recreateCurrent();
-            assertEquals("现场验收员", ((EditText) await("收菜人员", true)).getText().toString());
+            assertEquals(app.getString(R.string.receipt_ws_not_identified_identify_the_staff_member_again),
+                    ((EditText) await("收菜人员", true)).getText().toString());
             assertEquals("快速新建仍保留", ((EditText) await("备注", true)).getText().toString());
             back();
             await("收菜记录", false);
@@ -1554,7 +1542,8 @@ public class AppFlowTest {
             assertEquals("QSUP01", r.supplier.code);
             assertEquals("QWH01", r.warehouse.code);
             await("收菜记录", false);
-            click(r.number + "  ·  草稿  ·  现场验收员");
+            assertEquals(0L, r.staffId);
+            click(r.number + "  ·  草稿");
             await("直接收菜", false);
             click("删除本单及照片");
             tap(awaitReceiptRecordDeleteButton(R.id.cancel));
@@ -1819,7 +1808,7 @@ public class AppFlowTest {
         app.recognition.clear();
         click("作废此单据");
         click("确认");
-        confirmReceiptIdentity(r.staffId, r.operator);
+        confirmVoidIdentity(r.staffId, r.operator);
         until(() -> isolated.receipt(r.id).status.equals("void"));
         await("采购收菜 · 已作废", false);
         assertEquals("未收菜", purchaseStatus(p, isolated.receipts()));

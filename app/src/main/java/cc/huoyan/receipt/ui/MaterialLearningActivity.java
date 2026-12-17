@@ -37,23 +37,14 @@ public final class MaterialLearningActivity extends ScreenActivity {
     private LearningBoundsView bounds;
     private LearningPictureAdapter adapter;
     private volatile CameraFrame latest;
-    private volatile long frameAt;
     private volatile long cameraEpoch;
-    private long queryEpoch, nextDetectAt;
-    private boolean resumed, loading, failed, detecting;
+    private long queryEpoch, nextDetectAt, lastDetectedAt = -1;
+    private boolean resumed, loading, failed;
+    private volatile boolean detecting;
+    private final PreviewFrameDispatch previewFrames = new PreviewFrameDispatch(main, this::detectPreview);
     private int page, pages, learnedCount;
     private String materialId, code, materialName;
     private final List<SdkLearningPage.Image> images = new ArrayList<>();
-    private final Runnable tick = new Runnable() {
-        @Override
-        public void run() {
-            if (!resumed) return;
-            // 不清空上一轮检测框：清空 + 异步重绘会造成肉眼可见的闪烁，
-            // 结果回来时直接覆盖；只有检测失败或相机切换才清。
-            detectPreview();
-            main.postDelayed(this, 800);
-        }
-    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -334,12 +325,14 @@ public final class MaterialLearningActivity extends ScreenActivity {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.CAMERA}, 71);
         else startCamera();
-        main.post(tick);
     }
 
     private void startCamera() {
         if (busy || !resumed) return;
         long token = ++cameraEpoch;
+        previewFrames.cancel();
+        lastDetectedAt = -1;
+        nextDetectAt = 0;
         latest = null;
         CameraController.Profile profile = camera.profile("material", null, null);
         if (profile == null) {
@@ -351,10 +344,11 @@ public final class MaterialLearningActivity extends ScreenActivity {
         binding = camera.bind(preview, profile, false, frame -> {
             if (token == cameraEpoch && camera.isCurrent(frame)) {
                 latest = frame;
-                frameAt = SystemClock.elapsedRealtime();
+                if (!detecting) previewFrames.request();
             }
         }, null, null, () -> {
             latest = null;
+            previewFrames.cancel();
             bounds.show(Collections.emptyList(), preview);
         });
     }
@@ -366,18 +360,27 @@ public final class MaterialLearningActivity extends ScreenActivity {
 
     private void detectPreview() {
         CameraFrame frame = latest;
-        if (busy || loading || detecting || frame == null || !camera.isCurrent(frame)
-                || SystemClock.elapsedRealtime() < nextDetectAt || SystemClock.elapsedRealtime() - frameAt > 1000)
+        if (!resumed || isFinishing() || isDestroyed() || busy || loading || detecting
+                || !camera.isCurrent(frame) || frame.getCapturedAt() <= lastDetectedAt
+                || SystemClock.elapsedRealtime() < nextDetectAt
+                || SystemClock.elapsedRealtime() - frame.getCapturedAt() > 1000)
             return;
         detecting = true;
-        long token = cameraEpoch, capturedAt = frameAt;
+        lastDetectedAt = frame.getCapturedAt();
+        long token = cameraEpoch, query = queryEpoch;
         final int frameWidth = frame.getWidth(), frameHeight = frame.getHeight();
-        reader.execute(() -> {
-            List<float[]> result = Collections.emptyList();
+        // 样本分页仍由 reader 读取。预览和点击拍照后的复检共用串行线程，不能并发送图。
+        ReceiptApplication.getInstance().worker.execute(() -> {
+            if (token != cameraEpoch || !camera.isCurrent(frame)
+                    || SystemClock.elapsedRealtime() - frame.getCapturedAt() > 1000) {
+                main.post(() -> finishPreview(frame));
+                return;
+            }
+            List<float[]> mapped = new ArrayList<>();
             boolean failed = false;
-            android.graphics.Rect area = new android.graphics.Rect(0, 0, frameWidth, frameHeight);
             try (HuoyanReceiptClient sdk = sdkFactory.get()) {
-                area = MaterialRgbFrame.recognitionArea(frameWidth, frameHeight);
+                android.graphics.Rect area = MaterialRgbFrame.recognitionArea(frameWidth, frameHeight);
+                List<float[]> result;
                 if (sdk.usesAidl()) {
                     MaterialRgbFrame payload = MaterialRgbFrame.fromCamera(frame).crop(area);
                     result = sdk.detectRgb(payload.pixels, payload.width, payload.height);
@@ -385,31 +388,34 @@ public final class MaterialLearningActivity extends ScreenActivity {
                     area = frame.jpegArea(area);
                     result = sdk.detect(frame.jpeg(area), area.width(), area.height());
                 }
+                // 将裁剪区坐标映射回整帧，异常回执同样要释放本轮检测。
+                float cw = Math.max(1, area.width()), ch = Math.max(1, area.height());
+                for (float[] box : result)
+                    mapped.add(new float[]{
+                            (area.left + box[0] * cw) / frameWidth,
+                            (area.top + box[1] * ch) / frameHeight,
+                            box[2] * cw / frameWidth,
+                            box[3] * ch / frameHeight});
             } catch (Exception e) {
                 failed = true;
             }
-            // 裁剪坐标系 → 整帧归一化
-            List<float[]> mapped = new java.util.ArrayList<>();
-            float cw = Math.max(1, area.width()), ch = Math.max(1, area.height());
-            for (float[] box : result)
-                mapped.add(new float[]{
-                        (area.left + box[0] * cw) / frameWidth,
-                        (area.top + box[1] * ch) / frameHeight,
-                        box[2] * cw / frameWidth,
-                        box[3] * ch / frameHeight});
-            List<float[]> boxes = mapped;
             boolean failure = failed;
             main.post(() -> {
-                detecting = false;
+                finishPreview(frame);
+                if (!resumed || token != cameraEpoch || query != queryEpoch || busy
+                        || isFinishing() || isDestroyed() || !camera.isCurrent(frame)) return;
                 nextDetectAt = SystemClock.elapsedRealtime() + (failure ? 5000 : 0);
-                if (!resumed || token != cameraEpoch || busy) return;
                 android.graphics.RectF content = contentRect(preview, frameWidth, frameHeight);
-                if (failure || SystemClock.elapsedRealtime() - capturedAt >= 1000)
+                if (failure || SystemClock.elapsedRealtime() - frame.getCapturedAt() >= 1000)
                     bounds.show(Collections.emptyList(), preview, content);
-                else if (camera.isCurrent(frame))
-                    bounds.show(boxes, preview, content);
+                else bounds.show(mapped, preview, content);
             });
         });
+    }
+
+    private void finishPreview(CameraFrame frame) {
+        detecting = false;
+        if (resumed && latest != null && latest != frame) previewFrames.request();
     }
 
     /**
@@ -452,7 +458,7 @@ public final class MaterialLearningActivity extends ScreenActivity {
         resumed = false;
         cameraEpoch++;
         latest = null;
-        main.removeCallbacks(tick);
+        previewFrames.cancel();
         bounds.show(Collections.emptyList(), preview);
         if (binding != null) binding.close();
         binding = null;

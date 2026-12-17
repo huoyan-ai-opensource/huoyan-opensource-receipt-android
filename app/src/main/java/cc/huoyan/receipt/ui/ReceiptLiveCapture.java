@@ -46,6 +46,10 @@ final class ReceiptLiveCapture implements AutoCloseable {
             captured(jpeg, results.isEmpty() ? "" : results.get(0).code, weight, mode);
         }
 
+        default void capturedManual(byte[] jpeg, ScaleReading weight, String plannedId) {
+            capturedBatch(jpeg, Collections.emptyList(), weight, Mode.MANUAL);
+        }
+
         default void detected(List<float[]> boxes, CameraFrame frame) {
         }
 
@@ -82,10 +86,12 @@ final class ReceiptLiveCapture implements AutoCloseable {
     private final Supplier<HuoyanReceiptClient> sdkFactory;
     private final StableMaterialMatch matches;
     private volatile CameraFrame latest;
-    private boolean closed, working;
+    private volatile boolean closed, working;
+    private final PreviewFrameDispatch frames = new PreviewFrameDispatch(main, this::process);
     private boolean recognitionPaused;
     private Mode activeMode;
     private boolean manualPending;
+    private String manualPlanId = "";
     private boolean lastReportedNegativeWeight;
     private boolean retryPending;
     private boolean negativeWeightNotified;
@@ -95,18 +101,30 @@ final class ReceiptLiveCapture implements AutoCloseable {
     private long retryPlacement = -1;
     private ScaleReading weight;
     private long lastDispatchedAt = -1;
-    private long requestGeneration;
+    private volatile long requestGeneration;
     private long retryAt = -1;
     private long boxesAt;
     private boolean showingBoxes;
     private String lastStatus;
     private boolean statusError;
+    // 定时器仅处理相机、秤断流。下一轮检测由新帧或本轮回执触发。
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
             if (closed) return;
-            process();
-            main.postDelayed(this, 400);
+            long now = SystemClock.elapsedRealtime();
+            matches.expire(now);
+            if (!cycle.isLocked() && !fresh(latest, now)) {
+                // 断流后即使相机在同一会话恢复，旧的主动识别结果也不能参与新一轮确认。
+                if (working && activeMode != Mode.MANUAL) requestGeneration++;
+                matches.reset();
+                resetRetryMatches();
+                if (showingBoxes) clearBoxes();
+                if (listener.ready() && matches.hasFreshWeight(now))
+                    updateStatus(preview.getContext().getString(R.string.receipt_pages_waiting_material_camera), true);
+            }
+            if (!matches.hasFreshWeight(now)) showWeightStatus(now);
+            main.postDelayed(this, 1000);
         }
     };
 
@@ -140,11 +158,15 @@ final class ReceiptLiveCapture implements AutoCloseable {
             return;
         }
         binding = camera.bind(preview, profile, false, frame -> {
-            if (!closed && camera.isCurrent(frame)) latest = frame;
+            if (closed || !camera.isCurrent(frame)) return;
+            frames.trackGap(latest, frame);
+            latest = frame;
+            if (!working) frames.request();
         }, null, () -> {
             if (!closed) listener.previewReady();
         }, () -> {
             latest = null;
+            frames.cancel();
             ++requestGeneration;
             matches.reset();
             resetRetryMatches();
@@ -203,7 +225,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
             showWeightStatus(now);
             return;
         }
-        if (showingBoxes && now - boxesAt > 1500) clearBoxes();
+        if (!working && showingBoxes && now - boxesAt > 1500) clearBoxes();
         matches.expire(now);
         CameraFrame frame = latest;
         if (!fresh(frame, now)) {
@@ -219,6 +241,11 @@ final class ReceiptLiveCapture implements AutoCloseable {
             showWeightStatus(now);
         if (working) return;
         if (frame.getCapturedAt() <= lastDispatchedAt) return;
+        if (frames.interruptedSince(lastDispatchedAt)) {
+            matches.reset();
+            resetRetryMatches();
+            if (showingBoxes) clearBoxes();
+        }
         lastDispatchedAt = frame.getCapturedAt();
         if (retryPending) {
             if (!negativeWeightNotified && lastReportedNegativeWeight) {
@@ -284,8 +311,14 @@ final class ReceiptLiveCapture implements AutoCloseable {
     }
 
     void manual() {
+        manual("");
+    }
+
+    void manual(String plannedId) {
         if (closed || !listener.ready()) return;
         if (working && activeMode == Mode.MANUAL) return;
+        // 计划行只随这次手工拍摄传递，自动回执和下一次普通录入不会复用它。
+        manualPlanId = plannedId;
         recognitionPaused = false;
         retryPending = false;
         resetRetryMatches();
@@ -320,6 +353,19 @@ final class ReceiptLiveCapture implements AutoCloseable {
         BigDecimal weightAtRequest = matches.hasFreshWeight(now) ? weight.kg : null;
         ScaleReading snapshot = matches.settled(now) ? weight : null;
         ReceiptApplication.getInstance().worker.execute(() -> {
+            if (closed || request != requestGeneration || !fresh(frame, SystemClock.elapsedRealtime())) {
+                main.post(() -> {
+                    working = false;
+                    if (closed) return;
+                    if (manualPending) {
+                        manualPending = false;
+                        manual(manualPlanId);
+                    } else if (mode == Mode.MANUAL && request == requestGeneration)
+                        listener.error(preview.getContext().getString(R.string.receipt_pages_camera_frame_check));
+                    if (!working && latest != frame) frames.request();
+                });
+                return;
+            }
             byte[] jpeg = null;
             String failure = "";
             List<float[]> boxes = Collections.emptyList();
@@ -343,6 +389,8 @@ final class ReceiptLiveCapture implements AutoCloseable {
                         boxes = restore(detected, crop, width, height);
                         if (identifying)
                             for (int index = 0; index < detected.size(); index++) {
+                                if (closed || request != requestGeneration || !camera.isCurrent(frame)
+                                        || frames.interruptedSince(frame.getCapturedAt())) break;
                                 Rect region = detected.size() == 1 ? null
                                         : pixelBounds(detected.get(index), crop.width(), crop.height());
                                 String recognition;
@@ -362,7 +410,8 @@ final class ReceiptLiveCapture implements AutoCloseable {
                 failure = preview.getContext().getString(R.string.receipt_pages_recognition_manual_fallback);
             }
             // 仅有可能提交明细的帧才编码凭证，画框预览帧只转换 RGB。
-            if (mode == Mode.MANUAL || (failure.isEmpty() && identifying && !results.isEmpty())) {
+            if (!closed && request == requestGeneration
+                    && (mode == Mode.MANUAL || (failure.isEmpty() && identifying && !results.isEmpty()))) {
                 try {
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
                     if (!new YuvImage(frame.getNv(), ImageFormat.NV21, frame.getWidth(), frame.getHeight(), null)
@@ -377,8 +426,11 @@ final class ReceiptLiveCapture implements AutoCloseable {
             String message = failure;
             List<float[]> detections = boxes;
             List<MaterialRecognition> recognized = Collections.unmodifiableList(results);
-            main.post(() -> complete(frame, mode, identifying, request, token, placement,
-                    fullImage, recognized, message, detections, snapshot, weightAtRequest));
+            main.post(() -> {
+                complete(frame, mode, identifying, request, token, placement,
+                        fullImage, recognized, message, detections, snapshot, weightAtRequest);
+                if (!closed && !working && latest != frame) frames.request();
+            });
         });
     }
 
@@ -390,7 +442,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
         if (request != requestGeneration) {
             if (manualPending) {
                 manualPending = false;
-                manual();
+                manual(manualPlanId);
             }
             return;
         }
@@ -403,7 +455,8 @@ final class ReceiptLiveCapture implements AutoCloseable {
             resetRetryMatches();
             return;
         }
-        if (!camera.isCurrent(frame) || !fresh(latest, now) || now - frame.getCapturedAt() >= 5000) {
+        if (!camera.isCurrent(frame) || !fresh(latest, now) || now - frame.getCapturedAt() >= 5000
+                || frames.interruptedSince(frame.getCapturedAt())) {
             matches.reset();
             resetRetryMatches();
             if (!cycle.isLocked()) clearBoxes();
@@ -425,7 +478,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
             listener.recognizedBatch(results, frame);
             showWeightStatus(now);
             if (!failure.isEmpty()) listener.error(failure);
-            listener.capturedBatch(image, results, token == matches.generation() ? snapshot : null, mode);
+            listener.capturedManual(image, token == matches.generation() ? snapshot : null, manualPlanId);
             return;
         }
         if (mode == Mode.RETRY) {
@@ -576,6 +629,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
         resetRetryMatches();
         matches.reset();
         main.removeCallbacks(tick);
+        frames.cancel();
         latest = null;
         clearBoxes();
         if (binding != null) binding.close();

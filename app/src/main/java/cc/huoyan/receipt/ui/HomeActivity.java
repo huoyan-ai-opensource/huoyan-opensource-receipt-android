@@ -20,7 +20,7 @@ import cc.huoyan.receipt.sdk.client.SdkSnapshot;
 /**
  * 首页直接复用识物 App 的横竖屏布局，只替换收菜入口与文案。
  *
- * <p>首页只负责导航；实际新建收菜单时再识别本单收菜人员。
+ * <p>首页只负责导航，收货人在单据拍摄人脸凭证时识别。
  */
 public final class HomeActivity extends ScreenActivity {
     private static final String MASTER_MANAGEMENT = "masterManagement";
@@ -88,7 +88,6 @@ public final class HomeActivity extends ScreenActivity {
         });
         findViewById(R.id.homeReceivePurchase).setOnClickListener(v -> entry.requestEntry("purchases"));
         findViewById(R.id.homeReceiveDirect).setOnClickListener(v -> entry.requestEntry("newReceipt"));
-        findViewById(R.id.enterCheckout).setOnClickListener(v -> entry.requestEntry("purchases"));
         renderEntry(HomeReceiptState.STARTING, null);
     }
 
@@ -122,9 +121,7 @@ public final class HomeActivity extends ScreenActivity {
         int buttonColor = getColor(warning ? R.color.home_checkout_action_unactivated
                 : ready ? R.color.home_checkout_action_ready : R.color.home_checkout_action_starting);
         int foreground = getColor(ready ? R.color.home_checkout_primary : R.color.white);
-        View card = findViewById(R.id.enterCheckout);
-        card.setBackgroundTintList(ColorStateList.valueOf(cardColor));
-        card.setEnabled(state.actionable());
+        findViewById(R.id.enterCheckout).setBackgroundTintList(ColorStateList.valueOf(cardColor));
         String hint = getString(state.hint);
         if (snapshot != null && !ready) {
             hint = getString(R.string.receipt_home_domain_hint,
@@ -140,6 +137,10 @@ public final class HomeActivity extends ScreenActivity {
         androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(action, ColorStateList.valueOf(foreground));
         View button = findViewById(R.id.homeCheckoutButton);
         View statusButton = button == null ? action : button;
+        boolean canActivate = state == HomeReceiptState.ACTIVATION_REQUIRED;
+        statusButton.setOnClickListener(canActivate ? v -> ActivationFlowFragment.open(this) : null);
+        statusButton.setClickable(canActivate);
+        statusButton.setEnabled(canActivate);
         statusButton.setVisibility(ready ? View.GONE : View.VISIBLE);
         statusButton.setBackgroundTintList(ColorStateList.valueOf(buttonColor));
         findViewById(R.id.homeReceivingActions).setVisibility(ready ? View.VISIBLE : View.GONE);

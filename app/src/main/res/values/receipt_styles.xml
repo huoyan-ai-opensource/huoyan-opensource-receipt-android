@@ -44,6 +44,27 @@
         <item name="android:textColor">@android:color/white</item>
     </style>
 
+    <style name="ReceiptRowAction" parent="ReceiptAction.Secondary">
+        <item name="android:layout_width">@dimen/dp_70</item>
+        <item name="android:minHeight">@dimen/dp_28</item>
+        <item name="android:layout_marginBottom">@dimen/dp_0</item>
+        <item name="android:textSize">@dimen/sp_9</item>
+    </style>
+
+    <style name="ReceiptRowAction.Primary" parent="ReceiptRowAction">
+        <item name="android:background">@drawable/land_primary</item>
+        <item name="android:textColor">@color/white</item>
+    </style>
+
+    <style name="ReceiptSampleDeleteIcon">
+        <item name="android:layout_width">@dimen/dp_24</item>
+        <item name="android:layout_height">@dimen/dp_24</item>
+        <item name="android:paddingStart">@dimen/dp_6</item>
+        <item name="android:paddingTop">@dimen/dp_1</item>
+        <item name="android:paddingEnd">@dimen/dp_1</item>
+        <item name="android:paddingBottom">@dimen/dp_6</item>
+    </style>
+
     <style name="ReceiptNavigationAction" parent="ReceiptAction.Secondary">
         <item name="android:layout_width">@dimen/dp_56</item>
         <item name="android:layout_height">@dimen/dp_24</item>

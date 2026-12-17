@@ -35,13 +35,8 @@
 
     <ImageView
         android:id="@+id/del"
-        android:layout_width="@dimen/dp_15"
-        android:layout_height="@dimen/dp_15"
+        style="@style/ReceiptSampleDeleteIcon"
         android:layout_gravity="end|top"
-        android:paddingStart="@dimen/dp_4"
-        android:paddingTop="@dimen/dp_1"
-        android:paddingEnd="@dimen/dp_1"
-        android:paddingBottom="@dimen/dp_4"
         android:src="@mipmap/ic_delete"
         android:contentDescription="@string/learning_remove_image" />
 </FrameLayout>

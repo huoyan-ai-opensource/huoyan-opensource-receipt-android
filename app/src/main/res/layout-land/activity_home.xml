@@ -136,11 +136,8 @@
             android:paddingEnd="@dimen/dp_16"
             android:paddingTop="@dimen/dp_16"
             android:background="@drawable/home_checkout_card"
-            android:clickable="true"
-            android:focusable="true"
             android:paddingBottom="@dimen/dp_16"
-            android:clipToOutline="true"
-            android:foreground="@drawable/home_card_feedback">
+            android:clipToOutline="true">
 
             <ImageView
                 android:layout_width="@dimen/dp_26"

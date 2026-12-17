@@ -19,7 +19,7 @@
         <item name="android:spinnerMode">dropdown</item>
     </style>
 
-    <style name="ReceiptMasterDeleteAction" parent="ReceiptAction">
+    <style name="ReceiptMasterDeleteAction" parent="ReceiptRowAction">
         <item name="android:background">@drawable/land_danger</item>
         <item name="android:textColor">#D92D20</item>
     </style>

@@ -6,14 +6,11 @@
     <TextView
         android:id="@+id/lineDelete"
         style="@style/ReceiptMasterDeleteAction"
-        android:layout_width="@dimen/dp_48"
         android:layout_gravity="end|center_vertical"
         android:layout_marginEnd="@dimen/dp_6"
-        android:layout_marginBottom="@dimen/dp_0"
         android:enabled="false"
         android:importantForAccessibility="no"
         android:text="@string/learning_delete"
-        android:textSize="@dimen/sp_8"
         android:visibility="invisible" />
 
     <LinearLayout

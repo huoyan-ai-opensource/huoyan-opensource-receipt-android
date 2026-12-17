@@ -7,27 +7,18 @@
 
     <TextView
         android:id="@+id/staffLearn"
-        style="@style/ReceiptAction.Secondary"
-        android:layout_width="@dimen/dp_56"
-        android:layout_height="@dimen/dp_24"
-        android:layout_marginBottom="@dimen/dp_0"
+        style="@style/ReceiptRowAction"
         android:text="@string/receipt_staff_learn" />
 
     <TextView
         android:id="@+id/staffEdit"
-        style="@style/ReceiptAction.Secondary"
-        android:layout_width="@dimen/dp_40"
-        android:layout_height="@dimen/dp_24"
+        style="@style/ReceiptRowAction"
         android:layout_marginStart="@dimen/dp_2"
-        android:layout_marginBottom="@dimen/dp_0"
         android:text="@string/learning_edit" />
 
     <TextView
         android:id="@+id/staffDelete"
         style="@style/ReceiptMasterDeleteAction"
-        android:layout_width="@dimen/dp_40"
-        android:layout_height="@dimen/dp_24"
         android:layout_marginStart="@dimen/dp_2"
-        android:layout_marginBottom="@dimen/dp_0"
         android:text="@string/learning_delete" />
 </LinearLayout>

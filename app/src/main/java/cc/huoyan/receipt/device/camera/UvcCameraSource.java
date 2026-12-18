@@ -82,7 +82,17 @@ final class UvcCameraSource implements CameraSource {
         camera.setErrorListener(callback::error);
         if (view != null) {
             view.setTransform(new android.graphics.Matrix());
-            camera.addListener("camera_source", frame -> callback.frame(frame.getNv(), frame.getWidth(), frame.getHeight()));
+            camera.addListener("camera_source", new CameraUsbManager.CameraUsbManagerListener() {
+                @Override
+                public boolean wantsFrame() {
+                    return callback.wantsFrame();
+                }
+
+                @Override
+                public void onFrame(CameraUsbEntity frame) {
+                    callback.frame(frame.getNv(), frame.getWidth(), frame.getHeight());
+                }
+            });
         }
         if (started) {
             camera.replacePreview(view);

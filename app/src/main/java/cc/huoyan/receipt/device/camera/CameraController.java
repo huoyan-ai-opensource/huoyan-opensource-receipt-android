@@ -47,6 +47,13 @@ public final class CameraController {
     private boolean failed;
 
     public interface FrameListener {
+        /**
+         * 相机线程在复制整帧前询问，只读取业务窗口的线程安全状态。
+         */
+        default boolean wantsFrame() {
+            return true;
+        }
+
         void onFrame(CameraFrame frame);
     }
 
@@ -512,6 +519,13 @@ public final class CameraController {
             long request = ++sequence;
             long token = generation;
             CameraSource.Callback callback = new CameraSource.Callback() {
+                @Override
+                public boolean wantsFrame() {
+                    return target != null && request == sequence && token == generation && output == target
+                            && (frameGeneration != token || !listeners.isEmpty()
+                            || target.frames == null || target.frames.wantsFrame());
+                }
+
                 @Override
                 public void frame(byte[] nv, int width, int height) {
                     if (target == null || request != sequence || token != generation || output != target)

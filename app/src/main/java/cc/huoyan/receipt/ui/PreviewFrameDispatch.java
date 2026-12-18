@@ -35,6 +35,10 @@ final class PreviewFrameDispatch {
         return capturedAt < resumedAt;
     }
 
+    boolean pending() {
+        return posted.get();
+    }
+
     void request() {
         if (posted.compareAndSet(false, true) && !main.post(dispatch)) posted.set(false);
     }

@@ -11,6 +11,13 @@ interface CameraSource {
      */
     interface Callback {
         /**
+         * 业务帧可按需跳过，预览输出不受影响。
+         */
+        default boolean wantsFrame() {
+            return true;
+        }
+
+        /**
          * 像素已转正，尺寸与预览坐标一致。
          */
         void frame(byte[] nv21, int width, int height);

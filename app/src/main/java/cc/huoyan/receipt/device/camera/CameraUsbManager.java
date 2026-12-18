@@ -29,6 +29,10 @@ import java.util.Map;
 public class CameraUsbManager {
 
     public interface CameraUsbManagerListener {
+        default boolean wantsFrame() {
+            return true;
+        }
+
         void onFrame(CameraUsbEntity entity);
     }
 
@@ -417,6 +421,8 @@ public class CameraUsbManager {
             mCameraHelper.setFrameCallback(frame -> {
                 if (token != outputGeneration || frame.remaining() != size.width * size.height * 3 / 2)
                     return;
+                // JNI 的帧只在回调内有效。按需拷贝，已交给识别和凭证编码的数组不能再覆盖。
+                if (targets.length == 1 && !targets[0].wantsFrame()) return;
                 byte[] nv21 = new byte[frame.remaining()];
                 frame.get(nv21, 0, nv21.length);
                 nv21 = YuvFrames.rotate(nv21, size.width, size.height, angle);

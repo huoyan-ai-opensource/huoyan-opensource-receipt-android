@@ -30,13 +30,16 @@ import cc.huoyan.receipt.sdk.client.HuoyanReceiptClient;
 /**
  * 自动收菜等待稳定正重量；主动重新识别独立确认物料，重量有效时才附带秤快照。
  */
-final class ReceiptLiveCapture implements AutoCloseable {
+final class ReceiptLiveCapture implements AutoCloseable, CameraController.FrameListener {
     enum Mode {
         AUTOMATIC, RETRY, MANUAL
     }
 
     interface Listener {
         boolean ready();
+
+        default void refreshWeight() {
+        }
 
         void error(String text);
 
@@ -77,6 +80,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
     }
 
     private static final long RETRY_TAP_WINDOW_MS = 600L;
+    private static final long BUSY_FRAME_INTERVAL_MS = 100;
     private final CameraController camera = CameraController.getInstance();
     private final Handler main = new Handler(Looper.getMainLooper());
     private CameraController.Preview binding;
@@ -88,9 +92,11 @@ final class ReceiptLiveCapture implements AutoCloseable {
     private volatile CameraFrame latest;
     private volatile boolean closed, working;
     private final PreviewFrameDispatch frames = new PreviewFrameDispatch(main, this::process);
-    private boolean recognitionPaused;
+    private volatile boolean recognitionPaused;
+    private volatile boolean waitingForPlacement;
     private Mode activeMode;
     private boolean manualPending;
+    private long lastPlacementChangedAt = -1;
     private String manualPlanId = "";
     private boolean lastReportedNegativeWeight;
     private boolean retryPending;
@@ -107,6 +113,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
     private boolean showingBoxes;
     private String lastStatus;
     private boolean statusError;
+    private final Runnable manualFrameTimeout = this::expireManualFrame;
     // 定时器仅处理相机、秤断流。下一轮检测由新帧或本轮回执触发。
     private final Runnable tick = new Runnable() {
         @Override
@@ -157,12 +164,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
             listener.error(preview.getContext().getString(R.string.receipt_pages_camera_material_missing));
             return;
         }
-        binding = camera.bind(preview, profile, false, frame -> {
-            if (closed || !camera.isCurrent(frame)) return;
-            frames.trackGap(latest, frame);
-            latest = frame;
-            if (!working) frames.request();
-        }, null, () -> {
+        binding = camera.bind(preview, profile, false, this, null, () -> {
             if (!closed) listener.previewReady();
         }, () -> {
             latest = null;
@@ -173,6 +175,24 @@ final class ReceiptLiveCapture implements AutoCloseable {
             if (!closed) clearBoxes();
         });
         main.post(tick);
+    }
+
+    @Override
+    public boolean wantsFrame() {
+        if (closed) return false;
+        // 预览仍由原生画面连续输出。忙碌时只保留近期取景，供手动拍照、断流判断和下一轮识别。
+        if (!working && !waitingForPlacement && !recognitionPaused && !frames.pending())
+            return true;
+        CameraFrame current = latest;
+        return current == null || SystemClock.elapsedRealtime() - current.getCapturedAt() >= BUSY_FRAME_INTERVAL_MS;
+    }
+
+    @Override
+    public void onFrame(CameraFrame frame) {
+        if (closed || !camera.isCurrent(frame)) return;
+        frames.trackGap(latest, frame);
+        latest = frame;
+        if (!working) frames.request();
     }
 
     void weight(ScaleReading value, boolean isStable) {
@@ -186,6 +206,8 @@ final class ReceiptLiveCapture implements AutoCloseable {
         long now = SystemClock.elapsedRealtime();
         matches.weight(value.kg, isStable, value.receivedAt, now, cycle.generation());
         if (wasLocked && !cycle.isLocked()) {
+            waitingForPlacement = false;
+            lastPlacementChangedAt = value.receivedAt;
             lastDispatchedAt = Math.max(lastDispatchedAt, value.receivedAt);
             clearBoxes();
             listener.placementChanged();
@@ -214,6 +236,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
 
     private void process() {
         if (closed) return;
+        listener.refreshWeight();
         long now = SystemClock.elapsedRealtime();
         if (!listener.ready()) {
             pauseRecognition();
@@ -221,7 +244,14 @@ final class ReceiptLiveCapture implements AutoCloseable {
             return;
         }
         recognitionPaused = false;
-        if (cycle.isLocked()) {
+        if (manualPending && !working) {
+            CameraFrame frame = latest;
+            if (frame != null && frame.getCapturedAt() > lastPlacementChangedAt)
+                manual(manualPlanId);
+            return;
+        }
+        waitingForPlacement = cycle.isLocked();
+        if (waitingForPlacement) {
             showWeightStatus(now);
             return;
         }
@@ -267,6 +297,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
         recognitionPaused = true;
         requestGeneration++;
         manualPending = false;
+        main.removeCallbacks(manualFrameTimeout);
         retryPending = false;
         resetRetryMatches();
         matches.reset();
@@ -293,10 +324,12 @@ final class ReceiptLiveCapture implements AutoCloseable {
     void retry() {
         if (closed || !listener.ready() || manualPending || (working && activeMode == Mode.MANUAL))
             return;
+        listener.refreshWeight();
         long now = SystemClock.elapsedRealtime();
         // 连续点击只开启一次，不能不断清空新一轮的连续确认。
         if (retryAt >= 0 && now - retryAt < RETRY_TAP_WINDOW_MS) return;
         retryAt = now;
+        lastPlacementChangedAt = now;
         lastDispatchedAt = Math.max(lastDispatchedAt, now);
         recognitionPaused = false;
         requestGeneration++;
@@ -304,6 +337,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
         negativeWeightNotified = false;
         resetRetryMatches();
         cycle.restart();
+        waitingForPlacement = false;
         matches.restart();
         clearBoxes();
         listener.placementChanged();
@@ -317,6 +351,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
     void manual(String plannedId) {
         if (closed || !listener.ready()) return;
         if (working && activeMode == Mode.MANUAL) return;
+        listener.refreshWeight();
         // 计划行只随这次手工拍摄传递，自动回执和下一次普通录入不会复用它。
         manualPlanId = plannedId;
         recognitionPaused = false;
@@ -330,12 +365,26 @@ final class ReceiptLiveCapture implements AutoCloseable {
             return;
         }
         manualPending = false;
+        main.removeCallbacks(manualFrameTimeout);
         CameraFrame frame = latest;
         if (!fresh(frame, SystemClock.elapsedRealtime())) {
             listener.error(preview.getContext().getString(R.string.receipt_pages_camera_frame_check));
             return;
         }
+        // 刚移盘时相机缓存可能仍是上一盘，等待第一张新帧，不能取旧图作为新凭证。
+        if (frame.getCapturedAt() <= lastPlacementChangedAt) {
+            manualPending = true;
+            main.postDelayed(manualFrameTimeout, 1000);
+            return;
+        }
         recognize(frame, Mode.MANUAL, false);
+    }
+
+    private void expireManualFrame() {
+        if (closed || !manualPending) return;
+        manualPending = false;
+        if (listener.ready())
+            listener.error(preview.getContext().getString(R.string.receipt_pages_camera_frame_check));
     }
 
     private boolean fresh(CameraFrame frame, long now) {
@@ -439,6 +488,8 @@ final class ReceiptLiveCapture implements AutoCloseable {
                           ScaleReading snapshot, BigDecimal weightAtRequest) {
         working = false;
         if (closed) return;
+        // 先处理本次拍照期间的失稳、移盘或毛净切换，再检查采集代次和称重快照。
+        listener.refreshWeight();
         if (request != requestGeneration) {
             if (manualPending) {
                 manualPending = false;
@@ -629,6 +680,7 @@ final class ReceiptLiveCapture implements AutoCloseable {
         resetRetryMatches();
         matches.reset();
         main.removeCallbacks(tick);
+        main.removeCallbacks(manualFrameTimeout);
         frames.cancel();
         latest = null;
         clearBoxes();

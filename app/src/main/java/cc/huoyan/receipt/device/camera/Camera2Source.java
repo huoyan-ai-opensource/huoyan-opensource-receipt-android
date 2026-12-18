@@ -360,7 +360,7 @@ final class Camera2Source implements CameraSource {
      */
     private void receive(ImageReader input, int token, int angle, Callback target) {
         try (Image image = input.acquireLatestImage()) {
-            if (image == null || token != generation) return;
+            if (image == null || token != generation || !target.wantsFrame()) return;
             Image.Plane[] planes = image.getPlanes();
             ByteBuffer[] buffers = new ByteBuffer[3];
             int[] rows = new int[3];

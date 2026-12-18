@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 
 import cc.huoyan.receipt.R;
 import cc.huoyan.receipt.ReceiptApplication;
+import cc.huoyan.receipt.common.MainHandler;
 import cc.huoyan.receipt.common.ui.FormScrollView;
 import cc.huoyan.receipt.common.ui.ImmersiveDialog;
 import cc.huoyan.receipt.data.*;
@@ -67,6 +68,22 @@ public final class WorkspaceActivity extends ScreenActivity {
     private StaffStatus staffStatus = StaffStatus.ALL;
     private LinearLayout content;
     private ReceiptScale scale;
+    private ScaleReadingBuffer scaleReadings;
+    private ScaleReading displayedReading;
+    private boolean displayedStable;
+    private boolean scaleCommandsBlocked;
+    private final Runnable pollScale = new Runnable() {
+        @Override
+        public void run() {
+            ScaleReadingBuffer source = scaleReadings;
+            if (source == null) return;
+            drainScaleReadings();
+            if (scaleReadings != source) return;
+            renderScaleReading();
+            if (scaleCommandsBlocked != blockScaleCommands()) refreshScaleCommands();
+            MainHandler.postDelay(this, 100);
+        }
+    };
     private String scaleBaudDraft;
     private ScaleReading reading;
     private boolean stable;
@@ -2071,6 +2088,11 @@ public final class WorkspaceActivity extends ScreenActivity {
         preview.setFitInside(true);
         liveCapture = new ReceiptLiveCapture(preview, weighingCycle, new ReceiptLiveCapture.Listener() {
             @Override
+            public void refreshWeight() {
+                drainScaleReadings();
+            }
+
+            @Override
             public boolean ready() {
                 return !receiptReview && !busy && !lineDialogOpen && pendingProofLine == null
                         && restoreHistoryLine.isEmpty() && !masterEditorActive() && "receipt".equals(page)
@@ -2219,6 +2241,8 @@ public final class WorkspaceActivity extends ScreenActivity {
                         throw new IllegalStateException(getString(R.string.receipt_ws_unable_to_retain_the_material_image_recognize));
                     return new MaterialCaptureProof(batch, frozen);
                 }, captured -> {
+                    // 写凭证期间可能已经切换毛净重，不能等下一个显示周期才废弃旧快照。
+                    drainScaleReadings();
                     if (baseline != scaleBaselineGeneration || !"receipt".equals(page)
                             || editingReceipt == null || !owner.equals(editingReceipt.id)) {
                         captured.preview.recycle();
@@ -2258,6 +2282,7 @@ public final class WorkspaceActivity extends ScreenActivity {
 
     private void stopLiveCapture() {
         if (liveCapture != null) {
+            drainScaleReadings();
             liveCapture.close();
             liveCapture = null;
         }
@@ -3046,6 +3071,7 @@ public final class WorkspaceActivity extends ScreenActivity {
             text(R.id.editorScale, "— kg");
             action(R.id.editorConnectScale, getString(R.string.receipt_ws_connect_scale), this::startScale);
             action(R.id.editorTakeWeight, getString(R.string.receipt_ws_use_stable_weight), () -> {
+                drainScaleReadings();
                 if (reading == null || !stable || android.os.SystemClock.elapsedRealtime() - reading.receivedAt > 1500) {
                     error(getString(R.string.receipt_ws_the_weight_is_unstable_or_outdated_weigh));
                     return;
@@ -3254,62 +3280,82 @@ public final class WorkspaceActivity extends ScreenActivity {
         TextView label = scaleLabel;
         stopScale();
         scaleLabel = label;
-        long token = ++scaleGeneration;
         SPManager sp = SPManager.getInstance();
         scale = new ReceiptScale(this);
+        scaleReadings = new ScaleReadingBuffer();
         try {
-            ReceiptScale.Listener listener = new ReceiptScale.Listener() {
-                @Override
-                public void reading(ScaleReading v, boolean isStable) {
-                    runOnUiThread(() -> {
-                        if (token != scaleGeneration || scale == null || isFinishing()) return;
-                        if (v.netWeight != null && (scaleCommandPending || v.receivedAt <= discardScaleReadingsThrough
-                                || !scale.supportsCommands()))
-                            return;
-                        if (liveCapture != null) {
-                            if (v.netWeight != null && weighingNetWeight != null && !v.netWeight.equals(weighingNetWeight))
-                                resetScaleBaseline();
-                            weighingNetWeight = v.netWeight;
-                        }
-                        reading = v;
-                        stable = isStable;
-                        if (liveCapture != null) liveCapture.weight(v, isStable);
-                        if (scaleLabel != null)
-                            scaleLabel.setText(v.kg.toPlainString() + ("receipt".equals(page)
-                                    ? " kg" : " kg · " + (isStable ? getString(R.string.receipt_ws_stable) : getString(R.string.receipt_ws_unstable))));
-                        refreshScaleCommands();
-                    });
-                }
-
-                @Override
-                public void error(String text) {
-                    runOnUiThread(() -> {
-                        if (token == scaleGeneration && scale != null) {
-                            reading = null;
-                            stable = false;
-                            if (liveCapture != null) liveCapture.unavailable();
-                            if (scaleLabel != null) scaleLabel.setText("— kg");
-                            showMaterialStatus(getString(R.string.receipt_ws_waiting_for_scale_connection), true);
-                            WorkspaceActivity.this.error(text);
-                            refreshScaleCommands();
-                        }
-                    });
-                }
-            };
             String protocol = sp.getString("scale_protocol", "触为");
             int baud = Integer.parseInt(sp.getString("scale_baud", "9600"));
             if ("顶尖 Aclas".equals(sp.getString("scale_transport", "USB 串口")))
-                scale.startAclas(sp.getString("scale_aclas_path", ""), listener);
+                scale.startAclas(sp.getString("scale_aclas_path", ""), scaleReadings);
             else if ("设备串口".equals(sp.getString("scale_transport", "USB 串口")))
-                scale.startSerial(sp.getString("scale_serial_path", "/dev/ttyS1"), protocol, baud, listener);
-            else scale.start(sp.getString("scale_device", ""), protocol, baud, listener);
+                scale.startSerial(sp.getString("scale_serial_path", "/dev/ttyS1"), protocol, baud, scaleReadings);
+            else scale.start(sp.getString("scale_device", ""), protocol, baud, scaleReadings);
+            pollScale.run();
         } catch (Exception e) {
             stopScale();
             error(getString(R.string.receipt_ws_scale_connection_failed) + ReceiptText.message(this, e.getMessage()));
         }
     }
 
+    // 判稳和识别回执也主动取一次，避免在两次界面刷新之间按过期重量入单。
+    private void drainScaleReadings() {
+        if (scaleReadings == null || isFinishing() || isDestroyed()) return;
+        ScaleReadingBuffer.Batch batch = scaleReadings.take();
+        if (batch == null) return;
+        boolean hadReading = reading != null;
+        if (batch.interrupted) {
+            reading = null;
+            stable = false;
+            // 连续性丢失时作废在途凭证，但保留已入单的锁，避免同一盘重复入单。
+            scaleBaselineGeneration++;
+            if (liveCapture != null) liveCapture.resetScale();
+        }
+        for (int i = 0; i < batch.count; i++) {
+            ScaleReading value = batch.values[i];
+            if (value == null) {
+                reading = null;
+                stable = false;
+                if (liveCapture != null) liveCapture.unavailable();
+                continue;
+            }
+            if (scaleCommandPending || value.receivedAt <= discardScaleReadingsThrough
+                    || value.netWeight != null && !scale.supportsCommands()) continue;
+            if (liveCapture != null) {
+                if (value.netWeight != null && weighingNetWeight != null && !value.netWeight.equals(weighingNetWeight))
+                    resetScaleBaseline();
+                weighingNetWeight = value.netWeight;
+            }
+            reading = value;
+            stable = batch.stable[i];
+            if (liveCapture != null) liveCapture.weight(value, stable);
+        }
+        if (batch.error != null) {
+            if (reading == null)
+                showMaterialStatus(getString(R.string.receipt_ws_waiting_for_scale_connection), true);
+            error(batch.error);
+        }
+        if (hadReading != (reading != null) || batch.error != null) refreshScaleCommands();
+    }
+
+    private void renderScaleReading() {
+        if (scaleLabel == null) return;
+        boolean receipt = "receipt".equals(page);
+        if (reading == null) {
+            if (displayedReading != null) scaleLabel.setText("— kg");
+        } else if (displayedReading == null || !reading.kg.equals(displayedReading.kg)
+                || !receipt && stable != displayedStable) {
+            scaleLabel.setText(reading.kg.toPlainString() + (receipt
+                    ? " kg" : " kg · " + getString(stable ? R.string.receipt_ws_stable : R.string.receipt_ws_unstable)));
+        }
+        displayedReading = reading;
+        displayedStable = stable;
+    }
+
     private void stopScale() {
+        MainHandler.removeCallback(pollScale);
+        scaleReadings = null;
+        displayedReading = null;
         scaleGeneration++;
         scaleCommandPending = false;
         discardScaleReadingsThrough = -1;
@@ -3323,9 +3369,13 @@ public final class WorkspaceActivity extends ScreenActivity {
         refreshScaleCommands();
     }
 
+    private boolean blockScaleCommands() {
+        return scaleCommandPending || lineDialogOpen || materialCaptureBatch != null;
+    }
+
     private void refreshScaleCommands() {
-        boolean enabled = scale != null && scale.supportsCommands() && !scaleCommandPending
-                && !lineDialogOpen && materialCaptureBatch == null;
+        scaleCommandsBlocked = blockScaleCommands();
+        boolean enabled = scale != null && !scaleCommandsBlocked && scale.supportsCommands();
         for (int id : new int[]{R.id.receiptScaleTare, R.id.receiptScaleZero}) {
             View button = findViewById(id);
             if (button == null) continue;
@@ -3337,6 +3387,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     // 毛净切换或首衡去皮、置零后，旧读数与异步识别结果均不能进入新一轮称重。
     private void resetScaleBaseline() {
         scaleBaselineGeneration++;
+        displayedReading = null;
         weighingNetWeight = null;
         reading = null;
         stable = false;
@@ -3366,7 +3417,8 @@ public final class WorkspaceActivity extends ScreenActivity {
         Consumer<Exception> completion = failure -> runOnUiThread(() -> {
             if (isFinishing() || isDestroyed() || token != scaleGeneration || scale != target)
                 return;
-            if (shouheng) discardScaleReadingsThrough = android.os.SystemClock.elapsedRealtime();
+            discardScaleReadingsThrough = android.os.SystemClock.elapsedRealtime();
+            if (scaleReadings != null) scaleReadings.discard();
             scaleCommandPending = false;
             refreshScaleCommands();
             if (failure != null) {
@@ -3422,6 +3474,7 @@ public final class WorkspaceActivity extends ScreenActivity {
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
+        drainScaleReadings();
         state.putString("weighingOwner", weighingOwner);
         if (weighingNetWeight != null) state.putBoolean("weighingNetWeight", weighingNetWeight);
         state.putString("scaleBaudDraft", scaleBaudDraft);
@@ -3577,6 +3630,7 @@ public final class WorkspaceActivity extends ScreenActivity {
     protected void onDestroy() {
         staffAvatars.close();
         stopLiveCapture();
+        if (scale != null) stopScale();
         clearReceiptPreviewSnapshot();
         if (receiptLineDialog != null) receiptLineDialog.dismiss();
         if (weighingHistory != null) weighingHistory.windowDialog.dismiss();
